@@ -45,3 +45,40 @@ test("the verdicts field tells the assistant how to report a review line", () =>
   assert.match(text, /assistant_review_needed/);
   assert.match(text, /file and line you found/);
 });
+
+/* T29-P2-C785 med, T29-P1-C581 item 1: with the rules off a document names almost no code file, so a fail verdict
+ * names a line in a file the check walked but never named. refsRefused takes the walk (path -> the name as sent): a
+ * walked file sent as written goes through on a fail verdict's forward location; a file whose name the check sends
+ * hashed, a file it never walked, a backwards range, and every other verdict or concern are refused locally. */
+const walked = new Map([["src/app/session.ts", "src/app/session.ts"], ["src/secret-name.ts", "h:0123abcd"]]);
+
+test("a fail verdict's line in a walked file the document never names is not refused locally", () => {
+  const args = { verdicts: [verdict("fail", ["src/app/session.ts:12", "src/app/session.ts:12-20"])] };
+  assert.deepEqual(refsRefused(args, [doc], walked), []);
+});
+
+test("a fail verdict's line in a file never walked, hashed, or backwards is refused", () => {
+  const args = { verdicts: [verdict("fail", ["src/never/walked.ts:4", "src/secret-name.ts:4", "src/app/session.ts:9-2"])] };
+  assert.deepEqual(refsRefused(args, [doc], walked), [
+    { field: "verdicts[0].refs[0]", why: "not_read" },
+    { field: "verdicts[0].refs[1]", why: "name_hashed" },
+    { field: "verdicts[0].refs[2]", why: "range_backwards" }]);
+});
+
+for (const state of ["pass", "not_applicable", "needs_review"]) {
+  test(`a ${state} verdict's line in an unnamed walked file is refused`, () => {
+    assert.deepEqual(refsRefused({ verdicts: [verdict(state, ["src/app/session.ts:12"])] }, [doc], walked),
+      [{ field: "verdicts[0].refs[0]", why: "not_read" }]);
+  });
+}
+
+test("a concern's line in an unnamed walked file is refused", () => {
+  const concern = { category: "access", area: "access", file_kind: "server_module", proposed_severity: "high",
+    refs: ["src/app/session.ts:12"], note: "x" };
+  assert.deepEqual(refsRefused({ concerns: [concern] }, [doc], walked), [{ field: "concerns[0].refs[0]", why: "not_read" }]);
+});
+
+test("with no walk given, an unnamed file is refused as before", () => {
+  assert.deepEqual(refsRefused({ verdicts: [verdict("fail", ["src/app/session.ts:12"])] }, [doc]),
+    [{ field: "verdicts[0].refs[0]", why: "not_read" }]);
+});
