@@ -82,3 +82,28 @@ test("with no walk given, an unnamed file is refused as before", () => {
   assert.deepEqual(refsRefused({ verdicts: [verdict("fail", ["src/app/session.ts:12"])] }, [doc]),
     [{ field: "verdicts[0].refs[0]", why: "not_read" }]);
 });
+
+/* T29-P2-C788 low, T29-P1-C583 item 2: a fail in a file whose name the check sends only hashed can still be reported.
+ * The ref names the file as the check sends it (its hashed form), as ownFindingsRefused takes with sentForms; the plain
+ * name stays refused as name_hashed, and REFS_REFUSED says to use the form the check's answer names. */
+const hashedWalk = new Map([["src/app/session.ts", "src/app/session.ts"],
+  ["src/5551234567-notes.ts", "src/u_0123456789abcdef.ts"]]);
+
+test("a fail verdict's line in a hashed file, named as the check sends it, is not refused locally", () => {
+  const args = { verdicts: [verdict("fail", ["src/u_0123456789abcdef.ts:4", "src/u_0123456789abcdef.ts:4-9"])] };
+  assert.deepEqual(refsRefused(args, [doc], hashedWalk), []);
+});
+
+test("the hashed form still needs a fail verdict and a forward range, and the plain name stays refused", () => {
+  const args = { verdicts: [verdict("fail", ["src/u_0123456789abcdef.ts:9-4", "src/5551234567-notes.ts:4"]),
+    verdict("pass", ["src/u_0123456789abcdef.ts:4"])] };
+  assert.deepEqual(refsRefused(args, [doc], hashedWalk), [
+    { field: "verdicts[0].refs[0]", why: "range_backwards" },
+    { field: "verdicts[0].refs[1]", why: "name_hashed" },
+    { field: "verdicts[1].refs[0]", why: "not_read" }]);
+});
+
+test("REFS_REFUSED tells the assistant to name a hashed file as the check's answer names it", async () => {
+  const { REFS_REFUSED } = await import("../lib/inspector/tool.mjs");
+  assert.match(REFS_REFUSED, /name_hashed[^.]*as the check's answer names that file/);
+});
