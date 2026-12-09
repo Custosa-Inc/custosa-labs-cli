@@ -1,0 +1,47 @@
+/* T29 narrow plan build 1 (T29-P1-C578 point 2; the gap in T29-P3-C860): a fail verdict names the file and line where
+ * the assistant found a review line's problem. With the rules off the check cites no line of code, so the local ref
+ * check refused every such ref (line_uncited) before anything was sent. Now a fail verdict's path:line ref on a path
+ * the check read goes through at any line; core takes it only on a review practice (api._found_line) and refuses the
+ * rest as before. Everything else keeps today's rule. */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { INPUT_SCHEMA } from "../lib/inspector/tool.mjs";
+import { refsRefused } from "../lib/inspector/notes.mjs";
+import { snapshotIds } from "../lib/inspector/snapshot.mjs";
+
+const doc = { files: { imports: [{ fingerprint: "ai_sdk", package: "openai", path: "src/lib/model.ts", line: 3 }] } };
+const verdict = (state, refs) => ({ practice_id: "session-timeouts", state, reason_code: "control_at", refs });
+
+test("the document names the path and only line 3", () => {
+  const ids = snapshotIds(doc);
+  assert.ok(ids.has("src/lib/model.ts") && ids.has("src/lib/model.ts:3") && !ids.has("src/lib/model.ts:40"));
+});
+
+test("a fail verdict's found line on a path the check read is not refused locally", () => {
+  const args = { verdicts: [verdict("fail", ["src/lib/model.ts:40", "src/lib/model.ts:40-44"])] };
+  assert.deepEqual(refsRefused(args, [doc]), []);
+});
+
+test("a fail verdict on a path the check never read is still refused", () => {
+  assert.deepEqual(refsRefused({ verdicts: [verdict("fail", ["src/lib/other.ts:4"])] }, [doc]),
+    [{ field: "verdicts[0].refs[0]", why: "not_read" }]);
+});
+
+for (const state of ["pass", "not_applicable", "needs_review"]) {
+  test(`a ${state} verdict's uncited line is still refused`, () => {
+    assert.deepEqual(refsRefused({ verdicts: [verdict(state, ["src/lib/model.ts:40"])] }, [doc]),
+      [{ field: "verdicts[0].refs[0]", why: "line_uncited" }]);
+  });
+}
+
+test("a concern's uncited line is still refused", () => {
+  const concern = { category: "access", area: "access", file_kind: "server_module", proposed_severity: "high",
+    refs: ["src/lib/model.ts:40"], note: "x" };
+  assert.deepEqual(refsRefused({ concerns: [concern] }, [doc]), [{ field: "concerns[0].refs[0]", why: "line_uncited" }]);
+});
+
+test("the verdicts field tells the assistant how to report a review line", () => {
+  const text = INPUT_SCHEMA.properties.verdicts.description;
+  assert.match(text, /assistant_review_needed/);
+  assert.match(text, /file and line you found/);
+});
