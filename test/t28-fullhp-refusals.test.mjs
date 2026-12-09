@@ -37,7 +37,8 @@ const quiet = {
   collectCatalog: async () => ({ status: "not_run", count: 0, reason: "service_missing", preflight: null, queries: [] }),
   collectPlatform: async () => ({ provider: null, status: "not_run", reason: "no_token", settings: {} }),
 };
-const verdict = (refs) => ({ practice_id: "session-timeouts", state: "fail", reason_code: "control_missing", refs });
+// T29-P1-C578, C860: a pass, since a fail on a review practice may name a line the check never cited
+const verdict = (refs) => ({ practice_id: "session-timeouts", state: "pass", reason_code: "control_at", refs });
 const concern = (refs) => ({ category: "access", area: "auth", file_kind: "route_handler", proposed_severity: "medium", refs,
   note: "The handler has no session check." });
 
