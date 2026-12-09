@@ -4052,11 +4052,12 @@
         "unreadable",
         "match_cut_at_window",
         "nothing_read",
+        "code_rules_skipped",
         "migrations_not_applied"
       ]
     },
     "collection_entry": {
-      "description": "One collector's outcome. count: files walked (files), tracked files read (git), rules run (rules), queries that returned rows or none (catalog), settings read (platform), secrets found (secrets). reason is null for ok and empty and required otherwise. parse_failed is never a collector's reason (supabase.edge_functions only); the A5 reasons (enums.SECRETS_TRUNCATED_REASONS: scan_error, joined_view_budget, bad_input, unreadable, match_cut_at_window) only the secrets collector's, while truncated: a file the secret scan didn't read in full. nothing_read (enums.RULES_ONLY_REASONS) only the rules collector's, while truncated: the rule engine read none of the files it had rules for (each is in files.not_analyzed), so the matches can't be read as found nothing. migrations_not_applied (enums.CATALOG_ONLY_REASONS, contract 2.8) only the catalog collector's, while failed: a migration of the repo's own set failed to apply in the inspector's throwaway database.",
+      "description": "One collector's outcome. count: files walked (files), tracked files read (git), rules run (rules), queries that returned rows or none (catalog), settings read (platform), secrets found (secrets). reason is null for ok and empty and required otherwise. parse_failed is never a collector's reason (supabase.edge_functions only); the A5 reasons (enums.SECRETS_TRUNCATED_REASONS: scan_error, joined_view_budget, bad_input, unreadable, match_cut_at_window) only the secrets collector's, while truncated: a file the secret scan didn't read in full. nothing_read (enums.RULES_ONLY_REASONS) only the rules collector's, while truncated: the rule engine read none of the files it had rules for (each is in files.not_analyzed), so the matches can't be read as found nothing. code_rules_skipped (enums.RULES_ONLY_REASONS) likewise, only the rules collector's while truncated: the code rules were skipped on purpose (the inspector's dry-run option, T29-P1-C581 item 3) and only the config rules (json, yaml) ran, so a practice with a code rule reads its matches as not run. migrations_not_applied (enums.CATALOG_ONLY_REASONS, contract 2.8) only the catalog collector's, while failed: a migration of the repo's own set failed to apply in the inspector's throwaway database.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -4177,7 +4178,8 @@
             "properties": {
               "reason": {
                 "enum": [
-                  "nothing_read"
+                  "nothing_read",
+                  "code_rules_skipped"
                 ]
               }
             }
@@ -4385,7 +4387,8 @@
                     "bad_input",
                     "unreadable",
                     "match_cut_at_window",
-                    "nothing_read"
+                    "nothing_read",
+                    "code_rules_skipped"
                   ]
                 }
               }
@@ -5210,7 +5213,8 @@
                     "bad_input",
                     "unreadable",
                     "match_cut_at_window",
-                    "nothing_read"
+                    "nothing_read",
+                    "code_rules_skipped"
                   ]
                 }
               }
@@ -5443,7 +5447,8 @@
                     "bad_input",
                     "unreadable",
                     "match_cut_at_window",
-                    "nothing_read"
+                    "nothing_read",
+                    "code_rules_skipped"
                   ]
                 }
               }
@@ -5591,7 +5596,8 @@
                     "bad_input",
                     "unreadable",
                     "match_cut_at_window",
-                    "nothing_read"
+                    "nothing_read",
+                    "code_rules_skipped"
                   ]
                 }
               }
@@ -5768,7 +5774,8 @@
                     "bad_input",
                     "unreadable",
                     "match_cut_at_window",
-                    "nothing_read"
+                    "nothing_read",
+                    "code_rules_skipped"
                   ]
                 }
               }
@@ -5946,7 +5953,8 @@
                     "bad_input",
                     "unreadable",
                     "match_cut_at_window",
-                    "nothing_read"
+                    "nothing_read",
+                    "code_rules_skipped"
                   ]
                 }
               }
@@ -6104,7 +6112,8 @@
                     "bad_input",
                     "unreadable",
                     "match_cut_at_window",
-                    "nothing_read"
+                    "nothing_read",
+                    "code_rules_skipped"
                   ]
                 }
               }
@@ -6264,7 +6273,8 @@
                     "bad_input",
                     "unreadable",
                     "match_cut_at_window",
-                    "nothing_read"
+                    "nothing_read",
+                    "code_rules_skipped"
                   ]
                 }
               }
@@ -6456,7 +6466,8 @@
                     "bad_input",
                     "unreadable",
                     "match_cut_at_window",
-                    "nothing_read"
+                    "nothing_read",
+                    "code_rules_skipped"
                   ]
                 }
               }
@@ -6638,7 +6649,8 @@
                     "bad_input",
                     "unreadable",
                     "match_cut_at_window",
-                    "nothing_read"
+                    "nothing_read",
+                    "code_rules_skipped"
                   ]
                 }
               }
@@ -6888,7 +6900,8 @@
                     "bad_input",
                     "unreadable",
                     "match_cut_at_window",
-                    "nothing_read"
+                    "nothing_read",
+                    "code_rules_skipped"
                   ]
                 }
               }
@@ -7056,7 +7069,8 @@
                     "bad_input",
                     "unreadable",
                     "match_cut_at_window",
-                    "nothing_read"
+                    "nothing_read",
+                    "code_rules_skipped"
                   ]
                 }
               }
@@ -7235,7 +7249,8 @@
                     "bad_input",
                     "unreadable",
                     "match_cut_at_window",
-                    "nothing_read"
+                    "nothing_read",
+                    "code_rules_skipped"
                   ]
                 }
               }
@@ -7392,7 +7407,8 @@
                     "bad_input",
                     "unreadable",
                     "match_cut_at_window",
-                    "nothing_read"
+                    "nothing_read",
+                    "code_rules_skipped"
                   ]
                 }
               }
@@ -7582,7 +7598,8 @@
                     "bad_input",
                     "unreadable",
                     "match_cut_at_window",
-                    "nothing_read"
+                    "nothing_read",
+                    "code_rules_skipped"
                   ]
                 }
               }
@@ -7731,7 +7748,8 @@
                     "bad_input",
                     "unreadable",
                     "match_cut_at_window",
-                    "nothing_read"
+                    "nothing_read",
+                    "code_rules_skipped"
                   ]
                 }
               }
@@ -7911,7 +7929,8 @@
                     "bad_input",
                     "unreadable",
                     "match_cut_at_window",
-                    "nothing_read"
+                    "nothing_read",
+                    "code_rules_skipped"
                   ]
                 }
               }
@@ -8120,7 +8139,8 @@
                     "bad_input",
                     "unreadable",
                     "match_cut_at_window",
-                    "nothing_read"
+                    "nothing_read",
+                    "code_rules_skipped"
                   ]
                 }
               }
@@ -8265,7 +8285,8 @@
                     "bad_input",
                     "unreadable",
                     "match_cut_at_window",
-                    "nothing_read"
+                    "nothing_read",
+                    "code_rules_skipped"
                   ]
                 }
               }
@@ -8436,7 +8457,8 @@
                     "bad_input",
                     "unreadable",
                     "match_cut_at_window",
-                    "nothing_read"
+                    "nothing_read",
+                    "code_rules_skipped"
                   ]
                 }
               }
