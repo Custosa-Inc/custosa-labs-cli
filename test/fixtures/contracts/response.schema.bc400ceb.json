@@ -2047,7 +2047,8 @@
             "concerns",
             "rests_on_assistant",
             "rests_on_assistant_any",
-            "percent_verified"
+            "percent_verified",
+            "settled_by"
           ],
           "properties": {
             "verified_by_custosa": {
@@ -2267,6 +2268,57 @@
               ],
               "minimum": 0,
               "maximum": 100
+            },
+            "settled_by": {
+              "description": "Every result in scope by who settled it (T29-P1-C578 point 5); the six counts add up to those results.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "tool_read",
+                "assistant_found",
+                "assistant_reviewed",
+                "assistant_decided",
+                "person_decided",
+                "open"
+              ],
+              "properties": {
+                "tool_read": {
+                  "description": "Settled by Custosa's own reading: a pass, not_applicable or fail on its own facts, on facts the assistant cited, or on the repo's migrations.",
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                "assistant_found": {
+                  "description": "A fail the assistant found and reported with a file and line, on a practice whose code rules did not run (assistant_review_needed).",
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                "assistant_reviewed": {
+                  "description": "Lines the assistant reviewed from the checklist and found nothing on: needs_review, never a pass.",
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                "assistant_decided": {
+                  "description": "Settled by the assistant's verdict on a line that is not a review line.",
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                "person_decided": {
+                  "description": "Decided by a named person.",
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                "open": {
+                  "description": "Nothing settled yet.",
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                }
+              }
             }
           }
         }
