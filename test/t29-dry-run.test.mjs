@@ -11,10 +11,10 @@ import { dirname, join } from "node:path";
 
 const RULES = [
   { id: "authz-every-handler.typescript-nextjs.items-handler", language: "typescript" },
-  { id: "session-cookie-flags.python-flask.cookie", language: "python" },
+  { id: "session-cookie-flags.python-flask.cookie", language: "python", frameworks: ["flask"] },
   { id: "dependency-scanning-ci.json-generic.app-root", language: "json" },
   { id: "dependency-scanning-ci.yaml-generic.workspace-declared", language: "yaml" },
-].map((r) => Object.freeze({ ...r, practice_id: r.id.split(".")[0], kind: "evidence" }));
+].map((r) => Object.freeze({ frameworks: ["generic"], ...r, practice_id: r.id.split(".")[0], kind: "evidence" }));
 
 function tree(files) {
   const root = realpathSync(mkdtempSync(join(tmpdir(), "t29-dry-")));
@@ -84,4 +84,48 @@ test("a rules run cut for another reason keeps that reason", async () => {
     collectPlatform: async () => ({ provider: null, status: "not_run", reason: "no_token", settings: {} }) });
   const rules = out.documents[0].document.collection.find((c) => c.collector === "rules");
   assert.deepEqual([rules.status, rules.reason], ["truncated", "timeout"]);
+});
+
+// T29-P2-C794: the real engine lists a file of a language it has no rule for as unsupported_language (rules.mjs run).
+// With the option, core must not read the skipped code files that way, so the document lists them as the full run
+// does: a code file a rule would read is left out, and one no rule reads keeps the full run's reason.
+function engineLike(seen) {
+  return async (rules, files) => {
+    seen.push(files.map((f) => f.path));
+    const langs = new Set(rules.map((r) => r.language));
+    const notAnalyzed = [], analyzedPaths = [];
+    for (const f of files) {
+      if (!f.lang) notAnalyzed.push({ path: f.path, reason: "unknown_type" });
+      else if (!langs.has(f.lang)) notAnalyzed.push({ path: f.path, reason: "unsupported_language" });
+      else if (f.lang === "python") notAnalyzed.push({ path: f.path, reason: "frameworks_unknown" });
+      else analyzedPaths.push(f.path);
+    }
+    return { matches: [], links: [], notAnalyzed, analyzed: analyzedPaths.length, analyzedPaths: analyzedPaths.sort(),
+      languages: [...new Set(files.map((f) => f.lang).filter((l) => langs.has(l)))].sort(), status: "ok", count: rules.length };
+  };
+}
+
+test("with the option the skipped code files are not listed as unsupported_language; not_analyzed equals the full run's", async () => {
+  const { buildFactDocuments, checkDocument } = await import("../lib/inspector/factdoc.mjs");
+  const root = tree({ "package.json": '{"name":"x","version":"1.0.0"}\n', "src/a.ts": "export const a = 1;\n",
+    "src/b.tsx": "export const b = 1;\n", "app/c.py": "x = 1\n", "cmd/d.go": "package main\n" });
+  const docs = {}, seen = {};
+  for (const skip of [false, true]) {
+    seen[skip] = [];
+    const out = await buildFactDocuments([root], { configDir: mkdtempSync(join(tmpdir(), "t29-dry-cfg-")), runRules: engineLike(seen[skip]),
+      skipCodeRules: skip, frameworks: [], ruleset: { id: "2026-10-20.0123abcd", rules: RULES, queries: [] },
+      collectCatalog: async () => ({ status: "not_run", count: 0, reason: "service_missing", preflight: null, queries: [] }),
+      collectPlatform: async () => ({ provider: null, status: "not_run", reason: "no_token", settings: {} }) });
+    docs[skip] = out.documents[0].document;
+    assert.equal(checkDocument(docs[skip]), null);
+  }
+  const na = (d) => d.files.not_analyzed.filter((e) => e.kind === "file").map((e) => [e.path, e.reason]);
+  // the engine sees no file a code rule would read, nor the python file no rule applies to; files of a language with
+  // no rule at all (go, and tsx in this rule set) still go to it, as with the option off
+  assert.deepEqual(seen[true], [["cmd/d.go", "package.json", "src/b.tsx"]]);
+  assert.ok(na(docs[true]).some(([p, r]) => p === "app/c.py" && r === "unsupported_language"));
+  assert.ok(!na(docs[true]).some(([p]) => p === "src/a.ts"));
+  assert.deepEqual(na(docs[true]), na(docs[false]));
+  const rules = docs[true].collection.find((c) => c.collector === "rules");
+  assert.deepEqual([rules.status, rules.reason], ["truncated", "code_rules_skipped"]);
 });
