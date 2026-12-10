@@ -6,7 +6,9 @@
  * dated sources. Never in CI, never before done, never through a symlink, and never a value-like text.
  *
  * The evaluator's answers are core's own (test/fixtures/report/check-done.json: core's respond_full and result_store
- * on the rules-off demo with an assistant found line and an assistant reviewed line; the unknown lines cut to 3).
+ * on the rules-off demo with an assistant found line and an assistant reviewed line; the unknown lines cut to 3 in the
+ * store before it is read). The report reads readiness.by_practice and the named list export, whose head names two
+ * ranges (T29-P3-C889 med 1: a read per line met the request limit on real apps).
  * Stub evaluator and temp folders only. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -23,6 +25,8 @@ const temp = (prefix) => realpathSync(mkdtempSync(join(tmpdir(), prefix)));
 const keyOf = (select, part) => JSON.stringify([Object.fromEntries(Object.entries(select).sort()), part ?? "detail"]);
 const READS = new Map(Object.entries(FIXTURE.reads).map(([k, v]) => { const [s, p] = JSON.parse(k); return [keyOf(s, p), v]; }));
 const clone = (x) => JSON.parse(JSON.stringify(x));
+const exportLines = (reads) => [...reads].filter(([k]) => JSON.parse(k)[0].list?.startsWith("export#")).flatMap(([, v]) => v.results);
+const firstLine = (reads, state) => exportLines(reads).find((r) => r.state === state);
 
 function answers({ page = FIXTURE.page, reads = READS, fail = null } = {}) {
   return (call) => {
@@ -114,7 +118,7 @@ test("the run's ruleset, registry, date and the dated sources are in it", async 
   const text = readFileSync(join(reportsOf(root), "latest.md"), "utf8");
   assert.ok(text.includes(`Ruleset: \`${FIXTURE.page.ruleset_id}\`; registry: \`${FIXTURE.page.registry_id}\``));
   assert.ok(text.includes(`Checked: ${FIXTURE.page.readiness.checked_at}`));
-  const ref = FIXTURE.reads['[{"state": "fail"}, "reference"]'].results[0];
+  const ref = firstLine(READS, "fail");
   const src = ref.reference.sources[0];
   assert.ok(text.includes(`- Source: ${src.title} <${src.url}>, checked ${src.checked}`));
   assert.ok(text.includes(`- Review by: ${ref.reference.review_by}`));
@@ -131,7 +135,7 @@ test("no report before a run is done, and none in CI", async () => {
 });
 
 test("a failed read writes nothing, and the note says so", async () => {
-  const { out, root } = await run(answers({ fail: (b) => b.select?.state === "unknown" }));
+  const { out, root } = await run(answers({ fail: (b) => b.select?.list === "export#23-33" }));
   assert.deepEqual(listed(root), []);
   assert.ok(out.local_notes.some((n) => n.startsWith("report_not_written:") && n.includes("a read of the stored result failed")));
   assert.equal(out.error, undefined);
@@ -149,7 +153,7 @@ test("a symlink in the way gets nothing written through it", async () => {
 
 test("a value-like text in a line is withheld, never printed", async () => {
   const reads = new Map([...READS].map(([k, v]) => [k, clone(v)]));
-  const fails = reads.get(keyOf({ state: "fail" }, "detail"));
+  const fails = { results: [firstLine(reads, "fail")] };
   // only where the response schema takes free text or a path, so the read is accepted and the report written
   fails.results[0].detail.how = "Row 7 holds 123-45-6789 for jane.doe@example.com";
   fails.results[0].detail.title = "Seen for jane.doe@example.com";
@@ -165,7 +169,7 @@ test("a value-like text in a line is withheld, never printed", async () => {
 
 test("a finding id whose object part looks like a value is withheld, and its practice part never holds one back", async () => {
   const reads = new Map([...READS].map(([k, v]) => [k, clone(v)]));
-  const fails = reads.get(keyOf({ state: "fail" }, "detail"));
+  const fails = { results: [firstLine(reads, "fail")] };
   fails.results[0].detail.object_id = "least-grants-on-patient-tables@exports/jane.doe@example.com.csv";
   const { root } = await run(answers({ reads }));
   const text = readFileSync(join(reportsOf(root), "latest.md"), "utf8");
@@ -178,4 +182,44 @@ test("a second run the same second gets its own file, and latest.md follows it",
   await run(answers(), { root });
   await run(answers(), { root });
   assert.deepEqual(listed(root), ["custosa-report-20300110T091530Z-2.md", "custosa-report-20300110T091530Z.md", "latest.md"]);
+});
+
+// --- T29-P3-C889 med 1: the record in a few reads, within a budget, never retried -----------------------------------
+const reportReads = (calls) => calls.filter((c) => c.body?.select).map((c) => c.body.select);
+
+test("the report reads the practice lines and the export list's ranges, never a read per state or per line", async () => {
+  const { out, root, calls } = await run(answers());
+  assert.ok(out.local_notes.some((n) => n.startsWith("report_written:")), JSON.stringify(out.local_notes));
+  assert.deepEqual(reportReads(calls), [{ list: "readiness.by_practice" }, { list: "export" }, { list: "export#0-22" }, { list: "export#23-33" }]);
+  const text = readFileSync(join(reportsOf(root), "latest.md"), "utf8");
+  for (const r of exportLines(READS)) assert.ok(text.includes(`\`${r.detail.object_id}\``), r.detail.object_id);
+});
+
+test("an evaluator without the export list gets no report, and the note says why", async () => {
+  const reads = new Map([...READS].filter(([k]) => !JSON.parse(k)[0].list?.startsWith("export")));
+  const { out, root } = await run(answers({ reads }));
+  assert.deepEqual(listed(root), []);
+  assert.ok(out.local_notes.some((n) => n.startsWith("report_not_written:") && n.includes("does not give the whole record in one list")), JSON.stringify(out.local_notes));
+});
+
+test("a record past the read budget is refused at once, before any range is read", async () => {
+  const reads = new Map([...READS].map(([k, v]) => [k, clone(v)]));
+  const head = reads.get(keyOf({ list: "export" }));
+  head.sub_index = Array.from({ length: 60 }, (_, i) => ({ select: { list: `export#${i}-${i}` }, entries: 1 }));
+  const { out, root, calls } = await run(answers({ reads }));
+  assert.deepEqual(listed(root), []);
+  assert.ok(out.local_notes.some((n) => n.startsWith("report_not_written:") && n.includes("more reads than one call allows (60 ranges)")), JSON.stringify(out.local_notes));
+  assert.equal(reportReads(calls).some((s) => s.list?.startsWith("export#")), false);
+});
+
+test("a rate-limited read is not retried: the report is not written and the limit is left to the assistant", async () => {
+  const base = answers();
+  const handler = (call) => (call.body?.select?.list === "export#0-22"
+    ? { status: 429, json: { error: "rate_limited", next_step: "x", retry_after_seconds: 1, correlation_id: "corr_12345678" } }
+    : base(call));
+  const { out, root, calls } = await run(handler);
+  assert.deepEqual(listed(root), []);
+  assert.equal(reportReads(calls).filter((s) => s.list === "export#0-22").length, 1);
+  assert.equal(reportReads(calls).some((s) => s.list === "export#23-33"), false);
+  assert.ok(out.local_notes.some((n) => n.startsWith("report_not_written:")));
 });
