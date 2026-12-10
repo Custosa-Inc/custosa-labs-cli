@@ -3951,20 +3951,7 @@
                 ]
               },
               "why": {
-                "type": "string",
-                "enum": [
-                  "answer_conflict",
-                  "rules_saw_nothing",
-                  "refused",
-                  "held_by_the_check",
-                  "no_bound_ref",
-                  "fail_on_own_answer",
-                  "fail_observed",
-                  "facts_needed",
-                  "not_in_refs",
-                  "decided_by_facts",
-                  "held_for_person"
-                ]
+                "$ref": "#/$defs/unsettled_why"
               },
               "lines": {
                 "type": "integer",
@@ -3979,19 +3966,7 @@
           "additionalProperties": false,
           "minProperties": 1,
           "propertyNames": {
-            "enum": [
-              "answer_conflict",
-              "rules_saw_nothing",
-              "refused",
-              "held_by_the_check",
-              "no_bound_ref",
-              "fail_on_own_answer",
-              "fail_observed",
-              "facts_needed",
-              "not_in_refs",
-              "decided_by_facts",
-              "held_for_person"
-            ]
+            "$ref": "#/$defs/unsettled_why"
           },
           "patternProperties": {
             "^[a-z_]+$": {
@@ -5378,7 +5353,7 @@
           }
         },
         "show_person": {
-          "description": "T29-P1-C599 (arm 3): the list to show the person as it is. Each practice in practices once, by its state there: pass under passed, fail under failed, not_applicable under not_applicable, open under not_passed.practices. Every practice under not_passed reads shown (\"not passed: needs review\"); its reasons are its index.open line's. not_passed.assistant_not_taken names each of them the assistant sent a verdict on that the check didn't take: the verdict (assistant_said) and why it didn't settle (why, as verdicts_unsettled has it). Only a practice under passed passed. By practice id.",
+          "description": "T29-P1-C599 (arm 3): the list to show the person as it is. Each practice in practices once, by its state there: pass under passed, fail under failed, not_applicable under not_applicable, open under not_passed.practices. Every practice under not_passed reads shown (\"not passed: needs review\"); its reasons are its index.open line's. not_passed.assistant_not_taken names each of them the assistant sent a verdict on that the check didn't take: the verdict (assistant_said) and why it didn't settle (why, as verdicts_unsettled has it for that practice and verdict). A practice whose open lines hold different verdicts has one entry per distinct verdict, in the order its lines first show them (T29-P1-C612, P2 C866 low 2). Only a practice under passed passed. By practice id.",
           "type": "object",
           "additionalProperties": false,
           "required": [
@@ -5430,7 +5405,7 @@
                 },
                 "assistant_not_taken": {
                   "type": "array",
-                  "maxItems": 1000,
+                  "maxItems": 4000,
                   "items": {
                     "type": "object",
                     "additionalProperties": false,
@@ -5452,20 +5427,7 @@
                         ]
                       },
                       "why": {
-                        "type": "string",
-                        "enum": [
-                          "answer_conflict",
-                          "rules_saw_nothing",
-                          "refused",
-                          "held_by_the_check",
-                          "no_bound_ref",
-                          "fail_on_own_answer",
-                          "fail_observed",
-                          "facts_needed",
-                          "not_in_refs",
-                          "decided_by_facts",
-                          "held_for_person"
-                        ]
+                        "$ref": "#/$defs/unsettled_why"
                       }
                     }
                   }
@@ -6196,6 +6158,23 @@
       },
       "minProperties": 1,
       "maxProperties": 1
+    },
+    "unsettled_why": {
+      "description": "T29-P1-C612 (P2 C866 low 1): the one list of why codes, used by verdicts_unsettled.why, the keys of unsettled_how and show_person.not_passed.assistant_not_taken.why, so the three can never drift apart. Code: respond.UNSETTLED_WHY.",
+      "type": "string",
+      "enum": [
+        "answer_conflict",
+        "rules_saw_nothing",
+        "refused",
+        "held_by_the_check",
+        "no_bound_ref",
+        "fail_on_own_answer",
+        "fail_observed",
+        "facts_needed",
+        "not_in_refs",
+        "decided_by_facts",
+        "held_for_person"
+      ]
     }
   }
 }

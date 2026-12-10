@@ -4,23 +4,23 @@
 # (by name, destructured from Deno, or through a namespace import). Its control is read on the call alone: the served
 # handler (argument 1, or argument 2 after a plain options object as argument 1) is withSupabase({ auth: "user" |
 # "secret" }, handler), the options as argument 1 holding that one key and nothing else. `default-entry` (fix round
-# 5): one item per `export default { fetch: ... }` holding that one key, with the same control on the fetch value; at
-# a default entry path it passes under the same checks (owner ruling). What holds file-wide is file-level evidence the
-# practice function combines (fix round 4): `official-import` (withSupabase imported by a value import from npm: or
-# jsr: @supabase/server or esm.sh, package root only, no `..` or query); `bare-import` (the same from the bare
-# '@supabase/server', never official: fix round 6); `name-shadowed` (any other name node spelling withSupabase, or any
-# name holding a \u escape), which voids every control in its file; and `deno-other` (inverted: any reference to Deno,
-# a global object, a std http binding, an evaluator or a module loader outside the shapes the entry rules understand,
-# and any other default export), which sends its file to a person (entrypoints_not_observed) when it sits under
-# supabase/functions or at a declared entrypoint. Both match once per file at most. `hand-check`: evidence of a hand-
-# written check (getUser, getClaims, a Stripe or standard-webhooks signature check, jwtVerify, a request header
-# compared with Deno.env, any withSupabase call). Whether such a check refuses every caller it should is dataflow: the
-# practice function makes an entry without the control but with a hand-check in its file needs_review, naming the
-# entrypoint, and one with neither a fail. `source-file`: one evidence match per analysed file (its last top-level
-# node), so the function can send a default entry file with no entry item to a person (entrypoints_not_observed).
-# `leaves-1` to `leaves-6` and `leaves-abs` (fix round 6): an import, export-from or side-effect source with at least
-# that many `..` segments, or an absolute, file: or escaped one, once per file; the function counts a file under
-# supabase/functions that leaves its depth below functions/ as deno-other.
+# 5): one item per `export default { fetch: ... }` whose keys are all fetch (comments anywhere, T29 C612), with the
+# same control on every fetch value; at a default entry path it passes under the same checks (owner ruling). What
+# holds file-wide is file-level evidence the practice function combines (fix round 4): `official-import` (withSupabase
+# imported by a value import from npm: or jsr: @supabase/server or esm.sh, package root only, no `..` or query);
+# `bare-import` (the same from the bare '@supabase/server', never official: fix round 6); `name-shadowed` (any other
+# name node spelling withSupabase, or any name holding a \u escape), which voids every control in its file; and `deno-
+# other` (inverted: any reference to Deno, a global object, a std http binding, an evaluator or a module loader
+# outside the shapes the entry rules understand, and any other default export), which sends its file to a person
+# (entrypoints_not_observed) when it sits under supabase/functions or at a declared entrypoint. Both match once per
+# file at most. `hand-check`: evidence of a hand-written check (getUser, getClaims, a Stripe or standard-webhooks
+# signature check, jwtVerify, a request header compared with Deno.env, any withSupabase call). Whether such a check
+# refuses every caller it should is dataflow: the practice function makes an entry without the control but with a
+# hand-check in its file needs_review, naming the entrypoint, and one with neither a fail. `source-file`: one evidence
+# match per analysed file (its last top-level node), so the function can send a default entry file with no entry item
+# to a person (entrypoints_not_observed). `leaves-1` to `leaves-6` and `leaves-abs` (fix round 6): an import, export-
+# from or side-effect source with at least that many `..` segments, or an absolute, file: or escaped one, once per
+# file; the function counts a file under supabase/functions that leaves its depth below functions/ as deno-other.
 id: edge-function-auth.javascript-supabase.entry
 practice_id: edge-function-auth
 language: javascript
@@ -102,13 +102,46 @@ frameworks: [supabase]
 kind: items
 rule:
   kind: export_statement
-  pattern: 'export default { fetch: $F }'
+  regex: '^export(?:[ \t\r\n]|//[^\n]*\n|/\*(?:[^*]|\*+[^*/])*\*+/)*default\b'
+  has:
+    field: value
+    kind: object
+    has:
+      kind: pair
+      has:
+        field: key
+        kind: property_identifier
+        regex: '^fetch$'
+    not:
+      has:
+        any:
+        - kind: pair
+          not:
+            has:
+              field: key
+              kind: property_identifier
+              regex: '^fetch$'
+        - {kind: spread_element}
+        - {kind: method_definition}
+        - {kind: shorthand_property_identifier}
+        - {kind: ERROR}
 control:
-  all:
-  - pattern: 'export default { fetch: withSupabase($O, $H) }'
-  - regex: '^export[ \t\r\n]*default[ \t\r\n]*\{[ \t\r\n]*fetch[ \t\r\n]*:[ \t\r\n]*withSupabase[ \t\r\n]*\([ \t\r\n]*\{[
-      \t\r\n]*(?:auth|''auth''|\"auth\")[ \t\r\n]*:[ \t\r\n]*(?:''user''|''secret''|\"user\"|\"secret\"|`user`|`secret`)[
-      \t\r\n]*,?[ \t\r\n]*\}[ \t\r\n]*,'
+  has:
+    field: value
+    kind: object
+    not:
+      has:
+        kind: pair
+        not:
+          has:
+            field: value
+            kind: call_expression
+            pattern: 'withSupabase($O, $H)'
+            has:
+              field: arguments
+              kind: arguments
+              regex: '^\([ \t\r\n]*\{[ \t\r\n]*(?:auth|''auth''|\"auth\")[ \t\r\n]*:[ \t\r\n]*(?:''user''|''secret''|\"user\"|\"secret\"|`user`|`secret`)[
+                \t\r\n]*,?[ \t\r\n]*\}[ \t\r\n]*,'
 min_engine: 0.39.0
 ---
 id: edge-function-auth.javascript-supabase.official-import
@@ -585,7 +618,30 @@ rule:
         - kind: export_statement
           regex: '^export(\s|/\*[\s\S]*?\*/|//[^\n]*\n)*(default\b|=)'
           not:
-            pattern: 'export default { fetch: $F }'
+            kind: export_statement
+            regex: '^export(?:[ \t\r\n]|//[^\n]*\n|/\*(?:[^*]|\*+[^*/])*\*+/)*default\b'
+            has:
+              field: value
+              kind: object
+              has:
+                kind: pair
+                has:
+                  field: key
+                  kind: property_identifier
+                  regex: '^fetch$'
+              not:
+                has:
+                  any:
+                  - kind: pair
+                    not:
+                      has:
+                        field: key
+                        kind: property_identifier
+                        regex: '^fetch$'
+                  - {kind: spread_element}
+                  - {kind: method_definition}
+                  - {kind: shorthand_property_identifier}
+                  - {kind: ERROR}
         - kind: assignment_expression
           has:
             field: left
