@@ -103,6 +103,23 @@ test("a .env under a test, e2e, fixture or container folder sends nothing", () =
   assert.deepEqual(read([["testimonials/.env", `DATABASE_URL=${URL_OF("ehr_app")}\n`]]), { role_name: "ehr_app", location: "testimonials/.env:1" });
 });
 
+test("a test or container folder joined to another word, and a CI or TESTDB variable, send nothing (T29-P2-C838 low 1)", () => {
+  for (const dir of ["integration-tests", "e2e-tests", "docker-compose", "testdata", "test_data", "Integration.Tests",
+    "packages/api/integration-test", "deploy/docker-dev"]) {
+    assert.equal(read([[`${dir}/.env`, `DATABASE_URL=${URL_OF("postgres")}\n`]]), null, dir);
+  }
+  for (const name of ["CI_DATABASE_URL", "TESTDB_URL", "DATABASE_URL_CI"]) {
+    assert.equal(read([[".env", `${name}=${URL_OF("postgres")}\n`]]), null, name);
+  }
+  // names that only hold the letters are read as before
+  for (const dir of ["testimonials", "contest-app", "latest", "dockerless"]) {
+    assert.deepEqual(read([[`${dir}/.env`, `DATABASE_URL=${URL_OF("ehr_app")}\n`]]), { role_name: "ehr_app", location: `${dir}/.env:1` }, dir);
+  }
+  for (const name of ["CIRCLE_DATABASE_URL", "DECIMAL_DB_URL", "LATEST_DATABASE_URL"]) {
+    assert.deepEqual(read([[".env", `${name}=${URL_OF("ehr_app")}\n`]]), { role_name: "ehr_app", location: ".env:1" }, name);
+  }
+});
+
 test("a test database variable is never the app's, and one on the app's user sends nothing", () => {
   for (const name of ["TEST_DATABASE_URL", "DATABASE_URL_TEST", "DATABASE_TEST_URL", "E2E_DATABASE_URL", "TESTING_DB_URL"]) {
     assert.equal(read([[".env", `${name}=${URL_OF("postgres")}\n`]]), null, name);
