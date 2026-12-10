@@ -1,0 +1,6155 @@
+{
+ "page": {
+  "charged_units": 0,
+  "collection": {
+   "collectors": [
+    {
+     "collector": "files",
+     "count": 25,
+     "reason": null,
+     "status": "ok"
+    },
+    {
+     "collector": "git",
+     "count": 0,
+     "reason": "not_configured",
+     "status": "not_run"
+    },
+    {
+     "collector": "rules",
+     "count": 0,
+     "reason": "not_configured",
+     "status": "not_run"
+    },
+    {
+     "collector": "catalog",
+     "count": 19,
+     "reason": null,
+     "status": "ok"
+    },
+    {
+     "collector": "platform",
+     "count": 0,
+     "reason": "not_configured",
+     "status": "not_run"
+    },
+    {
+     "collector": "secrets",
+     "count": 0,
+     "reason": null,
+     "status": "empty"
+    }
+   ],
+   "edge_functions": {
+    "reason": "not_configured",
+    "status": "not_run"
+   },
+   "files_analyzed": 18,
+   "files_not_analyzed": 7,
+   "queries": [
+    {
+     "query_id": "rls_status",
+     "reason": null,
+     "status": "ok"
+    },
+    {
+     "query_id": "rls_policies",
+     "reason": null,
+     "status": "ok"
+    },
+    {
+     "query_id": "table_grants",
+     "reason": null,
+     "status": "ok"
+    },
+    {
+     "query_id": "table_columns",
+     "reason": null,
+     "status": "ok"
+    },
+    {
+     "query_id": "views",
+     "reason": "not_configured",
+     "status": "not_run"
+    },
+    {
+     "query_id": "definer_functions",
+     "reason": "not_configured",
+     "status": "not_run"
+    },
+    {
+     "query_id": "exposed_schemas",
+     "reason": "not_configured",
+     "status": "not_run"
+    },
+    {
+     "query_id": "roles",
+     "reason": "not_configured",
+     "status": "not_run"
+    },
+    {
+     "query_id": "storage_buckets",
+     "reason": "not_configured",
+     "status": "not_run"
+    },
+    {
+     "query_id": "transport",
+     "reason": "not_configured",
+     "status": "not_run"
+    },
+    {
+     "query_id": "logging",
+     "reason": "not_configured",
+     "status": "not_run"
+    },
+    {
+     "query_id": "audit",
+     "reason": "not_configured",
+     "status": "not_run"
+    },
+    {
+     "query_id": "self_hosted",
+     "reason": "not_configured",
+     "status": "not_run"
+    },
+    {
+     "query_id": "advisor",
+     "reason": "not_configured",
+     "status": "not_run"
+    },
+    {
+     "query_id": "default_acl",
+     "reason": "not_configured",
+     "status": "not_run"
+    },
+    {
+     "query_id": "schema_privileges",
+     "reason": "not_configured",
+     "status": "not_run"
+    },
+    {
+     "query_id": "triggers",
+     "reason": "not_configured",
+     "status": "not_run"
+    },
+    {
+     "query_id": "constraints",
+     "reason": null,
+     "status": "ok"
+    },
+    {
+     "query_id": "realtime_publication",
+     "reason": "not_configured",
+     "status": "not_run"
+    },
+    {
+     "query_id": "connected_roles",
+     "reason": "not_configured",
+     "status": "not_run"
+    }
+   ]
+  },
+  "correlation_id": "evaluate0",
+  "digest": "94726bfa0789d7860d050b3019c2c74f3da673ee6d35fda41e6775c68db10f65",
+  "goal": "check",
+  "headline": "not ready: 13 critical and 1 medium results fail; 5 critical, 2 high and 4 medium results open; 5 critical results on hold; 1 critical result only a person can decide; 15 critical, 35 high, 29 medium and 2 low results unknown (22 with no database catalog read); readiness score 0% (0 of 90 applicable practices pass); all open items in 7 groups by cause at the end; of the 11 results open, your assistant can settle 11; 1 found by your assistant; 1 reviewed by your assistant, for a person to confirm",
+  "index": {
+   "concerns": [],
+   "fails": [
+    {
+     "finding": "least-grants-on-patient-tables@public.appointments",
+     "object": "public.appointments",
+     "practice_id": "least-grants-on-patient-tables"
+    },
+    {
+     "finding": "least-grants-on-patient-tables@public.audit_events",
+     "object": "public.audit_events",
+     "practice_id": "least-grants-on-patient-tables"
+    },
+    {
+     "finding": "least-grants-on-patient-tables@public.care_messages",
+     "object": "public.care_messages",
+     "practice_id": "least-grants-on-patient-tables"
+    },
+    {
+     "finding": "least-grants-on-patient-tables@public.clinicians",
+     "object": "public.clinicians",
+     "practice_id": "least-grants-on-patient-tables"
+    },
+    {
+     "finding": "least-grants-on-patient-tables@public.lab_orders",
+     "object": "public.lab_orders",
+     "practice_id": "least-grants-on-patient-tables"
+    },
+    {
+     "finding": "least-grants-on-patient-tables@public.prescriptions",
+     "object": "public.prescriptions",
+     "practice_id": "least-grants-on-patient-tables"
+    },
+    {
+     "finding": "least-grants-on-patient-tables@public.profiles",
+     "object": "public.profiles",
+     "practice_id": "least-grants-on-patient-tables"
+    },
+    {
+     "finding": "least-grants-on-patient-tables@public.specialties",
+     "object": "public.specialties",
+     "practice_id": "least-grants-on-patient-tables"
+    },
+    {
+     "finding": "rls-enabled@public.care_messages",
+     "object": "public.care_messages",
+     "practice_id": "rls-enabled"
+    },
+    {
+     "finding": "rls-policies-scoped@public.clinicians",
+     "object": "public.clinicians",
+     "practice_id": "rls-policies-scoped"
+    },
+    {
+     "finding": "rls-policies-scoped@public.lab_orders",
+     "object": "public.lab_orders",
+     "practice_id": "rls-policies-scoped"
+    },
+    {
+     "finding": "rls-policies-scoped@public.profiles",
+     "object": "public.profiles",
+     "practice_id": "rls-policies-scoped"
+    },
+    {
+     "finding": "rls-policies-scoped@public.specialties",
+     "object": "public.specialties",
+     "practice_id": "rls-policies-scoped"
+    },
+    {
+     "finding": "session-timeouts",
+     "object": "session-timeouts",
+     "practice_id": "session-timeouts"
+    }
+   ],
+   "fixes": [],
+   "lists": [
+    {
+     "count": 90,
+     "list": "readiness.by_practice",
+     "select": {
+      "list": "readiness.by_practice"
+     }
+    },
+    {
+     "count": 1,
+     "list": "verdicts_unsettled",
+     "select": {
+      "list": "verdicts_unsettled"
+     }
+    }
+   ],
+   "open": [
+    {
+     "count": 1,
+     "practice_id": "access-audit-log",
+     "reasons": [
+      "collector_not_run"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "ai-agent-tools-least-privilege",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "ai-log-encryption",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "ai-log-retention",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "ai-provider-retention",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "ai-trace-redaction",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "app-password-policy",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "app-role-least-privilege",
+     "reasons": [
+      "collector_not_run"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "audit-actor-recorded",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "audit-log-append-only",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "audit-patient-recorded",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "auth-login-throttling",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "auth-on-by-default",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "auth-session-revocation",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "auth-users-not-exposed",
+     "reasons": [
+      "collector_not_run"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "authz-every-handler",
+     "reasons": [
+      "assistant_reviewed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "break-glass-access",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "client-storage-no-phi",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "clinical-record-integrity",
+     "reasons": [
+      "collector_not_run"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "column-encryption-highly-sensitive",
+     "reasons": [
+      "collector_not_run"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "constraints-no-hidden-value-probe",
+     "reasons": [
+      "collector_not_run"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "data-inventory",
+     "reasons": [
+      "collector_not_run"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "db-connection-logging",
+     "reasons": [
+      "collector_not_run"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "db-logs-exported",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "db-network-restrictions",
+     "reasons": [
+      "collector_not_run"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "db-storage-encrypted",
+     "reasons": [
+      "collector_not_run"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "db-tls-enforced",
+     "reasons": [
+      "collector_not_run"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "default-privileges-no-api-grants",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "definer-functions-locked",
+     "reasons": [
+      "collector_not_run"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "dependency-scanning-ci",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "edge-function-auth",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "elevated-routes-check-ownership",
+     "reasons": [
+      "elevated_client_imported"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "embedding-text-copies",
+     "reasons": [
+      "collector_not_run"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "encryption-key-rotation",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "error-tracking-no-phi",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "exports-deidentified",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "firestore-pitr-backups",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "firestore-rules-owner-scoped",
+     "reasons": [
+      "no_rule_for_stack"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "hsts-enabled",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "inbound-webhooks-verified",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "minimal-columns-to-client",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "mobile-keychain-storage",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "mobile-screen-privacy",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "no-committed-secrets",
+     "reasons": [
+      "collector_not_run"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "no-device-linkage-in-events",
+     "reasons": [
+      "collector_not_run"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "no-phi-in-ai-metadata",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "no-phi-in-app-logs",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "no-phi-in-db-logs",
+     "reasons": [
+      "collector_not_run"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "no-phi-in-urls",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "no-server-secrets-in-client",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "no-trackers-on-signed-in",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "notification-content-minimal",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "oauth-pkce-flow",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "object-storage-private",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "owner-path-on-patient-rows",
+     "reasons": [
+      "collector_not_run"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "password-encoder-slow-hash",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "pgaudit-no-literals",
+     "reasons": [
+      "collector_not_run"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "phi-only-in-covered-platform-services",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "phi-responses-not-cached",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "platform-accounts-mfa",
+     "reasons": [
+      "collector_not_run"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "platform-auth-settings",
+     "reasons": [
+      "collector_not_run"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "platform-high-compliance",
+     "reasons": [
+      "collector_not_run"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "platform-pitr",
+     "reasons": [
+      "collector_not_run"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "prompt-minimization",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "public-schema-create-revoked",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "purge-deleted-rows",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "rag-retrieval-scoped",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "realtime-channels-authorized",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "repo-no-data-dumps",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 4,
+     "practice_id": "rls-enabled",
+     "reasons": [
+      "read_from_migrations"
+     ]
+    },
+    {
+     "count": 6,
+     "practice_id": "rls-forced",
+     "reasons": [
+      "collector_not_run",
+      "person_must_decide"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "rls-policies-no-user-editable-claims",
+     "reasons": [
+      "collector_not_run"
+     ]
+    },
+    {
+     "count": 3,
+     "practice_id": "rls-policies-scoped",
+     "reasons": [
+      "catalog_not_deployed",
+      "person_must_decide"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "secrets-hashed-or-encrypted",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "security-advisor-clean",
+     "reasons": [
+      "collector_not_run"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "security-events-logged",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "self-hosted-auth-hardening",
+     "reasons": [
+      "collector_not_run"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "session-cookie-flags",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "signed-urls-short-lived",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "staff-mfa-enforced",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "storage-buckets-private",
+     "reasons": [
+      "collector_not_run"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "synthetic-dev-data",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "tenant-guard-restrictive-policy",
+     "reasons": [
+      "collector_not_run"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "tenant-key-on-patient-tables",
+     "reasons": [
+      "collector_not_run"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "upload-validation",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "vendor-flows-minimized",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "views-respect-rls",
+     "reasons": [
+      "collector_not_run"
+     ]
+    },
+    {
+     "count": 1,
+     "practice_id": "write-fields-allowlisted",
+     "reasons": [
+      "assistant_review_needed"
+     ]
+    }
+   ],
+   "practices": [
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "access-audit-log",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "ai-agent-tools-least-privilege",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "ai-log-encryption",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "ai-log-retention",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "ai-provider-retention",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "ai-trace-redaction",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "app-password-policy",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "app-role-least-privilege",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "audit-actor-recorded",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "audit-log-append-only",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "audit-patient-recorded",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "auth-login-throttling",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "auth-on-by-default",
+     "severity": "critical",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "auth-session-revocation",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "auth-users-not-exposed",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "needs_review": 1
+     },
+     "practice_id": "authz-every-handler",
+     "severity": "critical",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "break-glass-access",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "client-storage-no-phi",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "clinical-record-integrity",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "column-encryption-highly-sensitive",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "constraints-no-hidden-value-probe",
+     "severity": "low",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "data-inventory",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "db-connection-logging",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "db-logs-exported",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "needs_review": 1
+     },
+     "practice_id": "db-network-restrictions",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "needs_review": 1
+     },
+     "practice_id": "db-storage-encrypted",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "db-tls-enforced",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "default-privileges-no-api-grants",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "definer-functions-locked",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "dependency-scanning-ci",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "edge-function-auth",
+     "severity": "critical",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "needs_review": 1
+     },
+     "practice_id": "elevated-routes-check-ownership",
+     "severity": "critical",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "embedding-text-copies",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "encryption-key-rotation",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "error-tracking-no-phi",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "exports-deidentified",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "firestore-pitr-backups",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "needs_review": 1
+     },
+     "practice_id": "firestore-rules-owner-scoped",
+     "severity": "critical",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "hsts-enabled",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "inbound-webhooks-verified",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "fail": 8
+     },
+     "practice_id": "least-grants-on-patient-tables",
+     "severity": "critical",
+     "state": "fail"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "minimal-columns-to-client",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "mobile-keychain-storage",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "mobile-screen-privacy",
+     "severity": "low",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "no-committed-secrets",
+     "severity": "critical",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "no-device-linkage-in-events",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "no-phi-in-ai-metadata",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "no-phi-in-app-logs",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "no-phi-in-db-logs",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "no-phi-in-urls",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "no-server-secrets-in-client",
+     "severity": "critical",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "no-trackers-on-signed-in",
+     "severity": "critical",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "notification-content-minimal",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "oauth-pkce-flow",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "object-storage-private",
+     "severity": "critical",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "owner-path-on-patient-rows",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "password-encoder-slow-hash",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "pgaudit-no-literals",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "phi-only-in-covered-platform-services",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "phi-responses-not-cached",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "needs_review": 1
+     },
+     "practice_id": "platform-accounts-mfa",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "needs_review": 1
+     },
+     "practice_id": "platform-auth-settings",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "needs_review": 1
+     },
+     "practice_id": "platform-high-compliance",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "needs_review": 1
+     },
+     "practice_id": "platform-pitr",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "prompt-minimization",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "public-schema-create-revoked",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "purge-deleted-rows",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "rag-retrieval-scoped",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "realtime-channels-authorized",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "repo-no-data-dumps",
+     "severity": "critical",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "fail": 1,
+      "needs_review": 4
+     },
+     "practice_id": "rls-enabled",
+     "severity": "critical",
+     "state": "fail"
+    },
+    {
+     "counts": {
+      "needs_review": 2,
+      "unknown": 4
+     },
+     "practice_id": "rls-forced",
+     "severity": "critical",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "rls-policies-no-user-editable-claims",
+     "severity": "critical",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "fail": 4,
+      "needs_review": 2,
+      "unknown": 1
+     },
+     "practice_id": "rls-policies-scoped",
+     "severity": "critical",
+     "state": "fail"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "secrets-hashed-or-encrypted",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "security-advisor-clean",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "security-events-logged",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "self-hosted-auth-hardening",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "session-cookie-flags",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "fail": 1
+     },
+     "practice_id": "session-timeouts",
+     "severity": "medium",
+     "state": "fail"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "signed-urls-short-lived",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "staff-mfa-enforced",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "storage-buckets-private",
+     "severity": "critical",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "synthetic-dev-data",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "tenant-guard-restrictive-policy",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "tenant-key-on-patient-tables",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "upload-validation",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "vendor-flows-minimized",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "views-respect-rls",
+     "severity": "critical",
+     "state": "open"
+    },
+    {
+     "counts": {
+      "unknown": 1
+     },
+     "practice_id": "write-fields-allowlisted",
+     "severity": "high",
+     "state": "open"
+    }
+   ],
+   "questions": [
+    {
+     "answers": [
+      "here",
+      "not_present",
+      "not_found",
+      "no_subject"
+     ],
+     "ask": "Stored AI prompts and responses are deleted after a retention period: where in the code is this done for the project? Answer here with the place (path:line) and the kind of construct there, not_present if the project doesn't do it, not_found if you looked and couldn't find it, or no_subject if the project has nothing this is about, with the places you read to tell as at. Only a place the inspector confirms counts as located.",
+     "expects": [
+      "function",
+      "call",
+      "migration",
+      "sql_statement",
+      "config_key"
+     ],
+     "object_id": "ai-log-retention",
+     "practice_id": "ai-log-retention",
+     "question_id": "location"
+    },
+    {
+     "answers": [
+      "here",
+      "not_present",
+      "not_found",
+      "no_subject"
+     ],
+     "ask": "Each audit record names the user who acted: where in the code is this done for the project? Answer here with the place (path:line) and the kind of construct there, not_present if the project doesn't do it, not_found if you looked and couldn't find it, or no_subject if the project has nothing this is about, with the places you read to tell as at. Only a place the inspector confirms counts as located.",
+     "expects": [
+      "call",
+      "function",
+      "middleware",
+      "sql_statement"
+     ],
+     "object_id": "audit-actor-recorded",
+     "practice_id": "audit-actor-recorded",
+     "question_id": "location"
+    },
+    {
+     "answers": [
+      "here",
+      "not_present",
+      "not_found",
+      "no_subject"
+     ],
+     "ask": "Sign-out ends the session on the server, and a user's sessions can be revoked: where in the code is this done for the project? Answer here with the place (path:line) and the kind of construct there, not_present if the project doesn't do it, not_found if you looked and couldn't find it, or no_subject if the project has nothing this is about, with the places you read to tell as at. Only a place the inspector confirms counts as located.",
+     "expects": [
+      "function",
+      "method",
+      "call",
+      "route_handler"
+     ],
+     "object_id": "auth-session-revocation",
+     "practice_id": "auth-session-revocation",
+     "question_id": "location"
+    },
+    {
+     "answers": [
+      "here",
+      "not_present",
+      "not_found",
+      "no_subject"
+     ],
+     "ask": "CI scans dependencies for known vulnerabilities on every change, from a committed lockfile: where in the code is this done for the project? Answer here with the place (path:line) and the kind of construct there, not_present if the project doesn't do it, not_found if you looked and couldn't find it, or no_subject if the project has nothing this is about, with the places you read to tell as at. Only a place the inspector confirms counts as located.",
+     "expects": null,
+     "object_id": "dependency-scanning-ci",
+     "practice_id": "dependency-scanning-ci",
+     "question_id": "location"
+    },
+    {
+     "answers": [
+      "here",
+      "not_present",
+      "not_found",
+      "no_subject"
+     ],
+     "ask": "Soft-deleted patient rows are purged on a schedule, so they don't linger: where in the code is this done for the project? Answer here with the place (path:line) and the kind of construct there, not_present if the project doesn't do it, not_found if you looked and couldn't find it, or no_subject if the project has nothing this is about, with the places you read to tell as at. Only a place the inspector confirms counts as located.",
+     "expects": [
+      "function",
+      "call",
+      "sql_statement",
+      "migration",
+      "config_key"
+     ],
+     "object_id": "purge-deleted-rows",
+     "practice_id": "purge-deleted-rows",
+     "question_id": "location"
+    },
+    {
+     "answers": [
+      "here",
+      "not_present",
+      "not_found",
+      "no_subject"
+     ],
+     "ask": "Authorization failures, admin actions and exports are recorded as security events: where in the code is this done for the project? Answer here with the place (path:line) and the kind of construct there, not_present if the project doesn't do it, not_found if you looked and couldn't find it, or no_subject if the project has nothing this is about, with the places you read to tell as at. Only a place the inspector confirms counts as located.",
+     "expects": [
+      "function",
+      "method",
+      "call"
+     ],
+     "object_id": "security-events-logged",
+     "practice_id": "security-events-logged",
+     "question_id": "location"
+    }
+   ],
+   "result_counts": {
+    "by_severity": {
+     "critical": 39,
+     "high": 37,
+     "low": 2,
+     "medium": 34
+    },
+    "by_state": {
+     "error": 0,
+     "fail": 14,
+     "needs_review": 17,
+     "not_applicable": 0,
+     "pass": 0,
+     "unknown": 3
+    },
+    "by_state_and_severity": [
+     {
+      "count": 13,
+      "severity": "critical",
+      "state": "fail"
+     },
+     {
+      "count": 1,
+      "severity": "medium",
+      "state": "fail"
+     },
+     {
+      "count": 11,
+      "severity": "critical",
+      "state": "needs_review"
+     },
+     {
+      "count": 2,
+      "severity": "high",
+      "state": "needs_review"
+     },
+     {
+      "count": 4,
+      "severity": "medium",
+      "state": "needs_review"
+     },
+     {
+      "count": 15,
+      "severity": "critical",
+      "state": "unknown"
+     },
+     {
+      "count": 35,
+      "severity": "high",
+      "state": "unknown"
+     },
+     {
+      "count": 2,
+      "severity": "low",
+      "state": "unknown"
+     },
+     {
+      "count": 29,
+      "severity": "medium",
+      "state": "unknown"
+     }
+    ]
+   }
+  },
+  "is_fetch_only": false,
+  "next_step": "Answer the 6 questions named in index.questions (get_result with a questions select past the limit): call check_schema with goal check, session ps_abcdefghijklmnopqrstuv and answers, each with its object_id, question_id and one of the answers it offers. Give a location only where you found it; the inspector confirms it. These lines stay open until you send facts read in the code: 1 rls candidate (per_user_columns). Candidates: public.specialties. Each field's values, and what to cite, are in guidance for rls-policies-scoped (get_result part guidance on any one of its lines). Read each in the code, then call check_schema with goal check, session ps_abcdefghijklmnopqrstuv and facts: one record per candidate, {rule, candidate, <field>: {value, file, line, token}}, each value one of the field's values there, or unknown, cited by the file, the line and a token copied from that line. The inspector checks each citation; a fact whose citation fails, or unknown, settles nothing. 14 results fail. The complete fix for each comes from one call. Call check_schema with goal fix and finding_ids by their object_id as index.fails gives it (practice@object), or a finding of your own as practice_id@path:line. Use it in whole or in part, or fix the code your own way. The score is on the website at report_url once the check is done. Whenever the code or the database changes after this check, by hand or from fixes, call check_schema with goal verify once the changes are in, so the score shows what landed (T28-P1-C3). Results that are unknown or error say why in their how line: fix what stopped the reading (see collection), then call check_schema with goal check again. 53 open items read assistant_review_needed: the check's rules didn't read them. Review the code for each from its practice's guidance checklist (get_result part guidance) and call check_schema with goal check, session ps_abcdefghijklmnopqrstuv and one verdict per practice: fail, with each problem's file and line (path:line) in refs, here even a line the check didn't cite; or pass when you found nothing, which is recorded as reviewed by the AI, never a pass. Every result, question, fix and list is named in index: call get_result with goal check, session ps_abcdefghijklmnopqrstuv and one select from it (and a part: detail, guidance, fix, proof or reference) for any of them; nothing is evaluated or charged for it.",
+  "notice": "Informational guidance from the facts your inspector sent: names, settings and rule results, never your code, records or values. This readiness score is guidance for getting ready for an audit, not an audit result and not legal advice.",
+  "readiness": {
+   "blockers": {
+    "error": {
+     "critical": 0,
+     "high": 0,
+     "low": 0,
+     "medium": 0
+    },
+    "fail": {
+     "critical": 13,
+     "high": 0,
+     "low": 0,
+     "medium": 1
+    },
+    "hold": {
+     "critical": 5,
+     "high": 0,
+     "low": 0,
+     "medium": 0
+    },
+    "needs_review": {
+     "critical": 5,
+     "high": 2,
+     "low": 0,
+     "medium": 4
+    },
+    "person_only": {
+     "critical": 1,
+     "high": 0,
+     "low": 0,
+     "medium": 0
+    },
+    "unknown": {
+     "critical": 15,
+     "high": 35,
+     "low": 2,
+     "medium": 29
+    },
+    "unread": {
+     "critical": 0,
+     "high": 0,
+     "low": 0,
+     "medium": 0
+    }
+   },
+   "breakdown": {
+    "assistant_decided": {
+     "by_severity": {
+      "critical": 0,
+      "high": 0,
+      "low": 0,
+      "medium": 0
+     },
+     "located": 0,
+     "total": 0
+    },
+    "concerns": {
+     "closed_by_assistant": 0,
+     "confirmed_fixed": 0,
+     "confirmed_open": 0,
+     "dismissed": 0,
+     "raised": 0,
+     "unconfirmed": 0
+    },
+    "percent_verified": 0,
+    "person_decided": {
+     "by_severity": {
+      "critical": 0,
+      "high": 0,
+      "low": 0,
+      "medium": 0
+     },
+     "committed": 0,
+     "total": 0
+    },
+    "rests_on_assistant": false,
+    "rests_on_assistant_any": false,
+    "settled_by": {
+     "assistant_decided": 0,
+     "assistant_found": 1,
+     "assistant_reviewed": 1,
+     "open": 97,
+     "person_decided": 0,
+     "tool_read": 13
+    },
+    "verified_by_custosa": {
+     "by_severity": {
+      "critical": 0,
+      "high": 0,
+      "low": 0,
+      "medium": 0
+     },
+     "total": 0
+    }
+   },
+   "by_area": [
+    {
+     "applicable": 23,
+     "area": "access",
+     "score_applicable": 23,
+     "settled_pass": 0,
+     "verified_pass": 0
+    },
+    {
+     "applicable": 9,
+     "area": "ai",
+     "score_applicable": 9,
+     "settled_pass": 0,
+     "verified_pass": 0
+    },
+    {
+     "applicable": 9,
+     "area": "auth",
+     "score_applicable": 9,
+     "settled_pass": 0,
+     "verified_pass": 0
+    },
+    {
+     "applicable": 6,
+     "area": "client",
+     "score_applicable": 6,
+     "settled_pass": 0,
+     "verified_pass": 0
+    },
+    {
+     "applicable": 9,
+     "area": "config",
+     "score_applicable": 9,
+     "settled_pass": 0,
+     "verified_pass": 0
+    },
+    {
+     "applicable": 5,
+     "area": "data-lifecycle",
+     "score_applicable": 5,
+     "settled_pass": 0,
+     "verified_pass": 0
+    },
+    {
+     "applicable": 4,
+     "area": "encryption",
+     "score_applicable": 4,
+     "settled_pass": 0,
+     "verified_pass": 0
+    },
+    {
+     "applicable": 2,
+     "area": "integrity",
+     "score_applicable": 2,
+     "settled_pass": 0,
+     "verified_pass": 0
+    },
+    {
+     "applicable": 11,
+     "area": "logging",
+     "score_applicable": 11,
+     "settled_pass": 0,
+     "verified_pass": 0
+    },
+    {
+     "applicable": 4,
+     "area": "secrets",
+     "score_applicable": 4,
+     "settled_pass": 0,
+     "verified_pass": 0
+    },
+    {
+     "applicable": 4,
+     "area": "storage",
+     "score_applicable": 4,
+     "settled_pass": 0,
+     "verified_pass": 0
+    },
+    {
+     "applicable": 4,
+     "area": "vendors",
+     "score_applicable": 4,
+     "settled_pass": 0,
+     "verified_pass": 0
+    }
+   ],
+   "by_severity": {
+    "critical": {
+     "assistant_decided": 0,
+     "concern_open": 0,
+     "custosa_on_cited_facts": 0,
+     "custosa_on_migrations": 0,
+     "error": 0,
+     "fail": 13,
+     "needs_review": 11,
+     "not_applicable": 0,
+     "pass": 0,
+     "person_decided": 0,
+     "unknown": 15
+    },
+    "high": {
+     "assistant_decided": 0,
+     "concern_open": 0,
+     "custosa_on_cited_facts": 0,
+     "custosa_on_migrations": 0,
+     "error": 0,
+     "fail": 0,
+     "needs_review": 2,
+     "not_applicable": 0,
+     "pass": 0,
+     "person_decided": 0,
+     "unknown": 35
+    },
+    "low": {
+     "assistant_decided": 0,
+     "concern_open": 0,
+     "custosa_on_cited_facts": 0,
+     "custosa_on_migrations": 0,
+     "error": 0,
+     "fail": 0,
+     "needs_review": 0,
+     "not_applicable": 0,
+     "pass": 0,
+     "person_decided": 0,
+     "unknown": 2
+    },
+    "medium": {
+     "assistant_decided": 0,
+     "concern_open": 0,
+     "custosa_on_cited_facts": 0,
+     "custosa_on_migrations": 0,
+     "error": 0,
+     "fail": 1,
+     "needs_review": 4,
+     "not_applicable": 0,
+     "pass": 0,
+     "person_decided": 0,
+     "unknown": 29
+    }
+   },
+   "checked_at": "2026-12-10",
+   "concern_lines": 0,
+   "counts": {
+    "assistant_decided": 0,
+    "custosa_on_cited_facts": 0,
+    "custosa_on_migrations": 0,
+    "error": 0,
+    "fail": 14,
+    "needs_review": 17,
+    "not_applicable": 0,
+    "pass": 0,
+    "person_decided": 0,
+    "unknown": 81
+   },
+   "environment": {
+    "source": "setup",
+    "value": "unknown"
+   },
+   "headline": "not ready: 13 critical and 1 medium results fail; 5 critical, 2 high and 4 medium results open; 5 critical results on hold; 1 critical result only a person can decide; 15 critical, 35 high, 29 medium and 2 low results unknown (22 with no database catalog read); readiness score 0% (0 of 90 applicable practices pass); all open items in 7 groups by cause at the end; of the 11 results open, your assistant can settle 11; 1 found by your assistant; 1 reviewed by your assistant, for a person to confirm",
+   "pass_by_grade": {
+    "assistant_decided": 0,
+    "custosa": 0,
+    "custosa_on_cited_facts": 0,
+    "custosa_on_migrations": 0,
+    "person_decided": 0
+   },
+   "percent": 0,
+   "practice_counts": {
+    "fail": {
+     "critical": 3,
+     "high": 0,
+     "low": 0,
+     "medium": 1
+    },
+    "not_applicable": {
+     "critical": 0,
+     "high": 0,
+     "low": 0,
+     "medium": 0
+    },
+    "open": {
+     "critical": 14,
+     "high": 37,
+     "low": 2,
+     "medium": 33
+    },
+    "pass": {
+     "critical": 0,
+     "high": 0,
+     "low": 0,
+     "medium": 0
+    },
+    "unread": {
+     "critical": 0,
+     "high": 0,
+     "low": 0,
+     "medium": 0
+    }
+   },
+   "registry_id": "2026-10-30.02202392",
+   "ruleset_id": "2026-12-10.90bcb7f3",
+   "score": 0,
+   "score_label": "0% settled, 0% verified by Custosa",
+   "state": "not_ready",
+   "verified_state": "not_ready"
+  },
+  "registry_id": "2026-10-30.02202392",
+  "report": null,
+  "ruleset_id": "2026-12-10.90bcb7f3",
+  "session": "ps_abcdefghijklmnopqrstuv",
+  "status": "done",
+  "unsettled_how": {
+   "held_by_the_check": "This item is open for a reason the check has to clear itself (it couldn't read everything it needs, or a security definer function can return rows past what it judges), so your assistant's verdict doesn't settle it. It stays open, with the verdict beside it."
+  },
+  "verdicts_unsettled": [
+   {
+    "lines": 1,
+    "practice_id": "authz-every-handler",
+    "state": "pass",
+    "why": "held_by_the_check"
+   }
+  ]
+ },
+ "reads": {
+  "[{\"list\": \"readiness.by_practice\"}, \"detail\"]": {
+   "matched": 90,
+   "part": "detail",
+   "results": [
+    {
+     "grade": null,
+     "practice_id": "access-audit-log",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "ai-agent-tools-least-privilege",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "ai-log-encryption",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "ai-log-retention",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "ai-provider-retention",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "ai-trace-redaction",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "app-password-policy",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "app-role-least-privilege",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "audit-actor-recorded",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "audit-log-append-only",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "audit-patient-recorded",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "auth-login-throttling",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "auth-on-by-default",
+     "severity": "critical",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "auth-session-revocation",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "auth-users-not-exposed",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "authz-every-handler",
+     "severity": "critical",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "break-glass-access",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "client-storage-no-phi",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "clinical-record-integrity",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "column-encryption-highly-sensitive",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "constraints-no-hidden-value-probe",
+     "severity": "low",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "data-inventory",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "db-connection-logging",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "db-logs-exported",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "db-network-restrictions",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "db-storage-encrypted",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "db-tls-enforced",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "default-privileges-no-api-grants",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "definer-functions-locked",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "dependency-scanning-ci",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "edge-function-auth",
+     "severity": "critical",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "elevated-routes-check-ownership",
+     "severity": "critical",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "embedding-text-copies",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "encryption-key-rotation",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "error-tracking-no-phi",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "exports-deidentified",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "firestore-pitr-backups",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "firestore-rules-owner-scoped",
+     "severity": "critical",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "hsts-enabled",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "inbound-webhooks-verified",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "least-grants-on-patient-tables",
+     "severity": "critical",
+     "state": "fail"
+    },
+    {
+     "grade": null,
+     "practice_id": "minimal-columns-to-client",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "mobile-keychain-storage",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "mobile-screen-privacy",
+     "severity": "low",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "no-committed-secrets",
+     "severity": "critical",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "no-device-linkage-in-events",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "no-phi-in-ai-metadata",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "no-phi-in-app-logs",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "no-phi-in-db-logs",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "no-phi-in-urls",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "no-server-secrets-in-client",
+     "severity": "critical",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "no-trackers-on-signed-in",
+     "severity": "critical",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "notification-content-minimal",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "oauth-pkce-flow",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "object-storage-private",
+     "severity": "critical",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "owner-path-on-patient-rows",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "password-encoder-slow-hash",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "pgaudit-no-literals",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "phi-only-in-covered-platform-services",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "phi-responses-not-cached",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "platform-accounts-mfa",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "platform-auth-settings",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "platform-high-compliance",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "platform-pitr",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "prompt-minimization",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "public-schema-create-revoked",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "purge-deleted-rows",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "rag-retrieval-scoped",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "realtime-channels-authorized",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "repo-no-data-dumps",
+     "severity": "critical",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "rls-enabled",
+     "severity": "critical",
+     "state": "fail"
+    },
+    {
+     "grade": null,
+     "practice_id": "rls-forced",
+     "severity": "critical",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "rls-policies-no-user-editable-claims",
+     "severity": "critical",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "rls-policies-scoped",
+     "severity": "critical",
+     "state": "fail"
+    },
+    {
+     "grade": null,
+     "practice_id": "secrets-hashed-or-encrypted",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "security-advisor-clean",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "security-events-logged",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "self-hosted-auth-hardening",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "session-cookie-flags",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "session-timeouts",
+     "severity": "medium",
+     "state": "fail"
+    },
+    {
+     "grade": null,
+     "practice_id": "signed-urls-short-lived",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "staff-mfa-enforced",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "storage-buckets-private",
+     "severity": "critical",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "synthetic-dev-data",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "tenant-guard-restrictive-policy",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "tenant-key-on-patient-tables",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "upload-validation",
+     "severity": "medium",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "vendor-flows-minimized",
+     "severity": "high",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "views-respect-rls",
+     "severity": "critical",
+     "state": "open"
+    },
+    {
+     "grade": null,
+     "practice_id": "write-fields-allowlisted",
+     "severity": "high",
+     "state": "open"
+    }
+   ],
+   "select": {
+    "list": "readiness.by_practice"
+   }
+  },
+  "[{\"state\": \"fail\"}, \"detail\"]": {
+   "matched": 14,
+   "part": "detail",
+   "results": [
+    {
+     "detail": {
+      "area": "access",
+      "evidence": [
+       {
+        "id": "table_grants",
+        "location": null,
+        "source": "catalog"
+       }
+      ],
+      "grade": "E1",
+      "how": "Not in place. The complete fix, every step in order with its warnings, is the fix for this object id: call with goal fix (finding_ids may name it). Read from the repo's migrations, replayed into a throwaway database on this computer, not from the deployed database. Connect the database to confirm. If the project runs on Supabase, the replay gave every new table Supabase's older default grants to anon and authenticated. Supabase stopped those for new projects from 2026-05-30 and for new tables in all projects from 2026-10-30 (older tables keep them). If this fail rests only on such a grant, check the deployed database's grants.",
+      "object_id": "least-grants-on-patient-tables@public.appointments",
+      "objects": [
+       "public.appointments",
+       "anon",
+       "authenticated"
+      ],
+      "practice_id": "least-grants-on-patient-tables",
+      "reason": null,
+      "settled": "tool_read",
+      "severity": "critical",
+      "state": "fail",
+      "title": "Patient tables are granted only to the roles that need them, never to PUBLIC or anon"
+     },
+     "finding": "least-grants-on-patient-tables@public.appointments",
+     "object": "public.appointments",
+     "practice_id": "least-grants-on-patient-tables",
+     "severity": "critical",
+     "state": "fail"
+    },
+    {
+     "detail": {
+      "area": "access",
+      "evidence": [
+       {
+        "id": "table_grants",
+        "location": null,
+        "source": "catalog"
+       }
+      ],
+      "grade": "E1",
+      "how": "Not in place. The complete fix, every step in order with its warnings, is the fix for this object id: call with goal fix (finding_ids may name it). Read from the repo's migrations, replayed into a throwaway database on this computer, not from the deployed database. Connect the database to confirm. If the project runs on Supabase, the replay gave every new table Supabase's older default grants to anon and authenticated. Supabase stopped those for new projects from 2026-05-30 and for new tables in all projects from 2026-10-30 (older tables keep them). If this fail rests only on such a grant, check the deployed database's grants.",
+      "object_id": "least-grants-on-patient-tables@public.audit_events",
+      "objects": [
+       "public.audit_events",
+       "anon",
+       "authenticated"
+      ],
+      "practice_id": "least-grants-on-patient-tables",
+      "reason": null,
+      "settled": "tool_read",
+      "severity": "critical",
+      "state": "fail",
+      "title": "Patient tables are granted only to the roles that need them, never to PUBLIC or anon"
+     },
+     "finding": "least-grants-on-patient-tables@public.audit_events",
+     "object": "public.audit_events",
+     "practice_id": "least-grants-on-patient-tables",
+     "severity": "critical",
+     "state": "fail"
+    },
+    {
+     "detail": {
+      "area": "access",
+      "evidence": [
+       {
+        "id": "table_grants",
+        "location": null,
+        "source": "catalog"
+       }
+      ],
+      "grade": "E1",
+      "how": "Not in place. The complete fix, every step in order with its warnings, is the fix for this object id: call with goal fix (finding_ids may name it). Read from the repo's migrations, replayed into a throwaway database on this computer, not from the deployed database. Connect the database to confirm. If the project runs on Supabase, the replay gave every new table Supabase's older default grants to anon and authenticated. Supabase stopped those for new projects from 2026-05-30 and for new tables in all projects from 2026-10-30 (older tables keep them). If this fail rests only on such a grant, check the deployed database's grants.",
+      "object_id": "least-grants-on-patient-tables@public.care_messages",
+      "objects": [
+       "public.care_messages",
+       "anon",
+       "authenticated"
+      ],
+      "practice_id": "least-grants-on-patient-tables",
+      "reason": null,
+      "settled": "tool_read",
+      "severity": "critical",
+      "state": "fail",
+      "title": "Patient tables are granted only to the roles that need them, never to PUBLIC or anon"
+     },
+     "finding": "least-grants-on-patient-tables@public.care_messages",
+     "object": "public.care_messages",
+     "practice_id": "least-grants-on-patient-tables",
+     "severity": "critical",
+     "state": "fail"
+    },
+    {
+     "detail": {
+      "area": "access",
+      "evidence": [
+       {
+        "id": "table_grants",
+        "location": null,
+        "source": "catalog"
+       }
+      ],
+      "grade": "E1",
+      "how": "Not in place. The complete fix, every step in order with its warnings, is the fix for this object id: call with goal fix (finding_ids may name it). Read from the repo's migrations, replayed into a throwaway database on this computer, not from the deployed database. Connect the database to confirm. If the project runs on Supabase, the replay gave every new table Supabase's older default grants to anon and authenticated. Supabase stopped those for new projects from 2026-05-30 and for new tables in all projects from 2026-10-30 (older tables keep them). If this fail rests only on such a grant, check the deployed database's grants.",
+      "object_id": "least-grants-on-patient-tables@public.clinicians",
+      "objects": [
+       "public.clinicians",
+       "anon",
+       "authenticated"
+      ],
+      "practice_id": "least-grants-on-patient-tables",
+      "reason": null,
+      "settled": "tool_read",
+      "severity": "critical",
+      "state": "fail",
+      "title": "Patient tables are granted only to the roles that need them, never to PUBLIC or anon"
+     },
+     "finding": "least-grants-on-patient-tables@public.clinicians",
+     "object": "public.clinicians",
+     "practice_id": "least-grants-on-patient-tables",
+     "severity": "critical",
+     "state": "fail"
+    },
+    {
+     "detail": {
+      "area": "access",
+      "evidence": [
+       {
+        "id": "table_grants",
+        "location": null,
+        "source": "catalog"
+       }
+      ],
+      "grade": "E1",
+      "how": "Not in place. The complete fix, every step in order with its warnings, is the fix for this object id: call with goal fix (finding_ids may name it). Read from the repo's migrations, replayed into a throwaway database on this computer, not from the deployed database. Connect the database to confirm. If the project runs on Supabase, the replay gave every new table Supabase's older default grants to anon and authenticated. Supabase stopped those for new projects from 2026-05-30 and for new tables in all projects from 2026-10-30 (older tables keep them). If this fail rests only on such a grant, check the deployed database's grants.",
+      "object_id": "least-grants-on-patient-tables@public.lab_orders",
+      "objects": [
+       "public.lab_orders",
+       "anon",
+       "authenticated"
+      ],
+      "practice_id": "least-grants-on-patient-tables",
+      "reason": null,
+      "settled": "tool_read",
+      "severity": "critical",
+      "state": "fail",
+      "title": "Patient tables are granted only to the roles that need them, never to PUBLIC or anon"
+     },
+     "finding": "least-grants-on-patient-tables@public.lab_orders",
+     "object": "public.lab_orders",
+     "practice_id": "least-grants-on-patient-tables",
+     "severity": "critical",
+     "state": "fail"
+    },
+    {
+     "detail": {
+      "area": "access",
+      "evidence": [
+       {
+        "id": "table_grants",
+        "location": null,
+        "source": "catalog"
+       }
+      ],
+      "grade": "E1",
+      "how": "Not in place. The complete fix, every step in order with its warnings, is the fix for this object id: call with goal fix (finding_ids may name it). Read from the repo's migrations, replayed into a throwaway database on this computer, not from the deployed database. Connect the database to confirm. If the project runs on Supabase, the replay gave every new table Supabase's older default grants to anon and authenticated. Supabase stopped those for new projects from 2026-05-30 and for new tables in all projects from 2026-10-30 (older tables keep them). If this fail rests only on such a grant, check the deployed database's grants.",
+      "object_id": "least-grants-on-patient-tables@public.prescriptions",
+      "objects": [
+       "public.prescriptions",
+       "anon",
+       "authenticated"
+      ],
+      "practice_id": "least-grants-on-patient-tables",
+      "reason": null,
+      "settled": "tool_read",
+      "severity": "critical",
+      "state": "fail",
+      "title": "Patient tables are granted only to the roles that need them, never to PUBLIC or anon"
+     },
+     "finding": "least-grants-on-patient-tables@public.prescriptions",
+     "object": "public.prescriptions",
+     "practice_id": "least-grants-on-patient-tables",
+     "severity": "critical",
+     "state": "fail"
+    },
+    {
+     "detail": {
+      "area": "access",
+      "evidence": [
+       {
+        "id": "table_grants",
+        "location": null,
+        "source": "catalog"
+       }
+      ],
+      "grade": "E1",
+      "how": "Not in place. The complete fix, every step in order with its warnings, is the fix for this object id: call with goal fix (finding_ids may name it). Read from the repo's migrations, replayed into a throwaway database on this computer, not from the deployed database. Connect the database to confirm. If the project runs on Supabase, the replay gave every new table Supabase's older default grants to anon and authenticated. Supabase stopped those for new projects from 2026-05-30 and for new tables in all projects from 2026-10-30 (older tables keep them). If this fail rests only on such a grant, check the deployed database's grants.",
+      "object_id": "least-grants-on-patient-tables@public.profiles",
+      "objects": [
+       "public.profiles",
+       "anon",
+       "authenticated"
+      ],
+      "practice_id": "least-grants-on-patient-tables",
+      "reason": null,
+      "settled": "tool_read",
+      "severity": "critical",
+      "state": "fail",
+      "title": "Patient tables are granted only to the roles that need them, never to PUBLIC or anon"
+     },
+     "finding": "least-grants-on-patient-tables@public.profiles",
+     "object": "public.profiles",
+     "practice_id": "least-grants-on-patient-tables",
+     "severity": "critical",
+     "state": "fail"
+    },
+    {
+     "detail": {
+      "area": "access",
+      "evidence": [
+       {
+        "id": "table_grants",
+        "location": null,
+        "source": "catalog"
+       }
+      ],
+      "grade": "E1",
+      "how": "Not in place. The complete fix, every step in order with its warnings, is the fix for this object id: call with goal fix (finding_ids may name it). Read from the repo's migrations, replayed into a throwaway database on this computer, not from the deployed database. Connect the database to confirm. If the project runs on Supabase, the replay gave every new table Supabase's older default grants to anon and authenticated. Supabase stopped those for new projects from 2026-05-30 and for new tables in all projects from 2026-10-30 (older tables keep them). If this fail rests only on such a grant, check the deployed database's grants.",
+      "object_id": "least-grants-on-patient-tables@public.specialties",
+      "objects": [
+       "public.specialties",
+       "anon",
+       "authenticated"
+      ],
+      "practice_id": "least-grants-on-patient-tables",
+      "reason": null,
+      "settled": "tool_read",
+      "severity": "critical",
+      "state": "fail",
+      "title": "Patient tables are granted only to the roles that need them, never to PUBLIC or anon"
+     },
+     "finding": "least-grants-on-patient-tables@public.specialties",
+     "object": "public.specialties",
+     "practice_id": "least-grants-on-patient-tables",
+     "severity": "critical",
+     "state": "fail"
+    },
+    {
+     "detail": {
+      "area": "access",
+      "evidence": [
+       {
+        "id": "rls_status",
+        "location": null,
+        "source": "catalog"
+       },
+       {
+        "id": "table_grants",
+        "location": null,
+        "source": "catalog"
+       }
+      ],
+      "grade": "E2",
+      "how": "Not in place. The complete fix, every step in order with its warnings, is the fix for this object id: call with goal fix (finding_ids may name it). Read from the repo's migrations, replayed into a throwaway database on this computer, not from the deployed database. Connect the database to confirm.",
+      "object_id": "rls-enabled@public.care_messages",
+      "objects": [
+       "public.care_messages",
+       "anon",
+       "authenticated"
+      ],
+      "practice_id": "rls-enabled",
+      "reason": null,
+      "settled": "tool_read",
+      "severity": "critical",
+      "state": "fail",
+      "title": "Row-level security is enabled on every table that holds patient data, or one scoping layer stands in where it is off"
+     },
+     "finding": "rls-enabled@public.care_messages",
+     "object": "public.care_messages",
+     "practice_id": "rls-enabled",
+     "severity": "critical",
+     "state": "fail"
+    },
+    {
+     "detail": {
+      "area": "access",
+      "evidence": [
+       {
+        "id": "rls_policies",
+        "location": null,
+        "source": "catalog"
+       }
+      ],
+      "grade": "E1",
+      "how": "Not in place. The complete fix, every step in order with its warnings, is the fix for this object id: call with goal fix (finding_ids may name it). Read from the repo's migrations, replayed into a throwaway database on this computer, not from the deployed database. Connect the database to confirm.",
+      "object_id": "rls-policies-scoped@public.clinicians",
+      "objects": [
+       "public.clinicians",
+       "clinicians_read"
+      ],
+      "practice_id": "rls-policies-scoped",
+      "reason": null,
+      "settled": "tool_read",
+      "severity": "critical",
+      "state": "fail",
+      "title": "Every row-level security policy limits rows to their owner or tenant"
+     },
+     "finding": "rls-policies-scoped@public.clinicians",
+     "object": "public.clinicians",
+     "practice_id": "rls-policies-scoped",
+     "severity": "critical",
+     "state": "fail"
+    },
+    {
+     "detail": {
+      "area": "access",
+      "evidence": [
+       {
+        "id": "rls_policies",
+        "location": null,
+        "source": "catalog"
+       }
+      ],
+      "grade": "E1",
+      "how": "Not in place. The complete fix, every step in order with its warnings, is the fix for this object id: call with goal fix (finding_ids may name it). Read from the repo's migrations, replayed into a throwaway database on this computer, not from the deployed database. Connect the database to confirm.",
+      "object_id": "rls-policies-scoped@public.lab_orders",
+      "objects": [
+       "public.lab_orders",
+       "lab_orders_app_insert",
+       "lab_orders_app_read"
+      ],
+      "practice_id": "rls-policies-scoped",
+      "reason": null,
+      "settled": "tool_read",
+      "severity": "critical",
+      "state": "fail",
+      "title": "Every row-level security policy limits rows to their owner or tenant"
+     },
+     "finding": "rls-policies-scoped@public.lab_orders",
+     "object": "public.lab_orders",
+     "practice_id": "rls-policies-scoped",
+     "severity": "critical",
+     "state": "fail"
+    },
+    {
+     "detail": {
+      "area": "access",
+      "evidence": [
+       {
+        "id": "rls_policies",
+        "location": null,
+        "source": "catalog"
+       }
+      ],
+      "grade": "E1",
+      "how": "Not in place. The complete fix, every step in order with its warnings, is the fix for this object id: call with goal fix (finding_ids may name it). Read from the repo's migrations, replayed into a throwaway database on this computer, not from the deployed database. Connect the database to confirm.",
+      "object_id": "rls-policies-scoped@public.profiles",
+      "objects": [
+       "public.profiles",
+       "profiles_app_read"
+      ],
+      "practice_id": "rls-policies-scoped",
+      "reason": null,
+      "settled": "tool_read",
+      "severity": "critical",
+      "state": "fail",
+      "title": "Every row-level security policy limits rows to their owner or tenant"
+     },
+     "finding": "rls-policies-scoped@public.profiles",
+     "object": "public.profiles",
+     "practice_id": "rls-policies-scoped",
+     "severity": "critical",
+     "state": "fail"
+    },
+    {
+     "detail": {
+      "area": "access",
+      "evidence": [
+       {
+        "id": "rls_policies",
+        "location": null,
+        "source": "catalog"
+       }
+      ],
+      "facts_needed": [
+       {
+        "candidate": "public.specialties",
+        "fields": [
+         "per_user_columns"
+        ],
+        "rule": "rls"
+       }
+      ],
+      "grade": "E1",
+      "how": "Not in place. The complete fix, every step in order with its warnings, is the fix for this object id: call with goal fix (finding_ids may name it). Read from the repo's migrations, replayed into a throwaway database on this computer, not from the deployed database. Connect the database to confirm.",
+      "object_id": "rls-policies-scoped@public.specialties",
+      "objects": [
+       "public.specialties",
+       "specialties_read"
+      ],
+      "practice_id": "rls-policies-scoped",
+      "reason": null,
+      "settled": "tool_read",
+      "severity": "critical",
+      "state": "fail",
+      "title": "Every row-level security policy limits rows to their owner or tenant"
+     },
+     "finding": "rls-policies-scoped@public.specialties",
+     "object": "public.specialties",
+     "practice_id": "rls-policies-scoped",
+     "severity": "critical",
+     "state": "fail"
+    },
+    {
+     "detail": {
+      "area": "auth",
+      "assistant": {
+       "grade": "E4",
+       "reason": "synthetic",
+       "state": "fail"
+      },
+      "assurance": "assistant_found",
+      "evidence": [
+       {
+        "id": "verdict",
+        "location": "src/app/api/notes/route.ts:12",
+        "source": "answer"
+       },
+       {
+        "id": "rules",
+        "location": null,
+        "source": "collector"
+       }
+      ],
+      "grade": "E4",
+      "how": "Settled by the AI: your assistant's verdict, at E4, not observed by the check. Not in place. The complete fix, every step in order with its warnings, is the fix for this object id: call with goal fix (finding_ids may name it).",
+      "object_id": "session-timeouts",
+      "objects": [],
+      "practice_id": "session-timeouts",
+      "reason": null,
+      "settled": "assistant_found",
+      "settled_by": "assistant",
+      "severity": "medium",
+      "state": "fail",
+      "title": "Signed-in sessions are ended by the server after a set idle time and after a maximum lifetime"
+     },
+     "finding": "session-timeouts",
+     "object": "session-timeouts",
+     "practice_id": "session-timeouts",
+     "severity": "medium",
+     "state": "fail"
+    }
+   ],
+   "select": {
+    "state": "fail"
+   }
+  },
+  "[{\"state\": \"fail\"}, \"reference\"]": {
+   "matched": 14,
+   "part": "reference",
+   "results": [
+    {
+     "finding": "least-grants-on-patient-tables@public.appointments",
+     "object": "public.appointments",
+     "practice_id": "least-grants-on-patient-tables",
+     "reference": {
+      "review_by": "2026-11-17",
+      "sources": [
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "Supabase changelog 45329, tables not exposed to the Data API automatically",
+        "url": "https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "Supabase docs, API keys",
+        "url": "https://supabase.com/docs/guides/api/api-keys"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "PostgreSQL 18 docs, Privileges",
+        "url": "https://www.postgresql.org/docs/current/ddl-priv.html"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "45 CFR 164.312 Technical safeguards (Cornell LII)",
+        "url": "https://www.law.cornell.edu/cfr/text/45/164.312"
+       }
+      ]
+     },
+     "severity": "critical",
+     "state": "fail"
+    },
+    {
+     "finding": "least-grants-on-patient-tables@public.audit_events",
+     "object": "public.audit_events",
+     "practice_id": "least-grants-on-patient-tables",
+     "reference": {
+      "review_by": "2026-11-17",
+      "sources": [
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "Supabase changelog 45329, tables not exposed to the Data API automatically",
+        "url": "https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "Supabase docs, API keys",
+        "url": "https://supabase.com/docs/guides/api/api-keys"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "PostgreSQL 18 docs, Privileges",
+        "url": "https://www.postgresql.org/docs/current/ddl-priv.html"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "45 CFR 164.312 Technical safeguards (Cornell LII)",
+        "url": "https://www.law.cornell.edu/cfr/text/45/164.312"
+       }
+      ]
+     },
+     "severity": "critical",
+     "state": "fail"
+    },
+    {
+     "finding": "least-grants-on-patient-tables@public.care_messages",
+     "object": "public.care_messages",
+     "practice_id": "least-grants-on-patient-tables",
+     "reference": {
+      "review_by": "2026-11-17",
+      "sources": [
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "Supabase changelog 45329, tables not exposed to the Data API automatically",
+        "url": "https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "Supabase docs, API keys",
+        "url": "https://supabase.com/docs/guides/api/api-keys"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "PostgreSQL 18 docs, Privileges",
+        "url": "https://www.postgresql.org/docs/current/ddl-priv.html"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "45 CFR 164.312 Technical safeguards (Cornell LII)",
+        "url": "https://www.law.cornell.edu/cfr/text/45/164.312"
+       }
+      ]
+     },
+     "severity": "critical",
+     "state": "fail"
+    },
+    {
+     "finding": "least-grants-on-patient-tables@public.clinicians",
+     "object": "public.clinicians",
+     "practice_id": "least-grants-on-patient-tables",
+     "reference": {
+      "review_by": "2026-11-17",
+      "sources": [
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "Supabase changelog 45329, tables not exposed to the Data API automatically",
+        "url": "https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "Supabase docs, API keys",
+        "url": "https://supabase.com/docs/guides/api/api-keys"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "PostgreSQL 18 docs, Privileges",
+        "url": "https://www.postgresql.org/docs/current/ddl-priv.html"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "45 CFR 164.312 Technical safeguards (Cornell LII)",
+        "url": "https://www.law.cornell.edu/cfr/text/45/164.312"
+       }
+      ]
+     },
+     "severity": "critical",
+     "state": "fail"
+    },
+    {
+     "finding": "least-grants-on-patient-tables@public.lab_orders",
+     "object": "public.lab_orders",
+     "practice_id": "least-grants-on-patient-tables",
+     "reference": {
+      "review_by": "2026-11-17",
+      "sources": [
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "Supabase changelog 45329, tables not exposed to the Data API automatically",
+        "url": "https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "Supabase docs, API keys",
+        "url": "https://supabase.com/docs/guides/api/api-keys"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "PostgreSQL 18 docs, Privileges",
+        "url": "https://www.postgresql.org/docs/current/ddl-priv.html"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "45 CFR 164.312 Technical safeguards (Cornell LII)",
+        "url": "https://www.law.cornell.edu/cfr/text/45/164.312"
+       }
+      ]
+     },
+     "severity": "critical",
+     "state": "fail"
+    },
+    {
+     "finding": "least-grants-on-patient-tables@public.prescriptions",
+     "object": "public.prescriptions",
+     "practice_id": "least-grants-on-patient-tables",
+     "reference": {
+      "review_by": "2026-11-17",
+      "sources": [
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "Supabase changelog 45329, tables not exposed to the Data API automatically",
+        "url": "https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "Supabase docs, API keys",
+        "url": "https://supabase.com/docs/guides/api/api-keys"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "PostgreSQL 18 docs, Privileges",
+        "url": "https://www.postgresql.org/docs/current/ddl-priv.html"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "45 CFR 164.312 Technical safeguards (Cornell LII)",
+        "url": "https://www.law.cornell.edu/cfr/text/45/164.312"
+       }
+      ]
+     },
+     "severity": "critical",
+     "state": "fail"
+    },
+    {
+     "finding": "least-grants-on-patient-tables@public.profiles",
+     "object": "public.profiles",
+     "practice_id": "least-grants-on-patient-tables",
+     "reference": {
+      "review_by": "2026-11-17",
+      "sources": [
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "Supabase changelog 45329, tables not exposed to the Data API automatically",
+        "url": "https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "Supabase docs, API keys",
+        "url": "https://supabase.com/docs/guides/api/api-keys"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "PostgreSQL 18 docs, Privileges",
+        "url": "https://www.postgresql.org/docs/current/ddl-priv.html"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "45 CFR 164.312 Technical safeguards (Cornell LII)",
+        "url": "https://www.law.cornell.edu/cfr/text/45/164.312"
+       }
+      ]
+     },
+     "severity": "critical",
+     "state": "fail"
+    },
+    {
+     "finding": "least-grants-on-patient-tables@public.specialties",
+     "object": "public.specialties",
+     "practice_id": "least-grants-on-patient-tables",
+     "reference": {
+      "review_by": "2026-11-17",
+      "sources": [
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "Supabase changelog 45329, tables not exposed to the Data API automatically",
+        "url": "https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "Supabase docs, API keys",
+        "url": "https://supabase.com/docs/guides/api/api-keys"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "PostgreSQL 18 docs, Privileges",
+        "url": "https://www.postgresql.org/docs/current/ddl-priv.html"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "45 CFR 164.312 Technical safeguards (Cornell LII)",
+        "url": "https://www.law.cornell.edu/cfr/text/45/164.312"
+       }
+      ]
+     },
+     "severity": "critical",
+     "state": "fail"
+    },
+    {
+     "finding": "rls-enabled@public.care_messages",
+     "object": "public.care_messages",
+     "practice_id": "rls-enabled",
+     "reference": {
+      "review_by": "2026-11-17",
+      "sources": [
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "PostgreSQL 18 docs, Row Security Policies",
+        "url": "https://www.postgresql.org/docs/current/ddl-rowsecurity.html"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "45 CFR 164.312 Technical safeguards (Cornell LII)",
+        "url": "https://www.law.cornell.edu/cfr/text/45/164.312"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "how"
+        ],
+        "title": "Supabase changelog 45329, tables not exposed to the Data API automatically",
+        "url": "https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "Supabase docs, API keys",
+        "url": "https://supabase.com/docs/guides/api/api-keys"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "how"
+        ],
+        "title": "Next.js docs, Data Security guide",
+        "url": "https://nextjs.org/docs/app/guides/data-security"
+       },
+       {
+        "checked": "2026-11-06",
+        "supports": [
+         "regulation"
+        ],
+        "title": "45 CFR 164.312(a)(1): Standard: Access control. Implement technical policies and procedures for electronic information systems that maintain electronic protected health information to allow access only to those persons or software programs that have been granted access rights as specified in \u00a7 164.308(a)(4).",
+        "url": "https://www.ecfr.gov/current/title-45/section-164.312"
+       }
+      ]
+     },
+     "severity": "critical",
+     "state": "fail"
+    },
+    {
+     "finding": "rls-policies-scoped@public.clinicians",
+     "object": "public.clinicians",
+     "practice_id": "rls-policies-scoped",
+     "reference": {
+      "review_by": "2026-11-17",
+      "sources": [
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "PostgreSQL 18 docs, Row Security Policies",
+        "url": "https://www.postgresql.org/docs/current/ddl-rowsecurity.html"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "Supabase docs, Database Advisors (lint 0024 permissive RLS policy)",
+        "url": "https://supabase.com/docs/guides/database/database-advisors"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "45 CFR 164.312 Technical safeguards (Cornell LII)",
+        "url": "https://www.law.cornell.edu/cfr/text/45/164.312"
+       }
+      ]
+     },
+     "severity": "critical",
+     "state": "fail"
+    },
+    {
+     "finding": "rls-policies-scoped@public.lab_orders",
+     "object": "public.lab_orders",
+     "practice_id": "rls-policies-scoped",
+     "reference": {
+      "review_by": "2026-11-17",
+      "sources": [
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "PostgreSQL 18 docs, Row Security Policies",
+        "url": "https://www.postgresql.org/docs/current/ddl-rowsecurity.html"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "Supabase docs, Database Advisors (lint 0024 permissive RLS policy)",
+        "url": "https://supabase.com/docs/guides/database/database-advisors"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "45 CFR 164.312 Technical safeguards (Cornell LII)",
+        "url": "https://www.law.cornell.edu/cfr/text/45/164.312"
+       }
+      ]
+     },
+     "severity": "critical",
+     "state": "fail"
+    },
+    {
+     "finding": "rls-policies-scoped@public.profiles",
+     "object": "public.profiles",
+     "practice_id": "rls-policies-scoped",
+     "reference": {
+      "review_by": "2026-11-17",
+      "sources": [
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "PostgreSQL 18 docs, Row Security Policies",
+        "url": "https://www.postgresql.org/docs/current/ddl-rowsecurity.html"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "Supabase docs, Database Advisors (lint 0024 permissive RLS policy)",
+        "url": "https://supabase.com/docs/guides/database/database-advisors"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "45 CFR 164.312 Technical safeguards (Cornell LII)",
+        "url": "https://www.law.cornell.edu/cfr/text/45/164.312"
+       }
+      ]
+     },
+     "severity": "critical",
+     "state": "fail"
+    },
+    {
+     "finding": "rls-policies-scoped@public.specialties",
+     "object": "public.specialties",
+     "practice_id": "rls-policies-scoped",
+     "reference": {
+      "review_by": "2026-11-17",
+      "sources": [
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "PostgreSQL 18 docs, Row Security Policies",
+        "url": "https://www.postgresql.org/docs/current/ddl-rowsecurity.html"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "Supabase docs, Database Advisors (lint 0024 permissive RLS policy)",
+        "url": "https://supabase.com/docs/guides/database/database-advisors"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "45 CFR 164.312 Technical safeguards (Cornell LII)",
+        "url": "https://www.law.cornell.edu/cfr/text/45/164.312"
+       }
+      ]
+     },
+     "severity": "critical",
+     "state": "fail"
+    },
+    {
+     "finding": "session-timeouts",
+     "object": "session-timeouts",
+     "practice_id": "session-timeouts",
+     "reference": {
+      "review_by": "2026-11-17",
+      "sources": [
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how",
+         "number"
+        ],
+        "title": "NIST SP 800-63B-4, Digital Identity Guidelines, Authentication (reauthentication)",
+        "url": "https://pages.nist.gov/800-63-4/sp800-63b.html"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "45 CFR 164.312 Technical safeguards (Cornell LII)",
+        "url": "https://www.law.cornell.edu/cfr/text/45/164.312"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "how"
+        ],
+        "title": "Supabase Management API OpenAPI spec (UpdateAuthConfigBody)",
+        "url": "https://api.supabase.com/api/v1-json"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "how"
+        ],
+        "title": "Supabase CLI config reference (auth.sessions)",
+        "url": "https://supabase.com/docs/guides/local-development/cli/config"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "how",
+         "number"
+        ],
+        "title": "OWASP Session Management Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html"
+       },
+       {
+        "checked": "2026-11-06",
+        "supports": [
+         "regulation"
+        ],
+        "title": "45 CFR 164.312(a)(2)(iii): Automatic logoff (Addressable). Implement electronic procedures that terminate an electronic session after a predetermined time of inactivity.",
+        "url": "https://www.ecfr.gov/current/title-45/section-164.312"
+       }
+      ]
+     },
+     "severity": "medium",
+     "state": "fail"
+    }
+   ],
+   "select": {
+    "state": "fail"
+   }
+  },
+  "[{\"state\": \"needs_review\"}, \"detail\"]": {
+   "matched": 17,
+   "part": "detail",
+   "results": [
+    {
+     "detail": {
+      "area": "access",
+      "assistant": {
+       "grade": "E4",
+       "reason": "synthetic",
+       "state": "pass"
+      },
+      "assurance": "assistant_reviewed",
+      "decision": {
+       "evidence": [
+        {
+         "says": "rules",
+         "source": "collector"
+        }
+       ],
+       "object_id": "authz-every-handler",
+       "options": [
+        {
+         "id": "not_applicable",
+         "label": "This doesn't apply to the app",
+         "readiness": "decided by a person, as relayed by the assistant, not verified by Custosa; counts toward ready, shown in the breakdown",
+         "settles_as": "not_applicable"
+        },
+        {
+         "id": "pass",
+         "label": "It is in place",
+         "readiness": "decided by a person, as relayed by the assistant, not verified by Custosa; counts toward ready, shown in the breakdown",
+         "settles_as": "pass"
+        },
+        {
+         "id": "fail",
+         "label": "It isn't in place",
+         "readiness": "blocks (fail)",
+         "settles_as": "fail"
+        },
+        {
+         "id": "unsure",
+         "label": "Not sure: leave it open",
+         "readiness": "stays open; grouped with the other open items of this cause",
+         "settles_as": null
+        }
+       ],
+       "question": "Does the app check that the caller may reach the specific record it reads or changes, not only that they are signed in?",
+       "saw": {
+        "files_covered": 18,
+        "matched": "nothing",
+        "stack_count": 6
+       },
+       "scope": "Custosa read the fact document the inspector sent; it can't see files the inspector didn't read or settings outside the repository.",
+       "why_asked": "assistant_could_not_decide"
+      },
+      "evidence": [
+       {
+        "id": "rules",
+        "location": null,
+        "source": "collector"
+       }
+      ],
+      "grade": "E4",
+      "how": "Your assistant reviewed this practice from its checklist and reported nothing found. That is recorded as reviewed, never a pass: a person looks at it and decides. Passes only when every server entry point that reads or writes patient data (route handlers, API routes, Server Actions, RPC endpoints, background job triggers) verifies the session inside the handler and checks that the caller may act on the specific record, patient or tenant named in the request, denying by default. Not seen: a problem in the code: your assistant reviewed it and reported none, which is not a pass. This item is open for a reason the check has to clear itself (it couldn't read everything it needs, or a security definer function can return rows past what it judges), so your assistant's verdict doesn't settle it. It stays open, with the verdict beside it.",
+      "object_id": "authz-every-handler",
+      "objects": [],
+      "practice_id": "authz-every-handler",
+      "reason": "assistant_reviewed",
+      "settled": "assistant_reviewed",
+      "severity": "critical",
+      "state": "needs_review",
+      "title": "Every route handler, controller and server action checks who is calling and whether they may touch that record"
+     },
+     "finding": "authz-every-handler",
+     "object": "authz-every-handler",
+     "practice_id": "authz-every-handler",
+     "severity": "critical",
+     "state": "needs_review"
+    },
+    {
+     "detail": {
+      "area": "access",
+      "decision": {
+       "evidence": [
+        {
+         "at": "app/api/lab-orders/[id]/route.ts:13",
+         "says": "files",
+         "source": "collector"
+        },
+        {
+         "says": "rules",
+         "source": "collector"
+        }
+       ],
+       "object_id": "elevated-routes-check-ownership",
+       "options": [
+        {
+         "id": "pass",
+         "label": "It is in place",
+         "readiness": "decided by a person, as relayed by the assistant, not verified by Custosa; counts toward ready, shown in the breakdown",
+         "settles_as": "pass"
+        },
+        {
+         "id": "fail",
+         "label": "It isn't in place",
+         "readiness": "blocks (fail)",
+         "settles_as": "fail"
+        },
+        {
+         "id": "unsure",
+         "label": "Not sure: leave it open",
+         "readiness": "stays open; grouped with the other open items of this cause",
+         "settles_as": null
+        }
+       ],
+       "question": "Do the server routes in the app that use a key which skips row-level security check that the caller owns the record they ask for?",
+       "saw": {
+        "files_covered": 18,
+        "matched": "not_run",
+        "stack_count": 6
+       },
+       "scope": "Custosa read the fact document the inspector sent; it can't see files the inspector didn't read or settings outside the repository.",
+       "why_asked": "assistant_could_not_decide"
+      },
+      "evidence": [
+       {
+        "id": "files",
+        "location": "app/api/lab-orders/[id]/route.ts:13",
+        "source": "collector"
+       },
+       {
+        "id": "rules",
+        "location": null,
+        "source": "collector"
+       }
+      ],
+      "grade": "E1",
+      "how": "These files import a client that skips row-level security from another module, which this practice's rules don't follow, so whether each caller checks it owns the record isn't shown. A reading this rests on didn't run (see collection). Give the inspector what that reading needs, then run the check again. Passes only when every route handler, server action or edge function that queries with a key that skips row-level security checks that the signed-in caller owns the record or tenant they ask for before reading or changing it. Not seen: whether the named files check the caller owns the record before using the imported client.",
+      "object_id": "elevated-routes-check-ownership",
+      "objects": [
+       "app/api/lab-orders/[id]/route.ts"
+      ],
+      "practice_id": "elevated-routes-check-ownership",
+      "reason": "elevated_client_imported",
+      "settled": "open",
+      "severity": "critical",
+      "state": "needs_review",
+      "title": "Server routes and actions that use an elevated key check the caller owns what they ask for"
+     },
+     "finding": "elevated-routes-check-ownership",
+     "object": "elevated-routes-check-ownership",
+     "practice_id": "elevated-routes-check-ownership",
+     "severity": "critical",
+     "state": "needs_review"
+    },
+    {
+     "detail": {
+      "area": "access",
+      "decision": {
+       "evidence": [
+        {
+         "says": "files",
+         "source": "collector"
+        }
+       ],
+       "object_id": "firestore-rules-owner-scoped",
+       "options": [
+        {
+         "id": "not_used",
+         "label": "Not used in this app",
+         "readiness": "decided by a person, as relayed by the assistant, not verified by Custosa; counts toward ready, shown in the breakdown",
+         "settles_as": "not_applicable"
+        },
+        {
+         "id": "used_scoped",
+         "label": "Used, and limited to who may see each record",
+         "readiness": "decided by a person, as relayed by the assistant, not verified by Custosa; counts toward ready, shown in the breakdown",
+         "settles_as": "pass"
+        },
+        {
+         "id": "used_open",
+         "label": "Used, and not restricted",
+         "readiness": "blocks (fail)",
+         "settles_as": "fail"
+        },
+        {
+         "id": "unsure",
+         "label": "Not sure: leave it open",
+         "readiness": "stays open; grouped with the other open items of this cause",
+         "settles_as": null
+        }
+       ],
+       "question": "Does the app use Firestore or Cloud Storage for Firebase, and if so, do the rules let each user reach only what that user may see?",
+       "scope": "Custosa read the fact document the inspector sent; it can't see files the inspector didn't read or settings outside the repository.",
+       "why_asked": "assistant_could_not_decide"
+      },
+      "evidence": [
+       {
+        "id": "files",
+        "location": null,
+        "source": "collector"
+       }
+      ],
+      "grade": "E5",
+      "how": "No structural rule reads this language and framework yet, so your assistant checks it in the code and sends a verdict with one of the guidance's answer_with codes and refs. It stays open until a verdict settles it. Passes only when the deployed Firestore and Cloud Storage security rules for collections and paths holding patient data allow access only when the signed-in user owns the document (their uid in the path or an owner field) or holds a role granted by a custom claim or the app's own data; no rule allows `if true`, `request.auth != null` alone, or a test-mode date window, and updates can't change the owner field. Not seen: the code itself: no structural rule reads this stack.",
+      "object_id": "firestore-rules-owner-scoped",
+      "objects": [],
+      "practice_id": "firestore-rules-owner-scoped",
+      "reason": "no_rule_for_stack",
+      "settled": "open",
+      "severity": "critical",
+      "state": "needs_review",
+      "title": "Firestore and Cloud Storage rules let each user reach only their own patient documents"
+     },
+     "finding": "firestore-rules-owner-scoped",
+     "object": "firestore-rules-owner-scoped",
+     "practice_id": "firestore-rules-owner-scoped",
+     "severity": "critical",
+     "state": "needs_review"
+    },
+    {
+     "detail": {
+      "area": "access",
+      "decision": {
+       "evidence": [
+        {
+         "says": "replay",
+         "source": "catalog"
+        },
+        {
+         "says": "rls_status",
+         "source": "catalog"
+        }
+       ],
+       "object_id": "rls-enabled@public.appointments",
+       "options": [
+        {
+         "id": "fail",
+         "label": "It isn't in place",
+         "readiness": "blocks (fail)",
+         "settles_as": "fail"
+        },
+        {
+         "id": "unsure",
+         "label": "Not sure: leave it open",
+         "readiness": "stays open; grouped with the other open items of this cause",
+         "settles_as": null
+        }
+       ],
+       "question": "Does public.appointments have row-level security on, or does one data layer that every query goes through limit it to the caller's rows?",
+       "saw": {
+        "files_covered": 18,
+        "matched": "nothing",
+        "stack_count": 2
+       },
+       "scope": "Custosa read the fact document the inspector sent; it can't see files the inspector didn't read or settings outside the repository.",
+       "why_asked": "custosa_holds_evidence"
+      },
+      "evidence": [
+       {
+        "id": "replay",
+        "location": null,
+        "source": "catalog"
+       },
+       {
+        "id": "rls_status",
+        "location": null,
+        "source": "catalog"
+       }
+      ],
+      "grade": "E1",
+      "how": "This was read as a pass from the repo's migrations, replayed into a throwaway database, not from the deployed database. SQL run outside those migrations can differ, so it isn't counted as a pass. Connect the database and check again to read it live. Passes only when row-level security is enabled on every table holding patient data, or, where it is off, one data-access layer that every query goes through limits each read and write to the signed-in user's or tenant's rows. Not seen: the deployed database; only the repo's migrations were read, replayed on this computer. Read as a pass from the repo's migrations, replayed into a throwaway database on this computer, not from the deployed database. SQL run outside those migrations (a hotfix, a dashboard change) can differ, so it isn't counted as a pass. Connect the database to confirm.",
+      "object_id": "rls-enabled@public.appointments",
+      "objects": [
+       "public.appointments"
+      ],
+      "practice_id": "rls-enabled",
+      "reason": "read_from_migrations",
+      "settled": "open",
+      "severity": "critical",
+      "state": "needs_review",
+      "title": "Row-level security is enabled on every table that holds patient data, or one scoping layer stands in where it is off"
+     },
+     "finding": "rls-enabled@public.appointments",
+     "object": "public.appointments",
+     "practice_id": "rls-enabled",
+     "severity": "critical",
+     "state": "needs_review"
+    },
+    {
+     "detail": {
+      "area": "access",
+      "decision": {
+       "evidence": [
+        {
+         "says": "replay",
+         "source": "catalog"
+        },
+        {
+         "says": "rls_status",
+         "source": "catalog"
+        }
+       ],
+       "object_id": "rls-enabled@public.lab_orders",
+       "options": [
+        {
+         "id": "fail",
+         "label": "It isn't in place",
+         "readiness": "blocks (fail)",
+         "settles_as": "fail"
+        },
+        {
+         "id": "unsure",
+         "label": "Not sure: leave it open",
+         "readiness": "stays open; grouped with the other open items of this cause",
+         "settles_as": null
+        }
+       ],
+       "question": "Does public.lab_orders have row-level security on, or does one data layer that every query goes through limit it to the caller's rows?",
+       "saw": {
+        "files_covered": 18,
+        "matched": "nothing",
+        "stack_count": 2
+       },
+       "scope": "Custosa read the fact document the inspector sent; it can't see files the inspector didn't read or settings outside the repository.",
+       "why_asked": "custosa_holds_evidence"
+      },
+      "evidence": [
+       {
+        "id": "replay",
+        "location": null,
+        "source": "catalog"
+       },
+       {
+        "id": "rls_status",
+        "location": null,
+        "source": "catalog"
+       }
+      ],
+      "grade": "E1",
+      "how": "This was read as a pass from the repo's migrations, replayed into a throwaway database, not from the deployed database. SQL run outside those migrations can differ, so it isn't counted as a pass. Connect the database and check again to read it live. Passes only when row-level security is enabled on every table holding patient data, or, where it is off, one data-access layer that every query goes through limits each read and write to the signed-in user's or tenant's rows. Not seen: the deployed database; only the repo's migrations were read, replayed on this computer. Read as a pass from the repo's migrations, replayed into a throwaway database on this computer, not from the deployed database. SQL run outside those migrations (a hotfix, a dashboard change) can differ, so it isn't counted as a pass. Connect the database to confirm.",
+      "object_id": "rls-enabled@public.lab_orders",
+      "objects": [
+       "public.lab_orders"
+      ],
+      "practice_id": "rls-enabled",
+      "reason": "read_from_migrations",
+      "settled": "open",
+      "severity": "critical",
+      "state": "needs_review",
+      "title": "Row-level security is enabled on every table that holds patient data, or one scoping layer stands in where it is off"
+     },
+     "finding": "rls-enabled@public.lab_orders",
+     "object": "public.lab_orders",
+     "practice_id": "rls-enabled",
+     "severity": "critical",
+     "state": "needs_review"
+    },
+    {
+     "detail": {
+      "area": "access",
+      "decision": {
+       "evidence": [
+        {
+         "says": "replay",
+         "source": "catalog"
+        },
+        {
+         "says": "rls_status",
+         "source": "catalog"
+        }
+       ],
+       "object_id": "rls-enabled@public.prescriptions",
+       "options": [
+        {
+         "id": "fail",
+         "label": "It isn't in place",
+         "readiness": "blocks (fail)",
+         "settles_as": "fail"
+        },
+        {
+         "id": "unsure",
+         "label": "Not sure: leave it open",
+         "readiness": "stays open; grouped with the other open items of this cause",
+         "settles_as": null
+        }
+       ],
+       "question": "Does public.prescriptions have row-level security on, or does one data layer that every query goes through limit it to the caller's rows?",
+       "saw": {
+        "files_covered": 18,
+        "matched": "nothing",
+        "stack_count": 2
+       },
+       "scope": "Custosa read the fact document the inspector sent; it can't see files the inspector didn't read or settings outside the repository.",
+       "why_asked": "custosa_holds_evidence"
+      },
+      "evidence": [
+       {
+        "id": "replay",
+        "location": null,
+        "source": "catalog"
+       },
+       {
+        "id": "rls_status",
+        "location": null,
+        "source": "catalog"
+       }
+      ],
+      "grade": "E1",
+      "how": "This was read as a pass from the repo's migrations, replayed into a throwaway database, not from the deployed database. SQL run outside those migrations can differ, so it isn't counted as a pass. Connect the database and check again to read it live. Passes only when row-level security is enabled on every table holding patient data, or, where it is off, one data-access layer that every query goes through limits each read and write to the signed-in user's or tenant's rows. Not seen: the deployed database; only the repo's migrations were read, replayed on this computer. Read as a pass from the repo's migrations, replayed into a throwaway database on this computer, not from the deployed database. SQL run outside those migrations (a hotfix, a dashboard change) can differ, so it isn't counted as a pass. Connect the database to confirm.",
+      "object_id": "rls-enabled@public.prescriptions",
+      "objects": [
+       "public.prescriptions"
+      ],
+      "practice_id": "rls-enabled",
+      "reason": "read_from_migrations",
+      "settled": "open",
+      "severity": "critical",
+      "state": "needs_review",
+      "title": "Row-level security is enabled on every table that holds patient data, or one scoping layer stands in where it is off"
+     },
+     "finding": "rls-enabled@public.prescriptions",
+     "object": "public.prescriptions",
+     "practice_id": "rls-enabled",
+     "severity": "critical",
+     "state": "needs_review"
+    },
+    {
+     "detail": {
+      "area": "access",
+      "decision": {
+       "evidence": [
+        {
+         "says": "replay",
+         "source": "catalog"
+        },
+        {
+         "says": "rls_status",
+         "source": "catalog"
+        }
+       ],
+       "object_id": "rls-enabled@public.profiles",
+       "options": [
+        {
+         "id": "fail",
+         "label": "It isn't in place",
+         "readiness": "blocks (fail)",
+         "settles_as": "fail"
+        },
+        {
+         "id": "unsure",
+         "label": "Not sure: leave it open",
+         "readiness": "stays open; grouped with the other open items of this cause",
+         "settles_as": null
+        }
+       ],
+       "question": "Does public.profiles have row-level security on, or does one data layer that every query goes through limit it to the caller's rows?",
+       "saw": {
+        "files_covered": 18,
+        "matched": "nothing",
+        "stack_count": 2
+       },
+       "scope": "Custosa read the fact document the inspector sent; it can't see files the inspector didn't read or settings outside the repository.",
+       "why_asked": "custosa_holds_evidence"
+      },
+      "evidence": [
+       {
+        "id": "replay",
+        "location": null,
+        "source": "catalog"
+       },
+       {
+        "id": "rls_status",
+        "location": null,
+        "source": "catalog"
+       }
+      ],
+      "grade": "E1",
+      "how": "This was read as a pass from the repo's migrations, replayed into a throwaway database, not from the deployed database. SQL run outside those migrations can differ, so it isn't counted as a pass. Connect the database and check again to read it live. Passes only when row-level security is enabled on every table holding patient data, or, where it is off, one data-access layer that every query goes through limits each read and write to the signed-in user's or tenant's rows. Not seen: the deployed database; only the repo's migrations were read, replayed on this computer. Read as a pass from the repo's migrations, replayed into a throwaway database on this computer, not from the deployed database. SQL run outside those migrations (a hotfix, a dashboard change) can differ, so it isn't counted as a pass. Connect the database to confirm.",
+      "object_id": "rls-enabled@public.profiles",
+      "objects": [
+       "public.profiles"
+      ],
+      "practice_id": "rls-enabled",
+      "reason": "read_from_migrations",
+      "settled": "open",
+      "severity": "critical",
+      "state": "needs_review",
+      "title": "Row-level security is enabled on every table that holds patient data, or one scoping layer stands in where it is off"
+     },
+     "finding": "rls-enabled@public.profiles",
+     "object": "public.profiles",
+     "practice_id": "rls-enabled",
+     "severity": "critical",
+     "state": "needs_review"
+    },
+    {
+     "detail": {
+      "area": "access",
+      "decision": {
+       "evidence": [
+        {
+         "says": "columns",
+         "source": "collector"
+        },
+        {
+         "says": "roles",
+         "source": "catalog"
+        },
+        {
+         "says": "rls_status",
+         "source": "catalog"
+        }
+       ],
+       "object_id": "rls-forced",
+       "options": [
+        {
+         "id": "fail",
+         "label": "It isn't in place",
+         "readiness": "blocks (fail)",
+         "settles_as": "fail"
+        },
+        {
+         "id": "unsure",
+         "label": "Not sure: leave it open",
+         "readiness": "stays open; grouped with the other open items of this cause",
+         "settles_as": null
+        }
+       ],
+       "question": "Do the row limits on the app apply to the database role the app connects as?",
+       "scope": "Custosa read the fact document the inspector sent; it can't see files the inspector didn't read or settings outside the repository.",
+       "why_asked": "assistant_could_not_decide"
+      },
+      "evidence": [
+       {
+        "id": "columns",
+        "location": null,
+        "source": "collector"
+       }
+      ],
+      "grade": "E1",
+      "how": "For the person to look at and confirm at the end of the run. Passes only when the row limits on patient tables apply to the database role the app uses: either the app connects as a role that does not own the tables, or row-level security is forced so the owner is limited too. Not seen: anything that settles it without a person.",
+      "object_id": "rls-forced",
+      "objects": [
+       "public.audit_events",
+       "public.clinicians",
+       "public.specialties"
+      ],
+      "practice_id": "rls-forced",
+      "reason": "person_must_decide",
+      "settled": "open",
+      "severity": "critical",
+      "state": "needs_review",
+      "title": "Row-level security applies to the role the app connects as"
+     },
+     "finding": "rls-forced",
+     "object": "rls-forced",
+     "practice_id": "rls-forced",
+     "severity": "critical",
+     "state": "needs_review"
+    },
+    {
+     "detail": {
+      "area": "access",
+      "decision": {
+       "evidence": [
+        {
+         "says": "rls_status",
+         "source": "catalog"
+        }
+       ],
+       "object_id": "rls-forced@public.care_messages",
+       "options": [
+        {
+         "id": "fail",
+         "label": "It isn't in place",
+         "readiness": "blocks (fail)",
+         "settles_as": "fail"
+        },
+        {
+         "id": "unsure",
+         "label": "Not sure: leave it open",
+         "readiness": "stays open; grouped with the other open items of this cause",
+         "settles_as": null
+        }
+       ],
+       "question": "Do the row limits on public.care_messages apply to the database role the app connects as?",
+       "scope": "Custosa read the fact document the inspector sent; it can't see files the inspector didn't read or settings outside the repository.",
+       "why_asked": "custosa_holds_evidence"
+      },
+      "evidence": [
+       {
+        "id": "rls_status",
+        "location": null,
+        "source": "catalog"
+       }
+      ],
+      "grade": "E1",
+      "how": "For the person to look at and confirm at the end of the run. Passes only when the row limits on patient tables apply to the database role the app uses: either the app connects as a role that does not own the tables, or row-level security is forced so the owner is limited too. Not seen: anything that settles it without a person.",
+      "object_id": "rls-forced@public.care_messages",
+      "objects": [
+       "public.care_messages"
+      ],
+      "observed_problem": true,
+      "practice_id": "rls-forced",
+      "reason": "person_must_decide",
+      "settled": "open",
+      "severity": "critical",
+      "state": "needs_review",
+      "title": "Row-level security applies to the role the app connects as"
+     },
+     "finding": "rls-forced@public.care_messages",
+     "object": "public.care_messages",
+     "practice_id": "rls-forced",
+     "severity": "critical",
+     "state": "needs_review"
+    },
+    {
+     "detail": {
+      "area": "access",
+      "decision": {
+       "evidence": [
+        {
+         "says": "rls_policies",
+         "source": "catalog"
+        }
+       ],
+       "object_id": "rls-policies-scoped@public.appointments",
+       "options": [
+        {
+         "id": "fail",
+         "label": "It isn't in place",
+         "readiness": "blocks (fail)",
+         "settles_as": "fail"
+        },
+        {
+         "id": "unsure",
+         "label": "Not sure: leave it open",
+         "readiness": "stays open; grouped with the other open items of this cause",
+         "settles_as": null
+        }
+       ],
+       "question": "Does every row-level security policy on public.appointments limit rows to their owner, their tenant or a checked role?",
+       "scope": "Custosa read the fact document the inspector sent; it can't see files the inspector didn't read or settings outside the repository.",
+       "why_asked": "assistant_could_not_decide"
+      },
+      "evidence": [
+       {
+        "id": "rls_policies",
+        "location": null,
+        "source": "catalog"
+       }
+      ],
+      "grade": "E1",
+      "how": "For the person to look at and confirm at the end of the run. Passes only when no row-level security policy on a patient table lets the roles it names reach every row: each one compares the row with the signed-in user, their tenant, or a role check in the app's own tables, per command and with a write check. Not seen: anything that settles it without a person.",
+      "object_id": "rls-policies-scoped@public.appointments",
+      "objects": [
+       "public.appointments",
+       "appointments_own"
+      ],
+      "practice_id": "rls-policies-scoped",
+      "reason": "person_must_decide",
+      "settled": "open",
+      "severity": "critical",
+      "state": "needs_review",
+      "title": "Every row-level security policy limits rows to their owner or tenant"
+     },
+     "finding": "rls-policies-scoped@public.appointments",
+     "object": "public.appointments",
+     "practice_id": "rls-policies-scoped",
+     "severity": "critical",
+     "state": "needs_review"
+    },
+    {
+     "detail": {
+      "area": "access",
+      "decision": {
+       "evidence": [
+        {
+         "says": "rls_policies",
+         "source": "catalog"
+        }
+       ],
+       "object_id": "rls-policies-scoped@public.prescriptions",
+       "options": [
+        {
+         "id": "fail",
+         "label": "It isn't in place",
+         "readiness": "blocks (fail)",
+         "settles_as": "fail"
+        },
+        {
+         "id": "unsure",
+         "label": "Not sure: leave it open",
+         "readiness": "stays open; grouped with the other open items of this cause",
+         "settles_as": null
+        }
+       ],
+       "question": "Does every row-level security policy on public.prescriptions limit rows to their owner, their tenant or a checked role?",
+       "scope": "Custosa read the fact document the inspector sent; it can't see files the inspector didn't read or settings outside the repository.",
+       "why_asked": "assistant_could_not_decide"
+      },
+      "evidence": [
+       {
+        "id": "rls_policies",
+        "location": null,
+        "source": "catalog"
+       }
+      ],
+      "grade": "E1",
+      "how": "For the person to look at and confirm at the end of the run. Passes only when no row-level security policy on a patient table lets the roles it names reach every row: each one compares the row with the signed-in user, their tenant, or a role check in the app's own tables, per command and with a write check. Not seen: anything that settles it without a person.",
+      "object_id": "rls-policies-scoped@public.prescriptions",
+      "objects": [
+       "public.prescriptions",
+       "prescriptions_own"
+      ],
+      "practice_id": "rls-policies-scoped",
+      "reason": "person_must_decide",
+      "settled": "open",
+      "severity": "critical",
+      "state": "needs_review",
+      "title": "Every row-level security policy limits rows to their owner or tenant"
+     },
+     "finding": "rls-policies-scoped@public.prescriptions",
+     "object": "public.prescriptions",
+     "practice_id": "rls-policies-scoped",
+     "severity": "critical",
+     "state": "needs_review"
+    },
+    {
+     "detail": {
+      "area": "config",
+      "decision": {
+       "evidence": [
+        {
+         "says": "provider",
+         "source": "platform"
+        }
+       ],
+       "object_id": "db-storage-encrypted",
+       "options": [
+        {
+         "id": "not_applicable",
+         "label": "This doesn't apply to the app",
+         "readiness": "decided by a person, as relayed by the assistant, not verified by Custosa; counts toward ready, shown in the breakdown",
+         "settles_as": "not_applicable"
+        },
+        {
+         "id": "pass",
+         "label": "It is in place",
+         "readiness": "decided by a person, as relayed by the assistant, not verified by Custosa; counts toward ready, shown in the breakdown",
+         "settles_as": "pass"
+        },
+        {
+         "id": "fail",
+         "label": "It isn't in place",
+         "readiness": "blocks (fail)",
+         "settles_as": "fail"
+        },
+        {
+         "id": "unsure",
+         "label": "Not sure: leave it open",
+         "readiness": "stays open; grouped with the other open items of this cause",
+         "settles_as": null
+        }
+       ],
+       "question": "Are the storage, backups and snapshots of the app encrypted at rest?",
+       "saw": {
+        "files_covered": 18,
+        "matched": "not_run",
+        "stack_count": 0
+       },
+       "scope": "Custosa read the fact document the inspector sent; it can't see files the inspector didn't read or settings outside the repository.",
+       "why_asked": "assistant_could_not_decide"
+      },
+      "evidence": [
+       {
+        "id": "provider",
+        "location": null,
+        "source": "platform"
+       }
+      ],
+      "grade": "E5",
+      "how": "A reading this rests on didn't run (see collection). Give the inspector what that reading needs, then run the check again. For the person to look at and confirm at the end of the run. Passes only when the database instance holding patient data, with its backups, snapshots, logs and replicas, is encrypted at rest by the platform; on Amazon RDS and Aurora this is chosen at creation (`storage_encrypted = true`), and self-managed servers run on encrypted volumes. Not seen: a reading this rests on (it didn't run).",
+      "object_id": "db-storage-encrypted",
+      "objects": [],
+      "practice_id": "db-storage-encrypted",
+      "reason": "collector_not_run",
+      "settled": "open",
+      "severity": "high",
+      "state": "needs_review",
+      "title": "The database's storage, backups and snapshots are encrypted at rest"
+     },
+     "finding": "db-storage-encrypted",
+     "object": "db-storage-encrypted",
+     "practice_id": "db-storage-encrypted",
+     "severity": "high",
+     "state": "needs_review"
+    },
+    {
+     "detail": {
+      "area": "config",
+      "decision": {
+       "evidence": [
+        {
+         "says": "org_mfa_enforced",
+         "source": "platform"
+        }
+       ],
+       "object_id": "platform-accounts-mfa",
+       "options": [
+        {
+         "id": "not_applicable",
+         "label": "This doesn't apply to the app",
+         "readiness": "decided by a person, as relayed by the assistant, not verified by Custosa; counts toward ready, shown in the breakdown",
+         "settles_as": "not_applicable"
+        },
+        {
+         "id": "pass",
+         "label": "It is in place",
+         "readiness": "decided by a person, as relayed by the assistant, not verified by Custosa; counts toward ready, shown in the breakdown",
+         "settles_as": "pass"
+        },
+        {
+         "id": "fail",
+         "label": "It isn't in place",
+         "readiness": "blocks (fail)",
+         "settles_as": "fail"
+        },
+        {
+         "id": "unsure",
+         "label": "Not sure: leave it open",
+         "readiness": "stays open; grouped with the other open items of this cause",
+         "settles_as": null
+        }
+       ],
+       "question": "Do the accounts that run the app require a second factor of every member?",
+       "saw": {
+        "files_covered": 18,
+        "matched": "not_run",
+        "stack_count": 0
+       },
+       "scope": "Custosa read the fact document the inspector sent; it can't see files the inspector didn't read or settings outside the repository.",
+       "why_asked": "assistant_could_not_decide"
+      },
+      "evidence": [
+       {
+        "id": "org_mfa_enforced",
+        "location": null,
+        "source": "platform"
+       }
+      ],
+      "grade": "E5",
+      "how": "A reading this rests on didn't run (see collection). Give the inspector what that reading needs, then run the check again. For the person to look at and confirm at the end of the run. Passes only when the organizations that hold the app's data and code require a second factor of every member: the database host (Supabase organization MFA enforcement, or the equivalent on Neon), the cloud account (IAM users and the root user on AWS, 2-step verification on Google Cloud and Firebase, Microsoft Entra on Azure) and the code host (GitHub's organization two-factor requirement). Not seen: a reading this rests on (it didn't run).",
+      "object_id": "platform-accounts-mfa",
+      "objects": [],
+      "practice_id": "platform-accounts-mfa",
+      "reason": "collector_not_run",
+      "settled": "open",
+      "severity": "high",
+      "state": "needs_review",
+      "title": "Every account on the database host, cloud console and code host must use a second factor"
+     },
+     "finding": "platform-accounts-mfa",
+     "object": "platform-accounts-mfa",
+     "practice_id": "platform-accounts-mfa",
+     "severity": "high",
+     "state": "needs_review"
+    },
+    {
+     "detail": {
+      "area": "config",
+      "decision": {
+       "evidence": [
+        {
+         "says": "network_restricted",
+         "source": "platform"
+        }
+       ],
+       "object_id": "db-network-restrictions",
+       "options": [
+        {
+         "id": "not_applicable",
+         "label": "This doesn't apply to the app",
+         "readiness": "decided by a person, as relayed by the assistant, not verified by Custosa; counts toward ready, shown in the breakdown",
+         "settles_as": "not_applicable"
+        },
+        {
+         "id": "pass",
+         "label": "It is in place",
+         "readiness": "decided by a person, as relayed by the assistant, not verified by Custosa; counts toward ready, shown in the breakdown",
+         "settles_as": "pass"
+        },
+        {
+         "id": "fail",
+         "label": "It isn't in place",
+         "readiness": "blocks (fail)",
+         "settles_as": "fail"
+        },
+        {
+         "id": "unsure",
+         "label": "Not sure: leave it open",
+         "readiness": "stays open; grouped with the other open items of this cause",
+         "settles_as": null
+        }
+       ],
+       "question": "Does the app accept direct database connections only from known networks?",
+       "saw": {
+        "files_covered": 18,
+        "matched": "not_run",
+        "stack_count": 0
+       },
+       "scope": "Custosa read the fact document the inspector sent; it can't see files the inspector didn't read or settings outside the repository.",
+       "why_asked": "assistant_could_not_decide"
+      },
+      "evidence": [
+       {
+        "id": "network_restricted",
+        "location": null,
+        "source": "platform"
+       }
+      ],
+      "grade": "E5",
+      "how": "A reading this rests on didn't run (see collection). Give the inspector what that reading needs, then run the check again. For the person to look at and confirm at the end of the run. Passes only when direct Postgres and pooler connections are accepted only from the address ranges the app and its operators use (network restrictions, IP allowlists or private networking). Not seen: a reading this rests on (it didn't run).",
+      "object_id": "db-network-restrictions",
+      "objects": [],
+      "practice_id": "db-network-restrictions",
+      "reason": "collector_not_run",
+      "settled": "open",
+      "severity": "medium",
+      "state": "needs_review",
+      "title": "Direct database connections are limited to known networks"
+     },
+     "finding": "db-network-restrictions",
+     "object": "db-network-restrictions",
+     "practice_id": "db-network-restrictions",
+     "severity": "medium",
+     "state": "needs_review"
+    },
+    {
+     "detail": {
+      "area": "auth",
+      "decision": {
+       "evidence": [
+        {
+         "says": "auth_mfa_enabled",
+         "source": "platform"
+        }
+       ],
+       "object_id": "platform-auth-settings",
+       "options": [
+        {
+         "id": "not_applicable",
+         "label": "This doesn't apply to the app",
+         "readiness": "decided by a person, as relayed by the assistant, not verified by Custosa; counts toward ready, shown in the breakdown",
+         "settles_as": "not_applicable"
+        },
+        {
+         "id": "pass",
+         "label": "It is in place",
+         "readiness": "decided by a person, as relayed by the assistant, not verified by Custosa; counts toward ready, shown in the breakdown",
+         "settles_as": "pass"
+        },
+        {
+         "id": "fail",
+         "label": "It isn't in place",
+         "readiness": "blocks (fail)",
+         "settles_as": "fail"
+        },
+        {
+         "id": "unsure",
+         "label": "Not sure: leave it open",
+         "readiness": "stays open; grouped with the other open items of this cause",
+         "settles_as": null
+        }
+       ],
+       "question": "Are the platform sign-in settings for the app hardened for patient data?",
+       "saw": {
+        "files_covered": 18,
+        "matched": "not_run",
+        "stack_count": 0
+       },
+       "scope": "Custosa read the fact document the inspector sent; it can't see files the inspector didn't read or settings outside the repository.",
+       "why_asked": "assistant_could_not_decide"
+      },
+      "evidence": [
+       {
+        "id": "auth_mfa_enabled",
+        "location": null,
+        "source": "platform"
+       }
+      ],
+      "grade": "E5",
+      "how": "A reading this rests on didn't run (see collection). Give the inspector what that reading needs, then run the check again. For the person to look at and confirm at the end of the run. Passes only when the auth platform the app signs users in with requires email confirmation, checks new passwords against leaked ones, sets a minimum length without composition rules, keeps one-time codes short-lived, rotates refresh tokens, rate-limits sign-in, offers MFA with a phishing-resistant option, and has anonymous sign-ins off. Not seen: a reading this rests on (it didn't run).",
+      "object_id": "platform-auth-settings",
+      "objects": [],
+      "practice_id": "platform-auth-settings",
+      "reason": "collector_not_run",
+      "settled": "open",
+      "severity": "medium",
+      "state": "needs_review",
+      "title": "The platform's sign-in settings are hardened for patient data"
+     },
+     "finding": "platform-auth-settings",
+     "object": "platform-auth-settings",
+     "practice_id": "platform-auth-settings",
+     "severity": "medium",
+     "state": "needs_review"
+    },
+    {
+     "detail": {
+      "area": "config",
+      "decision": {
+       "evidence": [
+        {
+         "says": "high_compliance",
+         "source": "platform"
+        }
+       ],
+       "object_id": "platform-high-compliance",
+       "options": [
+        {
+         "id": "not_applicable",
+         "label": "This doesn't apply to the app",
+         "readiness": "decided by a person, as relayed by the assistant, not verified by Custosa; counts toward ready, shown in the breakdown",
+         "settles_as": "not_applicable"
+        },
+        {
+         "id": "pass",
+         "label": "It is in place",
+         "readiness": "decided by a person, as relayed by the assistant, not verified by Custosa; counts toward ready, shown in the breakdown",
+         "settles_as": "pass"
+        },
+        {
+         "id": "fail",
+         "label": "It isn't in place",
+         "readiness": "blocks (fail)",
+         "settles_as": "fail"
+        },
+        {
+         "id": "unsure",
+         "label": "Not sure: leave it open",
+         "readiness": "stays open; grouped with the other open items of this cause",
+         "settles_as": null
+        }
+       ],
+       "question": "Is the project behind the app marked as a HIPAA project on its platform?",
+       "saw": {
+        "files_covered": 18,
+        "matched": "not_run",
+        "stack_count": 0
+       },
+       "scope": "Custosa read the fact document the inspector sent; it can't see files the inspector didn't read or settings outside the repository.",
+       "why_asked": "assistant_could_not_decide"
+      },
+      "evidence": [
+       {
+        "id": "high_compliance",
+        "location": null,
+        "source": "platform"
+       }
+      ],
+      "grade": "E5",
+      "how": "A reading this rests on didn't run (see collection). Give the inspector what that reading needs, then run the check again. For the person to look at and confirm at the end of the run. Passes only when the platform project that holds patient data carries the platform's own HIPAA setting: High Compliance on Supabase, the per-project HIPAA flag on Neon, so the platform's continuous checks and restrictions apply. Not seen: a reading this rests on (it didn't run).",
+      "object_id": "platform-high-compliance",
+      "objects": [],
+      "practice_id": "platform-high-compliance",
+      "reason": "collector_not_run",
+      "settled": "open",
+      "severity": "medium",
+      "state": "needs_review",
+      "title": "The project holding patient data is marked as a HIPAA project on its platform"
+     },
+     "finding": "platform-high-compliance",
+     "object": "platform-high-compliance",
+     "practice_id": "platform-high-compliance",
+     "severity": "medium",
+     "state": "needs_review"
+    },
+    {
+     "detail": {
+      "area": "data-lifecycle",
+      "decision": {
+       "evidence": [
+        {
+         "says": "pitr_enabled",
+         "source": "platform"
+        }
+       ],
+       "object_id": "platform-pitr",
+       "options": [
+        {
+         "id": "not_applicable",
+         "label": "This doesn't apply to the app",
+         "readiness": "decided by a person, as relayed by the assistant, not verified by Custosa; counts toward ready, shown in the breakdown",
+         "settles_as": "not_applicable"
+        },
+        {
+         "id": "pass",
+         "label": "It is in place",
+         "readiness": "decided by a person, as relayed by the assistant, not verified by Custosa; counts toward ready, shown in the breakdown",
+         "settles_as": "pass"
+        },
+        {
+         "id": "fail",
+         "label": "It isn't in place",
+         "readiness": "blocks (fail)",
+         "settles_as": "fail"
+        },
+        {
+         "id": "unsure",
+         "label": "Not sure: leave it open",
+         "readiness": "stays open; grouped with the other open items of this cause",
+         "settles_as": null
+        }
+       ],
+       "question": "Is point-in-time recovery on for the app, with a restore tested?",
+       "saw": {
+        "files_covered": 18,
+        "matched": "not_run",
+        "stack_count": 0
+       },
+       "scope": "Custosa read the fact document the inspector sent; it can't see files the inspector didn't read or settings outside the repository.",
+       "why_asked": "assistant_could_not_decide"
+      },
+      "evidence": [
+       {
+        "id": "pitr_enabled",
+        "location": null,
+        "source": "platform"
+       }
+      ],
+      "grade": "E5",
+      "how": "A reading this rests on didn't run (see collection). Give the inspector what that reading needs, then run the check again. For the person to look at and confirm at the end of the run. Passes only when the database holding patient data has backups with point-in-time recovery turned on through the platform, and a restore into a scratch database has been run and checked. Not seen: a reading this rests on (it didn't run).",
+      "object_id": "platform-pitr",
+      "objects": [],
+      "practice_id": "platform-pitr",
+      "reason": "collector_not_run",
+      "settled": "open",
+      "severity": "medium",
+      "state": "needs_review",
+      "title": "Point-in-time recovery is on, and a restore has been tested"
+     },
+     "finding": "platform-pitr",
+     "object": "platform-pitr",
+     "practice_id": "platform-pitr",
+     "severity": "medium",
+     "state": "needs_review"
+    }
+   ],
+   "select": {
+    "state": "needs_review"
+   }
+  },
+  "[{\"state\": \"needs_review\"}, \"reference\"]": {
+   "matched": 17,
+   "part": "reference",
+   "results": [
+    {
+     "finding": "authz-every-handler",
+     "object": "authz-every-handler",
+     "practice_id": "authz-every-handler",
+     "reference": {
+      "review_by": "2027-01-17",
+      "sources": [
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "Next.js docs, Data Security (Server Actions reachable by direct POST; re-verify inside each action)",
+        "url": "https://nextjs.org/docs/app/guides/data-security"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "OWASP API Security Top 10 2023, API1 Broken Object Level Authorization",
+        "url": "https://api-security.owasp.org/editions/2023/en/0x11-t10"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "OWASP Top 10:2025, A01 Broken Access Control",
+        "url": "https://owasp.org/Top10/2025/"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "45 CFR 164.312(a)(1), access control (Cornell LII)",
+        "url": "https://www.law.cornell.edu/cfr/text/45/164.312"
+       },
+       {
+        "checked": "2026-11-06",
+        "supports": [
+         "regulation"
+        ],
+        "title": "45 CFR 164.312(a)(1): Standard: Access control. Implement technical policies and procedures for electronic information systems that maintain electronic protected health information to allow access only to those persons or software programs that have been granted access rights as specified in \u00a7 164.308(a)(4).",
+        "url": "https://www.ecfr.gov/current/title-45/section-164.312"
+       }
+      ]
+     },
+     "severity": "critical",
+     "state": "needs_review"
+    },
+    {
+     "finding": "elevated-routes-check-ownership",
+     "object": "elevated-routes-check-ownership",
+     "practice_id": "elevated-routes-check-ownership",
+     "reference": {
+      "review_by": "2026-11-17",
+      "sources": [
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "OWASP API Security Top 10 2023 (API1 Broken Object Level Authorization)",
+        "url": "https://api-security.owasp.org/editions/2023/en/0x11-t10"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "OWASP Top 10:2025",
+        "url": "https://owasp.org/Top10/2025/"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "Next.js docs, Data Security guide (server actions reachable by direct POST)",
+        "url": "https://nextjs.org/docs/app/guides/data-security"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "how"
+        ],
+        "title": "Supabase docs, Edge Functions auth",
+        "url": "https://supabase.com/docs/guides/functions/auth"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "45 CFR 164.312 Technical safeguards (Cornell LII)",
+        "url": "https://www.law.cornell.edu/cfr/text/45/164.312"
+       }
+      ]
+     },
+     "severity": "critical",
+     "state": "needs_review"
+    },
+    {
+     "finding": "firestore-rules-owner-scoped",
+     "object": "firestore-rules-owner-scoped",
+     "practice_id": "firestore-rules-owner-scoped",
+     "reference": {
+      "review_by": "2026-11-17",
+      "sources": [
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "Firebase docs, Basic Security Rules (owner-only access, test and locked modes)",
+        "url": "https://firebase.google.com/docs/rules/basics"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "Firebase docs, Avoid insecure rules",
+        "url": "https://firebase.google.com/docs/rules/insecure-rules"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "how"
+        ],
+        "title": "Firebase docs, Test your Cloud Firestore Security Rules (emulator and rules-unit-testing)",
+        "url": "https://firebase.google.com/docs/firestore/security/test-rules-emulator"
+       }
+      ]
+     },
+     "severity": "critical",
+     "state": "needs_review"
+    },
+    {
+     "finding": "rls-enabled@public.appointments",
+     "object": "public.appointments",
+     "practice_id": "rls-enabled",
+     "reference": {
+      "review_by": "2026-11-17",
+      "sources": [
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "PostgreSQL 18 docs, Row Security Policies",
+        "url": "https://www.postgresql.org/docs/current/ddl-rowsecurity.html"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "45 CFR 164.312 Technical safeguards (Cornell LII)",
+        "url": "https://www.law.cornell.edu/cfr/text/45/164.312"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "how"
+        ],
+        "title": "Supabase changelog 45329, tables not exposed to the Data API automatically",
+        "url": "https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "Supabase docs, API keys",
+        "url": "https://supabase.com/docs/guides/api/api-keys"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "how"
+        ],
+        "title": "Next.js docs, Data Security guide",
+        "url": "https://nextjs.org/docs/app/guides/data-security"
+       },
+       {
+        "checked": "2026-11-06",
+        "supports": [
+         "regulation"
+        ],
+        "title": "45 CFR 164.312(a)(1): Standard: Access control. Implement technical policies and procedures for electronic information systems that maintain electronic protected health information to allow access only to those persons or software programs that have been granted access rights as specified in \u00a7 164.308(a)(4).",
+        "url": "https://www.ecfr.gov/current/title-45/section-164.312"
+       }
+      ]
+     },
+     "severity": "critical",
+     "state": "needs_review"
+    },
+    {
+     "finding": "rls-enabled@public.lab_orders",
+     "object": "public.lab_orders",
+     "practice_id": "rls-enabled",
+     "reference": {
+      "review_by": "2026-11-17",
+      "sources": [
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "PostgreSQL 18 docs, Row Security Policies",
+        "url": "https://www.postgresql.org/docs/current/ddl-rowsecurity.html"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "45 CFR 164.312 Technical safeguards (Cornell LII)",
+        "url": "https://www.law.cornell.edu/cfr/text/45/164.312"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "how"
+        ],
+        "title": "Supabase changelog 45329, tables not exposed to the Data API automatically",
+        "url": "https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "Supabase docs, API keys",
+        "url": "https://supabase.com/docs/guides/api/api-keys"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "how"
+        ],
+        "title": "Next.js docs, Data Security guide",
+        "url": "https://nextjs.org/docs/app/guides/data-security"
+       },
+       {
+        "checked": "2026-11-06",
+        "supports": [
+         "regulation"
+        ],
+        "title": "45 CFR 164.312(a)(1): Standard: Access control. Implement technical policies and procedures for electronic information systems that maintain electronic protected health information to allow access only to those persons or software programs that have been granted access rights as specified in \u00a7 164.308(a)(4).",
+        "url": "https://www.ecfr.gov/current/title-45/section-164.312"
+       }
+      ]
+     },
+     "severity": "critical",
+     "state": "needs_review"
+    },
+    {
+     "finding": "rls-enabled@public.prescriptions",
+     "object": "public.prescriptions",
+     "practice_id": "rls-enabled",
+     "reference": {
+      "review_by": "2026-11-17",
+      "sources": [
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "PostgreSQL 18 docs, Row Security Policies",
+        "url": "https://www.postgresql.org/docs/current/ddl-rowsecurity.html"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "45 CFR 164.312 Technical safeguards (Cornell LII)",
+        "url": "https://www.law.cornell.edu/cfr/text/45/164.312"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "how"
+        ],
+        "title": "Supabase changelog 45329, tables not exposed to the Data API automatically",
+        "url": "https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "Supabase docs, API keys",
+        "url": "https://supabase.com/docs/guides/api/api-keys"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "how"
+        ],
+        "title": "Next.js docs, Data Security guide",
+        "url": "https://nextjs.org/docs/app/guides/data-security"
+       },
+       {
+        "checked": "2026-11-06",
+        "supports": [
+         "regulation"
+        ],
+        "title": "45 CFR 164.312(a)(1): Standard: Access control. Implement technical policies and procedures for electronic information systems that maintain electronic protected health information to allow access only to those persons or software programs that have been granted access rights as specified in \u00a7 164.308(a)(4).",
+        "url": "https://www.ecfr.gov/current/title-45/section-164.312"
+       }
+      ]
+     },
+     "severity": "critical",
+     "state": "needs_review"
+    },
+    {
+     "finding": "rls-enabled@public.profiles",
+     "object": "public.profiles",
+     "practice_id": "rls-enabled",
+     "reference": {
+      "review_by": "2026-11-17",
+      "sources": [
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "PostgreSQL 18 docs, Row Security Policies",
+        "url": "https://www.postgresql.org/docs/current/ddl-rowsecurity.html"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "45 CFR 164.312 Technical safeguards (Cornell LII)",
+        "url": "https://www.law.cornell.edu/cfr/text/45/164.312"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "how"
+        ],
+        "title": "Supabase changelog 45329, tables not exposed to the Data API automatically",
+        "url": "https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "Supabase docs, API keys",
+        "url": "https://supabase.com/docs/guides/api/api-keys"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "how"
+        ],
+        "title": "Next.js docs, Data Security guide",
+        "url": "https://nextjs.org/docs/app/guides/data-security"
+       },
+       {
+        "checked": "2026-11-06",
+        "supports": [
+         "regulation"
+        ],
+        "title": "45 CFR 164.312(a)(1): Standard: Access control. Implement technical policies and procedures for electronic information systems that maintain electronic protected health information to allow access only to those persons or software programs that have been granted access rights as specified in \u00a7 164.308(a)(4).",
+        "url": "https://www.ecfr.gov/current/title-45/section-164.312"
+       }
+      ]
+     },
+     "severity": "critical",
+     "state": "needs_review"
+    },
+    {
+     "finding": "rls-forced",
+     "object": "rls-forced",
+     "practice_id": "rls-forced",
+     "reference": {
+      "review_by": "2027-01-17",
+      "sources": [
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "PostgreSQL 18 docs, Row Security Policies",
+        "url": "https://www.postgresql.org/docs/current/ddl-rowsecurity.html"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "45 CFR 164.312 Technical safeguards (Cornell LII)",
+        "url": "https://www.law.cornell.edu/cfr/text/45/164.312"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "how"
+        ],
+        "title": "EDB docs, Securing pgvector (owners bypass RLS unless forced)",
+        "url": "https://www.enterprisedb.com/docs/pg_extensions/pgvector/security/"
+       },
+       {
+        "checked": "2026-11-06",
+        "supports": [
+         "regulation"
+        ],
+        "title": "45 CFR 164.312(a)(1): Standard: Access control. Implement technical policies and procedures for electronic information systems that maintain electronic protected health information to allow access only to those persons or software programs that have been granted access rights as specified in \u00a7 164.308(a)(4).",
+        "url": "https://www.ecfr.gov/current/title-45/section-164.312"
+       }
+      ]
+     },
+     "severity": "critical",
+     "state": "needs_review"
+    },
+    {
+     "finding": "rls-forced@public.care_messages",
+     "object": "public.care_messages",
+     "practice_id": "rls-forced",
+     "reference": {
+      "review_by": "2027-01-17",
+      "sources": [
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "PostgreSQL 18 docs, Row Security Policies",
+        "url": "https://www.postgresql.org/docs/current/ddl-rowsecurity.html"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "45 CFR 164.312 Technical safeguards (Cornell LII)",
+        "url": "https://www.law.cornell.edu/cfr/text/45/164.312"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "how"
+        ],
+        "title": "EDB docs, Securing pgvector (owners bypass RLS unless forced)",
+        "url": "https://www.enterprisedb.com/docs/pg_extensions/pgvector/security/"
+       },
+       {
+        "checked": "2026-11-06",
+        "supports": [
+         "regulation"
+        ],
+        "title": "45 CFR 164.312(a)(1): Standard: Access control. Implement technical policies and procedures for electronic information systems that maintain electronic protected health information to allow access only to those persons or software programs that have been granted access rights as specified in \u00a7 164.308(a)(4).",
+        "url": "https://www.ecfr.gov/current/title-45/section-164.312"
+       }
+      ]
+     },
+     "severity": "critical",
+     "state": "needs_review"
+    },
+    {
+     "finding": "rls-policies-scoped@public.appointments",
+     "object": "public.appointments",
+     "practice_id": "rls-policies-scoped",
+     "reference": {
+      "review_by": "2026-11-17",
+      "sources": [
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "PostgreSQL 18 docs, Row Security Policies",
+        "url": "https://www.postgresql.org/docs/current/ddl-rowsecurity.html"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "Supabase docs, Database Advisors (lint 0024 permissive RLS policy)",
+        "url": "https://supabase.com/docs/guides/database/database-advisors"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "45 CFR 164.312 Technical safeguards (Cornell LII)",
+        "url": "https://www.law.cornell.edu/cfr/text/45/164.312"
+       }
+      ]
+     },
+     "severity": "critical",
+     "state": "needs_review"
+    },
+    {
+     "finding": "rls-policies-scoped@public.prescriptions",
+     "object": "public.prescriptions",
+     "practice_id": "rls-policies-scoped",
+     "reference": {
+      "review_by": "2026-11-17",
+      "sources": [
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "PostgreSQL 18 docs, Row Security Policies",
+        "url": "https://www.postgresql.org/docs/current/ddl-rowsecurity.html"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "Supabase docs, Database Advisors (lint 0024 permissive RLS policy)",
+        "url": "https://supabase.com/docs/guides/database/database-advisors"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "45 CFR 164.312 Technical safeguards (Cornell LII)",
+        "url": "https://www.law.cornell.edu/cfr/text/45/164.312"
+       }
+      ]
+     },
+     "severity": "critical",
+     "state": "needs_review"
+    },
+    {
+     "finding": "db-storage-encrypted",
+     "object": "db-storage-encrypted",
+     "practice_id": "db-storage-encrypted",
+     "reference": {
+      "review_by": "2026-11-17",
+      "sources": [
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "AWS docs, Encrypting Amazon RDS resources (only at creation; covers logs, backups, replicas, snapshots)",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Overview.Encryption.html"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "Azure Database for PostgreSQL docs, Data encryption at rest (always encrypted; key mode set at creation)",
+        "url": "https://learn.microsoft.com/en-us/azure/postgresql/security/security-data-encryption"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "Google Cloud docs, Default encryption at rest",
+        "url": "https://docs.cloud.google.com/docs/security/encryption/default-encryption"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "Neon docs, Security overview (data at rest encrypted)",
+        "url": "https://neon.com/docs/security/security-overview"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "45 CFR 164.312 Technical safeguards, encryption and decryption (Cornell LII)",
+        "url": "https://www.law.cornell.edu/cfr/text/45/164.312"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "HHS guidance to render unsecured PHI unusable, unreadable or indecipherable, 74 FR 42740",
+        "url": "https://www.govinfo.gov/content/pkg/FR-2009-08-24/html/E9-20169.htm"
+       }
+      ]
+     },
+     "severity": "high",
+     "state": "needs_review"
+    },
+    {
+     "finding": "platform-accounts-mfa",
+     "object": "platform-accounts-mfa",
+     "practice_id": "platform-accounts-mfa",
+     "reference": {
+      "review_by": "2026-11-17",
+      "sources": [
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "Supabase docs, Enforce MFA on organization (owners only; members without MFA lose access; Pro plan and above)",
+        "url": "https://supabase.com/docs/guides/platform/mfa/org-mfa-enforcement"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "how"
+        ],
+        "title": "GitHub docs, Requiring two-factor authentication in your organization",
+        "url": "https://docs.github.com/en/organizations/keeping-your-organization-secure/managing-two-factor-authentication-for-your-organization/requiring-two-factor-authentication-in-your-organization"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "how"
+        ],
+        "title": "GitHub REST API docs, Organizations (two_factor_requirement_enabled) and members (filter 2fa_disabled)",
+        "url": "https://docs.github.com/en/rest/orgs/members"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "how"
+        ],
+        "title": "AWS IAM docs, Generate credential reports (mfa_active column)",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_getting-report.html"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "Google Cloud docs, Multi-factor authentication requirement for Google Cloud (console and Firebase console)",
+        "url": "https://docs.cloud.google.com/docs/authentication/mfa-requirement"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "45 CFR 164.312 Technical safeguards, person or entity authentication (Cornell LII)",
+        "url": "https://www.law.cornell.edu/cfr/text/45/164.312"
+       }
+      ]
+     },
+     "severity": "high",
+     "state": "needs_review"
+    },
+    {
+     "finding": "db-network-restrictions",
+     "object": "db-network-restrictions",
+     "practice_id": "db-network-restrictions",
+     "reference": {
+      "review_by": "2026-11-17",
+      "sources": [
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "Supabase docs, Network Restrictions",
+        "url": "https://supabase.com/docs/guides/platform/network-restrictions"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "Supabase docs, HIPAA Projects (SSL enforcement, network restrictions, connection logging)",
+        "url": "https://supabase.com/docs/guides/platform/hipaa-projects"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "how"
+        ],
+        "title": "Supabase Management API OpenAPI spec (network-restrictions)",
+        "url": "https://api.supabase.com/api/v1-json"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "NIST SP 800-66 Rev. 2, Implementing the HIPAA Security Rule",
+        "url": "https://csrc.nist.gov/pubs/sp/800/66/r2/final"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "how"
+        ],
+        "title": "Neon docs, Security overview (IP Allow)",
+        "url": "https://neon.com/docs/security/security-overview"
+       }
+      ]
+     },
+     "severity": "medium",
+     "state": "needs_review"
+    },
+    {
+     "finding": "platform-auth-settings",
+     "object": "platform-auth-settings",
+     "practice_id": "platform-auth-settings",
+     "reference": {
+      "review_by": "2026-11-17",
+      "sources": [
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how",
+         "number"
+        ],
+        "title": "NIST SP 800-63B-4, Digital Identity Guidelines, Authentication",
+        "url": "https://pages.nist.gov/800-63-4/sp800-63b.html"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how",
+         "number"
+        ],
+        "title": "Supabase docs, Production Checklist",
+        "url": "https://supabase.com/docs/guides/deployment/going-into-prod"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "Supabase docs, Password Security",
+        "url": "https://supabase.com/docs/guides/auth/password-security"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "how"
+        ],
+        "title": "Supabase Management API OpenAPI spec (UpdateAuthConfigBody)",
+        "url": "https://api.supabase.com/api/v1-json"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "Supabase docs, Database Advisors (lint 0012 anonymous sign-ins)",
+        "url": "https://supabase.com/docs/guides/database/database-advisors"
+       }
+      ]
+     },
+     "severity": "medium",
+     "state": "needs_review"
+    },
+    {
+     "finding": "platform-high-compliance",
+     "object": "platform-high-compliance",
+     "practice_id": "platform-high-compliance",
+     "reference": {
+      "review_by": "2026-11-17",
+      "sources": [
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "Supabase docs, Configuring HIPAA projects",
+        "url": "https://supabase.com/docs/guides/platform/hipaa-projects"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "how"
+        ],
+        "title": "Supabase Management API OpenAPI spec (no High Compliance field)",
+        "url": "https://api.supabase.com/api/v1-json"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "Neon docs, HIPAA",
+        "url": "https://neon.com/docs/security/hipaa"
+       }
+      ]
+     },
+     "severity": "medium",
+     "state": "needs_review"
+    },
+    {
+     "finding": "platform-pitr",
+     "object": "platform-pitr",
+     "practice_id": "platform-pitr",
+     "reference": {
+      "review_by": "2026-11-17",
+      "sources": [
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "Supabase docs, Shared Responsibility Model (turn on PITR)",
+        "url": "https://supabase.com/docs/guides/deployment/shared-responsibility-model"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "how"
+        ],
+        "title": "Supabase Management API OpenAPI spec (billing/addons, restore-pitr)",
+        "url": "https://api.supabase.com/api/v1-json"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "how"
+        ],
+        "title": "Supabase docs, Configuring HIPAA projects (PITR needs the Small compute add-on)",
+        "url": "https://supabase.com/docs/guides/platform/hipaa-projects"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "45 CFR 164.308 Administrative safeguards (Cornell LII)",
+        "url": "https://www.law.cornell.edu/cfr/text/45/164.308"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "number"
+        ],
+        "title": "Foley, HHS proposes changes to strengthen the HIPAA Security Rule (backup testing and restoration)",
+        "url": "https://www.foley.com/insights/publications/2025/01/hhs-proposes-changes-strengthen-hipaa-security-rule/"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "how"
+        ],
+        "title": "CIS PostgreSQL 17 Benchmark v1.0.0 (items 7.3 and 7.4; copy hosted by itsecure.hu, official source cisecurity.org)",
+        "url": "https://itsecure.hu/wp-content/uploads/2025/05/CIS_PostgreSQL_17_Benchmark_v1.0.0.pdf"
+       }
+      ]
+     },
+     "severity": "medium",
+     "state": "needs_review"
+    }
+   ],
+   "select": {
+    "state": "needs_review"
+   }
+  },
+  "[{\"state\": \"unknown\"}, \"detail\"]": {
+   "matched": 3,
+   "part": "detail",
+   "results": [
+    {
+     "detail": {
+      "area": "auth",
+      "decision": {
+       "evidence": [
+        {
+         "says": "rules",
+         "source": "collector"
+        }
+       ],
+       "object_id": "auth-on-by-default",
+       "options": [
+        {
+         "id": "not_applicable",
+         "label": "This doesn't apply to the app",
+         "readiness": "decided by a person, as relayed by the assistant, not verified by Custosa; counts toward ready, shown in the breakdown",
+         "settles_as": "not_applicable"
+        },
+        {
+         "id": "pass",
+         "label": "It is in place",
+         "readiness": "decided by a person, as relayed by the assistant, not verified by Custosa; counts toward ready, shown in the breakdown",
+         "settles_as": "pass"
+        },
+        {
+         "id": "fail",
+         "label": "It isn't in place",
+         "readiness": "blocks (fail)",
+         "settles_as": "fail"
+        },
+        {
+         "id": "unsure",
+         "label": "Not sure: leave it open",
+         "readiness": "stays open; grouped with the other open items of this cause",
+         "settles_as": null
+        }
+       ],
+       "question": "Does the app require sign-in when its auth setting is missing, and does every shipped profile keep it on?",
+       "saw": {
+        "files_covered": 18,
+        "matched": "nothing",
+        "stack_count": 1
+       },
+       "scope": "Custosa read the fact document the inspector sent; it can't see files the inspector didn't read or settings outside the repository.",
+       "why_asked": "assistant_could_not_decide"
+      },
+      "evidence": [
+       {
+        "id": "rules",
+        "location": null,
+        "source": "collector"
+       }
+      ],
+      "grade": "E5",
+      "how": "Your assistant reviews this practice in the code from its checklist (the guidance's checklist and reference) and sends a verdict: a fail with each problem's file and line in refs, or a pass when it found nothing. A fail with a file and line is recorded as found by the assistant. Until then nothing is known about it. Passes only when the app refuses unauthenticated access to patient data whatever its configuration: a missing setting, an unset environment variable or a shipped profile (docker, dev, test) never selects a no-authentication mode, and any no-authentication mode exists only behind an explicit opt-in that is off in every shipped profile. Not seen: the code itself: your assistant reviews it from the practice's checklist.",
+      "object_id": "auth-on-by-default",
+      "objects": [],
+      "practice_id": "auth-on-by-default",
+      "reason": "assistant_review_needed",
+      "settled": "open",
+      "severity": "critical",
+      "state": "unknown",
+      "title": "Authentication is on by default, and no shipped profile or missing setting turns it off"
+     },
+     "finding": "auth-on-by-default",
+     "object": "auth-on-by-default",
+     "practice_id": "auth-on-by-default",
+     "severity": "critical",
+     "state": "unknown"
+    },
+    {
+     "detail": {
+      "area": "access",
+      "decision": {
+       "evidence": [
+        {
+         "says": "rules",
+         "source": "collector"
+        }
+       ],
+       "object_id": "edge-function-auth",
+       "options": [
+        {
+         "id": "not_applicable",
+         "label": "This doesn't apply to the app",
+         "readiness": "decided by a person, as relayed by the assistant, not verified by Custosa; counts toward ready, shown in the breakdown",
+         "settles_as": "not_applicable"
+        },
+        {
+         "id": "pass",
+         "label": "It is in place",
+         "readiness": "decided by a person, as relayed by the assistant, not verified by Custosa; counts toward ready, shown in the breakdown",
+         "settles_as": "pass"
+        },
+        {
+         "id": "fail",
+         "label": "It isn't in place",
+         "readiness": "blocks (fail)",
+         "settles_as": "fail"
+        },
+        {
+         "id": "unsure",
+         "label": "Not sure: leave it open",
+         "readiness": "stays open; grouped with the other open items of this cause",
+         "settles_as": null
+        }
+       ],
+       "question": "Does the app keep verify_jwt on for user calls and check in code who the caller is?",
+       "saw": {
+        "files_covered": 18,
+        "matched": "nothing",
+        "stack_count": 3
+       },
+       "scope": "Custosa read the fact document the inspector sent; it can't see files the inspector didn't read or settings outside the repository.",
+       "why_asked": "assistant_could_not_decide"
+      },
+      "evidence": [
+       {
+        "id": "rules",
+        "location": null,
+        "source": "collector"
+       }
+      ],
+      "grade": "E5",
+      "how": "Your assistant reviews this practice in the code from its checklist (the guidance's checklist and reference) and sends a verdict: a fail with each problem's file and line in refs, or a pass when it found nothing. A fail with a file and line is recorded as found by the assistant. Until then nothing is known about it. Passes only when user-facing Supabase Edge Functions keep verify_jwt on and also check the user and their access in code; functions with verify_jwt off are only webhooks that verify a signature or service calls that check a secret key in code. Not seen: the code itself: your assistant reviews it from the practice's checklist.",
+      "object_id": "edge-function-auth",
+      "objects": [],
+      "practice_id": "edge-function-auth",
+      "reason": "assistant_review_needed",
+      "settled": "open",
+      "severity": "critical",
+      "state": "unknown",
+      "title": "Supabase Edge Functions keep verify_jwt on for user calls and authorize the caller in code"
+     },
+     "finding": "edge-function-auth",
+     "object": "edge-function-auth",
+     "practice_id": "edge-function-auth",
+     "severity": "critical",
+     "state": "unknown"
+    },
+    {
+     "detail": {
+      "area": "secrets",
+      "decision": {
+       "evidence": [
+        {
+         "says": "git",
+         "source": "collector"
+        }
+       ],
+       "object_id": "no-committed-secrets",
+       "options": [
+        {
+         "id": "not_applicable",
+         "label": "This doesn't apply to the app",
+         "readiness": "decided by a person, as relayed by the assistant, not verified by Custosa; counts toward ready, shown in the breakdown",
+         "settles_as": "not_applicable"
+        },
+        {
+         "id": "pass",
+         "label": "It is in place",
+         "readiness": "decided by a person, as relayed by the assistant, not verified by Custosa; counts toward ready, shown in the breakdown",
+         "settles_as": "pass"
+        },
+        {
+         "id": "fail",
+         "label": "It isn't in place",
+         "readiness": "blocks (fail)",
+         "settles_as": "fail"
+        },
+        {
+         "id": "unsure",
+         "label": "Not sure: leave it open",
+         "readiness": "stays open; grouped with the other open items of this cause",
+         "settles_as": null
+        }
+       ],
+       "question": "Is the app free of committed secrets, in its current files and its history, and is every one that was committed rotated?",
+       "saw": {
+        "files_covered": 18,
+        "matched": "not_run",
+        "stack_count": 0
+       },
+       "scope": "Custosa read the fact document the inspector sent; it can't see files the inspector didn't read or settings outside the repository.",
+       "why_asked": "assistant_could_not_decide"
+      },
+      "evidence": [
+       {
+        "id": "git",
+        "location": null,
+        "source": "collector"
+       }
+      ],
+      "grade": "E5",
+      "how": "A reading this rests on didn't run (see collection). Give the inspector what that reading needs, then run the check again. Passes only when no current tracked file holds a password, API key, service key or connection string; secrets load from the environment or a secrets store, and a scanner blocks new ones. Not seen: a reading this rests on (it didn't run). Current tracked files only: git history not checked.",
+      "object_id": "no-committed-secrets",
+      "objects": [],
+      "practice_id": "no-committed-secrets",
+      "reason": "collector_not_run",
+      "settled": "open",
+      "severity": "critical",
+      "state": "unknown",
+      "title": "No secret is committed to the repository"
+     },
+     "finding": "no-committed-secrets",
+     "object": "no-committed-secrets",
+     "practice_id": "no-committed-secrets",
+     "severity": "critical",
+     "state": "unknown"
+    }
+   ],
+   "select": {
+    "state": "unknown"
+   }
+  },
+  "[{\"state\": \"unknown\"}, \"reference\"]": {
+   "matched": 3,
+   "part": "reference",
+   "results": [
+    {
+     "finding": "auth-on-by-default",
+     "object": "auth-on-by-default",
+     "practice_id": "auth-on-by-default",
+     "reference": {
+      "review_by": "2026-11-18",
+      "sources": [
+       {
+        "checked": "2026-10-18",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "OWASP Top 10 2021, A05 Security Misconfiguration (insecure default configurations)",
+        "url": "https://owasp.org/Top10/A05_2021-Security_Misconfiguration/"
+       },
+       {
+        "checked": "2026-10-18",
+        "supports": [
+         "why"
+        ],
+        "title": "OWASP Top 10 2021, A07 Identification and Authentication Failures",
+        "url": "https://owasp.org/Top10/A07_2021-Identification_and_Authentication_Failures/"
+       }
+      ]
+     },
+     "severity": "critical",
+     "state": "unknown"
+    },
+    {
+     "finding": "edge-function-auth",
+     "object": "edge-function-auth",
+     "practice_id": "edge-function-auth",
+     "reference": {
+      "review_by": "2026-11-17",
+      "sources": [
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "Supabase docs, Edge Functions auth (verify_jwt)",
+        "url": "https://supabase.com/docs/guides/functions/auth"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why",
+         "how"
+        ],
+        "title": "Supabase docs, API keys (verify_jwt with new keys does not authenticate the caller; SUPABASE_SECRET_KEYS)",
+        "url": "https://supabase.com/docs/guides/api/api-keys"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "how"
+        ],
+        "title": "Supabase docs, Network Restrictions (Edge Functions lose direct database access)",
+        "url": "https://supabase.com/docs/guides/platform/network-restrictions"
+       }
+      ]
+     },
+     "severity": "critical",
+     "state": "unknown"
+    },
+    {
+     "finding": "no-committed-secrets",
+     "object": "no-committed-secrets",
+     "practice_id": "no-committed-secrets",
+     "reference": {
+      "review_by": "2027-01-17",
+      "sources": [
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "OWASP ASVS 5.0.0 (chapter V13 Configuration)",
+        "url": "https://github.com/OWASP/ASVS/tree/master/5.0/en"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "how"
+        ],
+        "title": "GitHub docs, About push protection",
+        "url": "https://docs.github.com/en/code-security/secret-scanning/introduction/about-push-protection"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "how"
+        ],
+        "title": "Secrails, TruffleHog vs gitleaks guide",
+        "url": "https://secrails.com/blog/trufflehog-vs-gitleaks-github-secret-scanning-guide"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "how"
+        ],
+        "title": "Supabase docs, API keys (rotation)",
+        "url": "https://supabase.com/docs/guides/api/api-keys"
+       },
+       {
+        "checked": "2026-10-17",
+        "supports": [
+         "why"
+        ],
+        "title": "45 CFR 164.312 Technical safeguards (Cornell LII)",
+        "url": "https://www.law.cornell.edu/cfr/text/45/164.312"
+       },
+       {
+        "checked": "2026-11-06",
+        "supports": [
+         "regulation"
+        ],
+        "title": "45 CFR 164.312(a)(1): Standard: Access control. Implement technical policies and procedures for electronic information systems that maintain electronic protected health information to allow access only to those persons or software programs that have been granted access rights as specified in \u00a7 164.308(a)(4).",
+        "url": "https://www.ecfr.gov/current/title-45/section-164.312"
+       }
+      ]
+     },
+     "severity": "critical",
+     "state": "unknown"
+    }
+   ],
+   "select": {
+    "state": "unknown"
+   }
+  }
+ }
+}

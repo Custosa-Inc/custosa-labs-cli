@@ -1,0 +1,167 @@
+/* T29 narrow plan build 3, slice 2 (T29-P1-C590, plan T29-P2-C813): the dated report.
+ *
+ * After a check or verify ends with status done, the inspector writes .custosa/local/reports/custosa-report-<stamp>.md
+ * and latest.md from free get_result reads of the session's stored result: every practice that applies with its line
+ * (an unread one stays unread), each result line with who settled it, the unknowns as unknown, and each practice's
+ * dated sources. Never in CI, never before done, never through a symlink, and never a value-like text.
+ *
+ * The evaluator's answers are core's own (test/fixtures/report/check-done.json: core's respond_full and result_store
+ * on the rules-off demo with an assistant found line and an assistant reviewed line; the unknown lines cut to 3).
+ * Stub evaluator and temp folders only. */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { makeRunCheck } from "../lib/inspector/tool.mjs";
+import { writeToken } from "../lib/inspector/auth.mjs";
+import { stub } from "./stub-evaluator.mjs";
+
+const TOKEN = `phisc_${"t".repeat(43)}`;
+const FIXTURE = JSON.parse(readFileSync(new URL("./fixtures/report/check-done.json", import.meta.url), "utf8"));
+const temp = (prefix) => realpathSync(mkdtempSync(join(tmpdir(), prefix)));
+const keyOf = (select, part) => JSON.stringify([Object.fromEntries(Object.entries(select).sort()), part ?? "detail"]);
+const READS = new Map(Object.entries(FIXTURE.reads).map(([k, v]) => { const [s, p] = JSON.parse(k); return [keyOf(s, p), v]; }));
+const clone = (x) => JSON.parse(JSON.stringify(x));
+
+function answers({ page = FIXTURE.page, reads = READS, fail = null } = {}) {
+  return (call) => {
+    const b = call.body;
+    if (!b.select) return { status: 200, json: page };
+    const key = keyOf(b.select, b.part);
+    if (fail && fail(b)) return { status: 500, json: { error: "internal_error", next_step: "x", correlation_id: "corr_12345678" } };
+    const got = reads.get(key) ?? { matched: 0, part: b.part ?? "detail", results: [], select: b.select };
+    return { status: 200, json: { goal: b.goal, session: page.session, ...got, is_fetch_only: true, charged_units: 0,
+      correlation_id: "corr_12345678" } };
+  };
+}
+
+async function run(handler, { env = {}, root = temp("custosa-report-"), goal = "check" } = {}) {
+  const configDir = join(temp("custosa-report-cfg-"), "custosa");
+  const s = await stub(handler);
+  writeToken(TOKEN, { configDir, host: new URL(s.url).origin });
+  const runCheck = makeRunCheck({ configDir, localOnly: false, stateEnv: env, now: () => Date.parse("2026-12-10T09:15:30Z"),
+    evaluatorUrl: () => ({ url: s.url, origin: new URL(s.url).origin }), clientOptions: { sleep: async () => {} },
+    environmentFor: () => ({ environment: { value: "unknown", source: "setup" }, note: null }),
+    build: async () => ({ notes: [], documents: [{ project: 0, label: "", nested: false, other: false, skipped: false,
+      root_id: "0".repeat(64), abs: root, document: { session: null } }] }) });
+  try {
+    const out = await runCheck({ goal }, { roots: [root] });
+    return { out, root, calls: s.calls };
+  } finally {
+    await s.close();
+  }
+}
+
+const reportsOf = (root) => join(root, ".custosa", "local", "reports");
+const listed = (root) => (existsSync(reportsOf(root)) ? readdirSync(reportsOf(root)).sort() : []);
+
+test("a done check writes the dated report and latest.md, and a local note says where", async () => {
+  const { out, root } = await run(answers());
+  assert.equal(out.error, undefined, JSON.stringify(out).slice(0, 400));
+  assert.deepEqual(listed(root), ["custosa-report-20261210T091530Z.md", "latest.md"]);
+  const dated = readFileSync(join(reportsOf(root), "custosa-report-20261210T091530Z.md"), "utf8");
+  assert.equal(readFileSync(join(reportsOf(root), "latest.md"), "utf8"), dated);
+  assert.equal(lstatSync(join(reportsOf(root), "latest.md")).mode & 0o777, 0o600);
+  assert.ok(out.local_notes.some((n) => n.startsWith("report_written:") && n.includes("custosa-report-20261210T091530Z.md")));
+  assert.match(readFileSync(join(root, ".custosa", ".gitignore"), "utf8"), /^local\/$/m);
+});
+
+test("every practice that applies is listed with its line, and an unread one stays unread", async () => {
+  const { root } = await run(answers());
+  const text = readFileSync(join(reportsOf(root), "latest.md"), "utf8");
+  const practices = FIXTURE.reads['[{"list": "readiness.by_practice"}, "detail"]'].results;
+  assert.ok(practices.length > 50);
+  for (const p of practices) assert.ok(text.includes(`### \`${p.practice_id}\``), p.practice_id);
+  assert.match(text, new RegExp(`${practices.length} practices apply`));
+  const unread = practices.filter((p) => p.state === "unread");
+  for (const p of unread) {
+    const at = text.indexOf(`### \`${p.practice_id}\``);
+    assert.match(text.slice(at, text.indexOf("\n### ", at + 1)), /Unread: this practice applies and nothing was read for it\. It is not a pass\./);
+  }
+  assert.doesNotMatch(text, /State: pass/); // nothing on this run passes, and none is shown so
+});
+
+test("each line says who settled it, as core labels it, and the counts are core's breakdown", async () => {
+  const { root } = await run(answers());
+  const text = readFileSync(join(reportsOf(root), "latest.md"), "utf8");
+  const at = (pid) => text.slice(text.indexOf(`### \`${pid}\``), text.indexOf("\n### ", text.indexOf(`### \`${pid}\``) + 1));
+  assert.match(at("session-timeouts"), /settled: found by the assistant/);
+  assert.match(at("authz-every-handler"), /settled: reviewed by the assistant, nothing found \(not a pass\)/);
+  assert.match(text, /settled: Custosa's own reading/);
+  assert.match(text, /settled: open, nothing settled it yet/);
+  const counts = FIXTURE.page.readiness.breakdown.settled_by;
+  assert.match(text, new RegExp(`\\| found by the assistant \\| ${counts.assistant_found} \\|`));
+  assert.match(text, new RegExp(`\\| Custosa's own reading \\| ${counts.tool_read} \\|`));
+  assert.match(text, new RegExp(`\\| open, nothing settled it yet \\| ${counts.open} \\|`));
+});
+
+test("a line from an evaluator that doesn't say who settled it reads 'not stated', never a guess", async () => {
+  const reads = new Map([...READS].map(([k, v]) => [k, clone(v)]));
+  for (const v of reads.values()) for (const r of v.results ?? []) if (r.detail) delete r.detail.settled;
+  const { root } = await run(answers({ reads }));
+  const text = readFileSync(join(reportsOf(root), "latest.md"), "utf8");
+  assert.match(text, /settled: not stated by this evaluator/);
+  assert.doesNotMatch(text, /settled: found by the assistant/);
+});
+
+test("the run's ruleset, registry, date and the dated sources are in it", async () => {
+  const { root } = await run(answers());
+  const text = readFileSync(join(reportsOf(root), "latest.md"), "utf8");
+  assert.ok(text.includes(`Ruleset: \`${FIXTURE.page.ruleset_id}\`; registry: \`${FIXTURE.page.registry_id}\``));
+  assert.ok(text.includes(`Checked: ${FIXTURE.page.readiness.checked_at}`));
+  const ref = FIXTURE.reads['[{"state": "fail"}, "reference"]'].results[0];
+  const src = ref.reference.sources[0];
+  assert.ok(text.includes(`- Source: ${src.title} <${src.url}>, checked ${src.checked}`));
+  assert.ok(text.includes(`- Review by: ${ref.reference.review_by}`));
+});
+
+test("no report before a run is done, and none in CI", async () => {
+  const page = { ...clone(FIXTURE.page), status: "in_progress" };
+  const notDone = await run(answers({ page }));
+  assert.deepEqual(listed(notDone.root), []);
+  assert.equal(notDone.calls.some((c) => c.body?.select?.list === "readiness.by_practice"), false);
+  const ci = await run(answers(), { env: { CI: "true" } });
+  assert.deepEqual(listed(ci.root), []);
+  assert.equal((ci.out.local_notes ?? []).some((n) => n.startsWith("report_")), false);
+});
+
+test("a failed read writes nothing, and the note says so", async () => {
+  const { out, root } = await run(answers({ fail: (b) => b.select?.state === "unknown" }));
+  assert.deepEqual(listed(root), []);
+  assert.ok(out.local_notes.some((n) => n.startsWith("report_not_written:") && n.includes("a read of the stored result failed")));
+  assert.equal(out.error, undefined);
+});
+
+test("a symlink in the way gets nothing written through it", async () => {
+  const root = temp("custosa-report-link-");
+  const elsewhere = temp("custosa-report-elsewhere-");
+  mkdirSync(join(root, ".custosa"), { recursive: true });
+  symlinkSync(elsewhere, join(root, ".custosa", "local"));
+  const { out } = await run(answers(), { root });
+  assert.deepEqual(readdirSync(elsewhere), []);
+  assert.ok(out.local_notes.some((n) => n.startsWith("report_not_written:")));
+});
+
+test("a value-like text in a line is withheld, never printed", async () => {
+  const reads = new Map([...READS].map(([k, v]) => [k, clone(v)]));
+  const fails = reads.get(keyOf({ state: "fail" }, "detail"));
+  // only where the response schema takes free text or a path, so the read is accepted and the report written
+  fails.results[0].detail.how = "Row 7 holds 123-45-6789 for jane.doe@example.com";
+  fails.results[0].detail.title = "Seen for jane.doe@example.com";
+  fails.results[0].detail.objects = ["public.patients", "exports/jane.doe@example.com.csv"];
+  fails.results[0].detail.evidence = [{ source: "collector", id: "rules", location: "exports/123-45-6789.txt:3" }];
+  const { out, root } = await run(answers({ reads }));
+  assert.ok(out.local_notes.some((n) => n.startsWith("report_written:")), JSON.stringify(out.local_notes));
+  const text = readFileSync(join(reportsOf(root), "latest.md"), "utf8");
+  assert.doesNotMatch(text, /123-45-6789|jane\.doe@example\.com/);
+  assert.match(text, /\(withheld: it looks like a value\)/);
+  assert.match(text, /`public\.patients`/);
+});
+
+test("a second run the same second gets its own file, and latest.md follows it", async () => {
+  const root = temp("custosa-report-twice-");
+  await run(answers(), { root });
+  await run(answers(), { root });
+  assert.deepEqual(listed(root), ["custosa-report-20261210T091530Z-2.md", "custosa-report-20261210T091530Z.md", "latest.md"]);
+});
