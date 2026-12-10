@@ -23,7 +23,7 @@
     },
     {
      "collector": "catalog",
-     "count": 19,
+     "count": 20,
      "reason": null,
      "status": "ok"
     },
@@ -146,11 +146,16 @@
      "query_id": "connected_roles",
      "reason": "not_configured",
      "status": "not_run"
+    },
+    {
+     "query_id": "schema_create_reach",
+     "reason": "not_configured",
+     "status": "not_run"
     }
    ]
   },
   "correlation_id": "evaluate0",
-  "digest": "94726bfa0789d7860d050b3019c2c74f3da673ee6d35fda41e6775c68db10f65",
+  "digest": "0980ed77a04f005afbe768cd7bc3e7dd7dc468e8eec65294ad5e5178065f72da",
   "goal": "check",
   "headline": "not ready: 13 critical and 1 medium results fail; 5 critical, 2 high and 4 medium results open; 5 critical results on hold; 1 critical result only a person can decide; 15 critical, 35 high, 29 medium and 2 low results unknown (22 with no database catalog read); readiness score 0% (0 of 90 applicable practices pass); all open items in 7 groups by cause at the end; of the 11 results open, your assistant can settle 11; 1 found by your assistant; 1 reviewed by your assistant, for a person to confirm",
   "index": {
@@ -942,16 +947,16 @@
      "medium": 0
     }
    },
-   "registry_id": "2026-10-30.02202392",
-   "ruleset_id": "2026-12-10.90bcb7f3",
+   "registry_id": "2026-10-30.2a20c7d4",
+   "ruleset_id": "2026-12-10.c1cba5f6",
    "score": 0,
    "score_label": "0% settled, 0% verified by Custosa",
    "state": "not_ready",
    "verified_state": "not_ready"
   },
-  "registry_id": "2026-10-30.02202392",
+  "registry_id": "2026-10-30.2a20c7d4",
   "report": null,
-  "ruleset_id": "2026-12-10.90bcb7f3",
+  "ruleset_id": "2026-12-10.c1cba5f6",
   "session": "ps_abcdefghijklmnopqrstuv",
   "status": "done",
   "unsettled_how": {
