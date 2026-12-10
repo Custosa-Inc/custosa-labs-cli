@@ -40,7 +40,7 @@ async function run(handler, { env = {}, root = temp("custosa-report-"), goal = "
   const configDir = join(temp("custosa-report-cfg-"), "custosa");
   const s = await stub(handler);
   writeToken(TOKEN, { configDir, host: new URL(s.url).origin });
-  const runCheck = makeRunCheck({ configDir, localOnly: false, stateEnv: env, now: () => Date.parse("2026-12-10T09:15:30Z"),
+  const runCheck = makeRunCheck({ configDir, localOnly: false, stateEnv: env, now: () => Date.parse("2030-01-10T09:15:30Z"), // a fixed clock ahead of the real one, so no deadline has passed
     evaluatorUrl: () => ({ url: s.url, origin: new URL(s.url).origin }), clientOptions: { sleep: async () => {} },
     environmentFor: () => ({ environment: { value: "unknown", source: "setup" }, note: null }),
     build: async () => ({ notes: [], documents: [{ project: 0, label: "", nested: false, other: false, skipped: false,
@@ -59,11 +59,11 @@ const listed = (root) => (existsSync(reportsOf(root)) ? readdirSync(reportsOf(ro
 test("a done check writes the dated report and latest.md, and a local note says where", async () => {
   const { out, root } = await run(answers());
   assert.equal(out.error, undefined, JSON.stringify(out).slice(0, 400));
-  assert.deepEqual(listed(root), ["custosa-report-20261210T091530Z.md", "latest.md"]);
-  const dated = readFileSync(join(reportsOf(root), "custosa-report-20261210T091530Z.md"), "utf8");
+  assert.deepEqual(listed(root), ["custosa-report-20300110T091530Z.md", "latest.md"]);
+  const dated = readFileSync(join(reportsOf(root), "custosa-report-20300110T091530Z.md"), "utf8");
   assert.equal(readFileSync(join(reportsOf(root), "latest.md"), "utf8"), dated);
   assert.equal(lstatSync(join(reportsOf(root), "latest.md")).mode & 0o777, 0o600);
-  assert.ok(out.local_notes.some((n) => n.startsWith("report_written:") && n.includes("custosa-report-20261210T091530Z.md")));
+  assert.ok(out.local_notes.some((n) => n.startsWith("report_written:") && n.includes("custosa-report-20300110T091530Z.md")));
   assert.match(readFileSync(join(root, ".custosa", ".gitignore"), "utf8"), /^local\/$/m);
 });
 
@@ -177,5 +177,5 @@ test("a second run the same second gets its own file, and latest.md follows it",
   const root = temp("custosa-report-twice-");
   await run(answers(), { root });
   await run(answers(), { root });
-  assert.deepEqual(listed(root), ["custosa-report-20261210T091530Z-2.md", "custosa-report-20261210T091530Z.md", "latest.md"]);
+  assert.deepEqual(listed(root), ["custosa-report-20300110T091530Z-2.md", "custosa-report-20300110T091530Z.md", "latest.md"]);
 });
