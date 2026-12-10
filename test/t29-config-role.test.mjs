@@ -6,6 +6,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { configRoleFrom, ENV_FILE_NAMES } from "../lib/inspector/configrole.mjs";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { buildFactDocuments, loadRuleset } from "../lib/inspector/factdoc.mjs";
+import { loadRules } from "../lib/inspector/rules.mjs";
+import { judgePreflight } from "../lib/inspector/catalog.mjs";
 
 const KEY = "k".repeat(64);
 const LOGINS = ["ehr_app", "ehr_portal", "postgres"];
@@ -78,4 +85,60 @@ test("a role name the screen would hash is matched and sent in its sent form", (
     { key: KEY, loginNames: new Set(["u_hashed"]), sentPath, screen: () => "u_hashed" });
   assert.deepEqual(hit, { role_name: "u_hashed", location: ".env:1" });
   assert.ok(!JSON.stringify(hit).includes("jane"));
+});
+
+/* The whole sent document: a project whose .env names the app's login with a planted password, host and database,
+ * built against a stub catalog whose roles list has that login. config_role is sent; nothing else from the .env is. */
+
+const RULES = loadRules(fileURLToPath(new URL("./fixtures/rules/", import.meta.url)));
+const RULESET_ID = "2026-10-20.0123abcd";
+const temp = (prefix) => realpathSync(mkdtempSync(join(tmpdir(), prefix)));
+const PREFLIGHT = judgePreflight({
+  role: "phisc_ro", session_role: "phisc_ro", database: "postgres", system_identifier: "7", settings_mismatched: [],
+  superuser: false, bypassrls: false, replication: false, createrole: false, readable_tables: 0, writable_tables: 0,
+  extension_relations_readable: [], catalog_tables: [], predefined_roles: [], dangerous_functions: [],
+  catalog_extensions: [], owned_objects: 0, definer_functions_executable: 0, readable_large_objects: 0,
+  lo_compat_privileges: false, write_relations: 0, write_large_objects: 0, write_schemas: 0, write_database: 0,
+  write_default_privileges: 0, write_createdb: 0, write_foreign_servers: 0, write_fdw: 0, user_casts: 0,
+  user_casts_implicit: 0, user_operators: 0,
+});
+const role = (name, kw = {}) => ({ role_name: name, superuser: false, bypass_rls: false, create_role: false, create_db: false, owns: [], ...kw });
+const catalog = (roles) => async () => ({ status: "ok", count: 0, reason: null, preflight: PREFLIGHT, queries: [
+  { query_id: "roles", status: "ok", reason: null, rows: roles }] });
+
+async function documentFor(files, collectCatalog) {
+  const root = temp("cfgrole-repo-");
+  for (const [p, t] of Object.entries(files)) {
+    mkdirSync(join(root, p, ".."), { recursive: true });
+    writeFileSync(join(root, p), t);
+  }
+  const configDir = temp("cfgrole-cfg-");
+  const out = await buildFactDocuments([root], {
+    configDir, ruleset: { id: RULESET_ID, rules: RULES, queries: loadRuleset({ bundleDir: "/nonexistent", rulesetId: RULESET_ID }).queries },
+    collectCatalog, collectPlatform: async () => ({ provider: null, status: "not_run", reason: "no_token", settings: {} }),
+  });
+  const [{ document, problem }] = out.documents;
+  return { document, problem, key: readFileSync(join(configDir, "install.key")) };
+}
+
+const FILES = {
+  "package.json": JSON.stringify({ dependencies: { pg: "8.0.0" } }),
+  "src/db.js": "export const db = 1;\n",
+  ".env": `NODE_ENV=production\nDATABASE_URL=postgresql://ehr_app:${PASSWORD}@${HOST}:5432/${DBNAME}\n`,
+};
+
+test("the sent document carries config_role and never the .env's password, host or database name", async () => {
+  const { document, problem } = await documentFor(FILES, catalog([role("ehr_app", { bypass_rls: true }), role("ehr_portal")]));
+  assert.equal(problem, null);
+  assert.deepEqual(document.catalog.config_role, { role_name: "ehr_app", location: ".env:2" });
+  const sent = JSON.stringify(document);
+  for (const planted of [PASSWORD, HOST, DBNAME]) assert.ok(!sent.includes(planted), planted);
+});
+
+test("no catalog, or a roles list without the user, sends no config_role", async () => {
+  const none = await documentFor(FILES, async () => ({ status: "not_run", count: 0, reason: "service_missing", preflight: null, queries: [] }));
+  assert.equal(none.document.catalog.config_role, undefined);
+  const other = await documentFor(FILES, catalog([role("ehr_portal")]));
+  assert.equal(other.document.catalog.config_role, undefined);
+  for (const d of [none.document, other.document]) for (const planted of [PASSWORD, HOST, DBNAME]) assert.ok(!JSON.stringify(d).includes(planted));
 });
