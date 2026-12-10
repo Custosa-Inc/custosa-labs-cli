@@ -12,8 +12,13 @@ import { join } from "node:path";
 import { scanSecrets } from "../lib/inspector/secrets.mjs";
 
 const temp = (prefix) => realpathSync(mkdtempSync(join(tmpdir(), prefix)));
-// at least 6 distinct hex digits, so the placeholder rule never decides a case here
-const hex = () => "0123456789abcdef".split("").sort(() => randomInt(3) - 1).join("").repeat(2);
+// at least 6 distinct hex digits, so the placeholder rule never decides a case here. A Fisher-Yates shuffle: a random
+// sort comparator left the digits in order about 1 time in 400, and that is a shape placeholder (test at the end).
+const hex = () => {
+  const d = "0123456789abcdef".split("");
+  for (let i = d.length - 1; i > 0; i--) { const j = randomInt(i + 1); [d[i], d[j]] = [d[j], d[i]]; }
+  return d.join("").repeat(2);
+};
 const scan = (line) => scanSecrets([{ path: "sms.js", text: `const twilio = require("twilio");\n${line}\n` }],
   { configDir: temp("custosa-twilio-word-") }).secrets.map((s) => s.rule_id);
 
@@ -42,7 +47,7 @@ test("a sid or account word may end in digits", () => {
   }
 });
 
-// The token helper itself: hex() once shuffled with a random sort comparator, which leaves the digits in order about 1
+// The token helper itself: hex() once shuffled with a random sort comparator, which left the digits in order about 1
 // time in 400. 0123456789abcdef twice is a shape placeholder (C829), so "a name with a sid or account word still is"
 // failed about 1 run in 20 (labs-cli ci.yml 48571811092). Every draw must be a token the scan reports.
 test("the token helper never yields a placeholder", () => {
