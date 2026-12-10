@@ -73,11 +73,14 @@ test("a second run lists practices whose state moved and lines new, gone or move
   const w = fresh();
   // a practice's state moves; an open line becomes the assistant's reviewed line; a fail line goes; a line is new
   w.reads.get(keyOf({ list: "readiness.by_practice" })).results.find((p) => p.practice_id === "access-audit-log").state = "fail";
-  const nr = w.reads.get(keyOf({ state: "needs_review" }, "detail")).results;
-  nr.find((r) => r.finding === "elevated-routes-check-ownership").detail.settled = "assistant_reviewed";
-  const fl = w.reads.get(keyOf({ state: "fail" }, "detail")).results;
+  // the lines are core's export list, in ranges (T29-P3-C889 med 1); one gone and one new keeps the index's counts
+  const pages = [...w.reads].filter(([k]) => JSON.parse(k)[0].list?.startsWith("export#")).map(([, v]) => v.results);
+  const lineOf = (finding) => pages.flat().find((r) => r.finding === finding);
+  lineOf("elevated-routes-check-ownership").detail.settled = "assistant_reviewed";
+  const fl = pages.find((rs) => rs.some((r) => r.finding === "least-grants-on-patient-tables@public.audit_events"));
+  const added = clone(fl.find((r) => r.state === "fail" && r.finding !== "least-grants-on-patient-tables@public.audit_events"));
+  delete added.reference;
   fl.splice(fl.findIndex((r) => r.finding === "least-grants-on-patient-tables@public.audit_events"), 1);
-  const added = clone(fl[0]);
   added.finding = added.detail.object_id = "least-grants-on-patient-tables@public.new_table";
   added.object = "public.new_table";
   fl.push(added);
