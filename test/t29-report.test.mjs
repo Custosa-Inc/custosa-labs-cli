@@ -15,7 +15,8 @@ import assert from "node:assert/strict";
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { makeRunCheck } from "../lib/inspector/tool.mjs";
+import * as TOOL from "../lib/inspector/tool.mjs";
+const { makeRunCheck, REPORT_READS } = TOOL;
 import { writeToken } from "../lib/inspector/auth.mjs";
 import { stub } from "./stub-evaluator.mjs";
 import { coreSkip, requireCore } from "./core-checkout.mjs";
@@ -214,6 +215,43 @@ test("a record past the read budget is refused at once, before any range is read
   assert.deepEqual(listed(root), []);
   assert.ok(out.local_notes.some((n) => n.startsWith("report_not_written:") && n.includes("more reads than one call allows (60 ranges)")), JSON.stringify(out.local_notes));
   assert.equal(reportReads(calls).some((s) => s.list?.startsWith("export#")), false);
+});
+
+// T29-P3-C901 low 1: the practice lines and the export each get their own reads. A list served in n ranges, as core
+// pages a long one: its head names the ranges, and each range read gives its slice of the lines.
+function ranged(reads, list, n) {
+  const all = reads.get(keyOf({ list })).results ?? exportLines(reads);
+  const out = new Map([...reads].filter(([k]) => JSON.parse(k)[0].list !== list && !JSON.parse(k)[0].list?.startsWith(`${list}#`)));
+  const sub = [];
+  for (let j = 0; j < n; j += 1) {   // n ranges, as even as the line count allows
+    const [a, b] = [Math.floor((j * all.length) / n), Math.floor(((j + 1) * all.length) / n)];
+    const sel = { list: `${list}#${a}-${b - 1}` };
+    sub.push({ select: sel, entries: b - a });
+    out.set(keyOf(sel), { matched: b - a, part: "detail", results: all.slice(a, b), select: sel });
+  }
+  out.set(keyOf({ list }), { matched: all.length, part: "detail", sub_index: sub, select: { list } });
+  return { reads: out, ranges: sub.length };
+}
+
+test("the practice lines' reads don't use up the export's: 11 practice ranges and 30 export ranges still get a report", async () => {
+  const p = ranged(READS, "readiness.by_practice", 11);
+  const e = ranged(p.reads, "export", 30);
+  assert.equal(p.ranges, 11);
+  assert.ok(e.ranges >= 30 && e.ranges < REPORT_READS && p.ranges + e.ranges + 2 > REPORT_READS, `${p.ranges} ${e.ranges}`);
+  const { out, root, calls } = await run(answers({ reads: e.reads }));
+  assert.ok(out.local_notes.some((n) => n.startsWith("report_written:")), JSON.stringify(out.local_notes));
+  assert.equal(reportReads(calls).length, p.ranges + e.ranges + 2);
+  const text = readFileSync(join(reportsOf(root), "latest.md"), "utf8");
+  for (const r of exportLines(READS)) assert.ok(text.includes(`\`${r.detail.object_id}\``), r.detail.object_id);
+});
+
+test("practice lines past their own reads are refused before any range is read", async () => {
+  const p = ranged(READS, "readiness.by_practice", 45);
+  assert.ok(p.ranges > TOOL.PRACTICE_READS, String(p.ranges));
+  const { out, root, calls } = await run(answers({ reads: p.reads }));
+  assert.deepEqual(listed(root), []);
+  assert.ok(out.local_notes.some((n) => n.startsWith("report_not_written:") && n.includes(`more reads than one call allows (${p.ranges} ranges)`)), JSON.stringify(out.local_notes));
+  assert.equal(reportReads(calls).some((s) => /#/.test(s.list ?? "")), false);
 });
 
 test("a rate-limited read is not retried: the report is not written and the limit is left to the assistant", async () => {
