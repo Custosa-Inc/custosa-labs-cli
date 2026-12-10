@@ -2170,6 +2170,23 @@
               ]
             }
           }
+        },
+        "config_role": {
+          "description": "T29 narrow plan build 2 slice 3 (T29-P1-C592 B): the login the app's connection config names, the user part of its Postgres connection URL (or a DB user key) in a .env file, with that file and line. Sent only when it equals a login in catalog.roles, and never with a password, host or database name. Several app URLs that disagree, a migration URL naming the same user, or no match: absent. app-role-least-privilege reads it only to fail a privileged login, never to pass.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "role_name",
+            "location"
+          ],
+          "properties": {
+            "role_name": {
+              "$ref": "#/$defs/pg_name"
+            },
+            "location": {
+              "$ref": "#/$defs/location"
+            }
+          }
         }
       },
       "allOf": [
