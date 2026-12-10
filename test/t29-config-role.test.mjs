@@ -132,6 +132,15 @@ test("camelCase test folders, ci, .devcontainer and .github send nothing; integr
   }
 });
 
+test("a capital run before a test word is split, and github counts only as the .github folder (T29-P2-C849)", () => {
+  for (const dir of ["E2ETests", "APITests", "UITests", "src/E2ETests", "E2E", "E2E-Tests", "v2Tests", ".github", "repo/.github/workflows"]) {
+    assert.equal(read([[`${dir}/.env`, `DATABASE_URL=${URL_OF("postgres")}\n`]]), null, dir);
+  }
+  for (const dir of ["github-webhooks", "github-bot", "githubApp", "GitHubSync", "APIServer", "HTMLTestimonials"]) {
+    assert.deepEqual(read([[`${dir}/.env`, `DATABASE_URL=${URL_OF("ehr_app")}\n`]]), { role_name: "ehr_app", location: `${dir}/.env:1` }, dir);
+  }
+});
+
 test("a test database variable is never the app's, and one on the app's user sends nothing", () => {
   for (const name of ["TEST_DATABASE_URL", "DATABASE_URL_TEST", "DATABASE_TEST_URL", "E2E_DATABASE_URL", "TESTING_DB_URL"]) {
     assert.equal(read([[".env", `${name}=${URL_OF("postgres")}\n`]]), null, name);
