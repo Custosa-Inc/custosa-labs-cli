@@ -31,3 +31,13 @@ test("a name with a sid or account word still is", () => {
     assert.deepEqual(scan(`const client = twilio(${name}, "${hex()}");`), ["twilio-auth-token"], name);
   }
 });
+
+// T29-P3-C902 low 1: a digit glued to the word (a second account, TWILIO_SID2) was found before C832 and dropped there
+test("a sid or account word may end in digits", () => {
+  for (const name of ["TWILIO_SID2", "twilioSid2", "TWILIO_ACCOUNT_SID_2", "accountSid10", "ACCOUNT2", "sid1"]) {
+    assert.deepEqual(scan(`const client = twilio(${name}, "${hex()}");`), ["twilio-auth-token"], name);
+  }
+  for (const name of ["insideDigest2", "accountsCacheKey2", "subsidy3", "sid2x"]) {
+    assert.deepEqual(scan(`assert.equal(${name}, "${hex()}");`), [], name);
+  }
+});
