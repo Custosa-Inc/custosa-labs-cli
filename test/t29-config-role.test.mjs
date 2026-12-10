@@ -90,6 +90,29 @@ test("a role name the screen would hash is matched and sent in its sent form", (
 /* The whole sent document: a project whose .env names the app's login with a planted password, host and database,
  * built against a stub catalog whose roles list has that login. config_role is sent; nothing else from the .env is. */
 
+// T29-P2-C827 med 1: a test database's URL, or a .env under a test or container folder, is not the app's config.
+const URL_OF = (user) => `postgres://${user}:${PASSWORD}@${HOST}/${DBNAME}`;
+
+test("a .env under a test, e2e, fixture or container folder sends nothing", () => {
+  for (const dir of ["e2e", "test", "tests", "spec", "__tests__", "fixtures", "cypress", "playwright", "docker",
+    "apps/api/test", "packages/db/e2e"]) {
+    assert.equal(read([[`${dir}/.env`, `DATABASE_URL=${URL_OF("postgres")}\n`]]), null, dir);
+    assert.equal(read([[`${dir}/.env`, "PGUSER=postgres\n"]]), null, dir);
+  }
+  // a folder that only starts like one is read as before
+  assert.deepEqual(read([["testimonials/.env", `DATABASE_URL=${URL_OF("ehr_app")}\n`]]), { role_name: "ehr_app", location: "testimonials/.env:1" });
+});
+
+test("a test database variable is never the app's, and one on the app's user sends nothing", () => {
+  for (const name of ["TEST_DATABASE_URL", "DATABASE_URL_TEST", "DATABASE_TEST_URL", "E2E_DATABASE_URL", "TESTING_DB_URL"]) {
+    assert.equal(read([[".env", `${name}=${URL_OF("postgres")}\n`]]), null, name);
+  }
+  assert.deepEqual(read([[".env", `DATABASE_URL=${URL_OF("ehr_app")}\nDATABASE_URL_TEST=${URL_OF("postgres")}\n`]]), { role_name: "ehr_app", location: ".env:1" });
+  assert.equal(read([[".env", `DATABASE_URL=${URL_OF("ehr_app")}\nTEST_DATABASE_URL=${URL_OF("ehr_app")}\n`]]), null);
+  // a name that only contains the letters is read as before
+  assert.deepEqual(read([[".env", `CONTEST_DATABASE_URL=${URL_OF("ehr_app")}\n`]]), { role_name: "ehr_app", location: ".env:1" });
+});
+
 const RULES = loadRules(fileURLToPath(new URL("./fixtures/rules/", import.meta.url)));
 const RULESET_ID = "2026-10-20.0123abcd";
 const temp = (prefix) => realpathSync(mkdtempSync(join(tmpdir(), prefix)));
