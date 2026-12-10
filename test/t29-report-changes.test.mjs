@@ -33,7 +33,7 @@ function answers({ page, reads }) {
   };
 }
 
-async function run(world, root, { at = "2026-12-10T09:15:30Z", env = {} } = {}) {
+async function run(world, root, { at = "2030-01-10T09:15:30Z", env = {} } = {}) {
   const configDir = join(temp("custosa-chg-cfg-"), "custosa");
   const s = await stub(answers(world));
   writeToken(TOKEN, { configDir, host: new URL(s.url).origin });
@@ -81,9 +81,9 @@ test("a second run lists practices whose state moved and lines new, gone or move
   added.finding = added.detail.object_id = "least-grants-on-patient-tables@public.new_table";
   added.object = "public.new_table";
   fl.push(added);
-  await run(w, root, { at: "2026-12-11T10:00:00Z" });
+  await run(w, root, { at: "2030-01-11T10:00:00Z" });
   const s = section(latest(root));
-  assert.match(s, /Compared with the run checked 2026-12-10, written 2026-12-10T09:15:30Z, on this computer\./);
+  assert.match(s, /Compared with the run checked 2026-12-10, written 2030-01-10T09:15:30Z, on this computer\./);
   assert.match(s, /`access-audit-log`: open to fail/);
   assert.match(s, /`elevated-routes-check-ownership`: needs_review, open, nothing settled it yet to needs_review, reviewed by the assistant, nothing found \(not a pass\)/);
   assert.match(s, /New lines \(1\)[\s\S]*`least-grants-on-patient-tables@public\.new_table`: fail/);
@@ -94,7 +94,7 @@ test("a second run lists practices whose state moved and lines new, gone or move
 test("the same result again says nothing changed", async () => {
   const root = temp("custosa-chg-");
   await run(fresh(), root);
-  await run(fresh(), root, { at: "2026-12-11T10:00:00Z" });
+  await run(fresh(), root, { at: "2030-01-11T10:00:00Z" });
   assert.match(section(latest(root)), /Nothing changed: every practice and line reads as in the run checked 2026-12-10\./);
 });
 
@@ -103,7 +103,7 @@ test("a run on another ruleset says so before the changes", async () => {
   await run(fresh(), root);
   const w = fresh();
   w.page.ruleset_id = "2026-12-11.0123abcd";
-  await run(w, root, { at: "2026-12-11T10:00:00Z" });
+  await run(w, root, { at: "2030-01-11T10:00:00Z" });
   const s = section(latest(root));
   assert.match(s, /The earlier run used ruleset `2026-12-10\.[0-9a-f]{8}` and this one `2026-12-11\.0123abcd`, so some changes may come from the rule set, not the code\./);
 });
