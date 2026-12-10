@@ -913,8 +913,10 @@ test("the instructions and the description say what the check covers, what it do
   // near the top, so a client that shortens long server instructions still shows it
   assert.ok(INSTRUCTIONS.indexOf("Scope:") > 0 && INSTRUCTIONS.indexOf("Scope:") < 400, "the scope statement opens the instructions");
   assert.match(flat(INSTRUCTIONS), /Scope: as check_schema's description says\./);
-  // the agent's findings from outside the check are shown beside the check's list, as its own
-  assert.match(flat(INSTRUCTIONS), /findings from your own review go beside the check's, marked as yours\./);
+  // the agent's findings from outside the check are shown beside the check's list, as its own. T29-P1-C599: the list
+  // is core's index.show_person, shown as is, and the agent's own findings are never shown as passed
+  assert.match(flat(INSTRUCTIONS), /Show the person index\.show_person as is; only passed means passed\./);
+  assert.match(flat(INSTRUCTIONS), /Your own findings go beside it, marked as yours, never as passed\./);
 });
 
 // T27 D10's "Make fixes only after the person asks for them." is gone: the owner's yes in T29-P1-C7 (brief rank 2) puts
