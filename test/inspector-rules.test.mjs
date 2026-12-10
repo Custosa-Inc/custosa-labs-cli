@@ -1214,8 +1214,13 @@ test("Rust's \\< and \\> are zero-width; a pattern word glued to an escape still
 /* The evaluator's rule bundle fixtures (its app/knowledge/rules), found through CUSTOSA_HOSTED_RULES or
  * next to this checkout; skipped when absent. */
 const HOSTED = process.env.CUSTOSA_HOSTED_RULES ?? "";
-test("CUSTOSA_NO_PREFILTER=1: the shipped rules give identical matches on every hosted fixture, prefilter on or off", { skip: coreSkip(existsSync(HOSTED), "no hosted rule bundle next to this checkout (set CUSTOSA_HOSTED_RULES)"), timeout: 600_000 }, async () => {
+// The hosted-fixture test's limit, and the part of it kept back for the files still running at the deadline (one
+// file limit, 60 s) and the workers' exit.
+const HOSTED_LIMIT_MS = 600_000;
+const HOSTED_RESERVE_MS = 90_000;
+test("CUSTOSA_NO_PREFILTER=1: the shipped rules give identical matches on every hosted fixture, prefilter on or off", { skip: coreSkip(existsSync(HOSTED), "no hosted rule bundle next to this checkout (set CUSTOSA_HOSTED_RULES)"), timeout: HOSTED_LIMIT_MS }, async (t) => {
   requireCore("CUSTOSA_HOSTED_RULES", existsSync(HOSTED));
+  const start = Date.now();
   const { readdirSync, statSync } = await import("node:fs");
   const rules = loadRules();
   const files = [];
@@ -1230,18 +1235,29 @@ test("CUSTOSA_NO_PREFILTER=1: the shipped rules give identical matches on every 
   const all = ["express", "nextjs", "nestjs", "fastify", "hono", "koa", "remix", "sveltekit", "nuxt", "django", "flask", "fastapi", "rails",
     "laravel", "spring", "gin", "echo", "aspnetcore", "prisma", "drizzle", "typeorm", "sequelize", "sqlalchemy", "alembic", "knex",
     "supabase", "firebase", "expo", "react_native", "terraform", "github_actions"];
-  const opts = { key: KEY, frameworks: all, workers: 4, timeoutMs: 60_000 };
-  const on = await runRules(rules, files, opts);
+  // Weak spot (2026-11-13): under load this test ran past its limit, node went on, and its workers ran on into the
+  // next tests (liveWorkers() was not 0) and kept the process up. Now the runs stop on their own before the limit
+  // (deadline: no file starts after it), the test's signal stops them if node times it out anyway, and the finally
+  // waits for every worker to exit.
+  const opts = { key: KEY, frameworks: all, workers: 4, timeoutMs: 60_000, deadline: start + HOSTED_LIMIT_MS - HOSTED_RESERVE_MS, signal: t.signal };
   const saved = process.env.CUSTOSA_NO_PREFILTER;
-  process.env.CUSTOSA_NO_PREFILTER = "1";
-  let off;
-  try { off = await runRules(rules, files, opts); } finally {
+  try {
+    const on = await runRules(rules, files, opts);
+    process.env.CUSTOSA_NO_PREFILTER = "1";
+    const off = await runRules(rules, files, opts);
+    // A fixture that ran out of time (machine load, or the deadline above) has no matches to compare.
+    const late = (res) => res.notAnalyzed.filter((n) => n.reason === "time_limit").map((n) => n.path);
+    assert.deepEqual([late(on), late(off)], [[], []], "fixtures ran out of time, so prefilter on and off can't be compared");
+    assert.ok(on.matches.length > 500, `${on.matches.length} matches`);
+    assert.deepEqual(on.matches, off.matches);
+    assert.deepEqual(on.notAnalyzed, off.notAnalyzed);
+    assert.equal(on.analyzed, off.analyzed);
+  } finally {
     if (saved === undefined) delete process.env.CUSTOSA_NO_PREFILTER; else process.env.CUSTOSA_NO_PREFILTER = saved;
+    const until = Date.now() + 120_000;
+    while (liveWorkers() > 0 && Date.now() < until) await new Promise((resolve) => setTimeout(resolve, 100));
   }
-  assert.ok(on.matches.length > 500, `${on.matches.length} matches`);
-  assert.deepEqual(on.matches, off.matches);
-  assert.deepEqual(on.notAnalyzed, off.notAnalyzed);
-  assert.equal(on.analyzed, off.analyzed);
+  assert.equal(liveWorkers(), 0);
 });
 
 test("loadRulesInThread parses the same rules as loadRules, frozen; an invalid set gives null", async () => {
