@@ -5377,6 +5377,103 @@
             }
           }
         },
+        "show_person": {
+          "description": "T29-P1-C599 (arm 3): the list to show the person as it is. Each practice in practices once, by its state there: pass under passed, fail under failed, not_applicable under not_applicable, open under not_passed.practices. Every practice under not_passed reads shown (\"not passed: needs review\"); its reasons are its index.open line's. not_passed.assistant_not_taken names each of them the assistant sent a verdict on that the check didn't take: the verdict (assistant_said) and why it didn't settle (why, as verdicts_unsettled has it). Only a practice under passed passed. By practice id.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "passed",
+            "failed",
+            "not_applicable",
+            "not_passed"
+          ],
+          "properties": {
+            "passed": {
+              "type": "array",
+              "maxItems": 1000,
+              "items": {
+                "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/practice_id"
+              }
+            },
+            "failed": {
+              "type": "array",
+              "maxItems": 1000,
+              "items": {
+                "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/practice_id"
+              }
+            },
+            "not_applicable": {
+              "type": "array",
+              "maxItems": 1000,
+              "items": {
+                "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/practice_id"
+              }
+            },
+            "not_passed": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "shown",
+                "practices",
+                "assistant_not_taken"
+              ],
+              "properties": {
+                "shown": {
+                  "const": "not passed: needs review"
+                },
+                "practices": {
+                  "type": "array",
+                  "maxItems": 1000,
+                  "items": {
+                    "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/practice_id"
+                  }
+                },
+                "assistant_not_taken": {
+                  "type": "array",
+                  "maxItems": 1000,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "practice_id",
+                      "assistant_said"
+                    ],
+                    "properties": {
+                      "practice_id": {
+                        "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/practice_id"
+                      },
+                      "assistant_said": {
+                        "type": "string",
+                        "enum": [
+                          "pass",
+                          "fail",
+                          "not_applicable",
+                          "needs_review"
+                        ]
+                      },
+                      "why": {
+                        "type": "string",
+                        "enum": [
+                          "answer_conflict",
+                          "rules_saw_nothing",
+                          "refused",
+                          "held_by_the_check",
+                          "no_bound_ref",
+                          "fail_on_own_answer",
+                          "fail_observed",
+                          "facts_needed",
+                          "not_in_refs",
+                          "decided_by_facts",
+                          "held_for_person"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "fails": {
           "type": "array",
           "maxItems": 20000,
