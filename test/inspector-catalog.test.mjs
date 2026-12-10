@@ -29,7 +29,7 @@ import { V2_QUERIES, catalogReason, shippedQuerySql, toFactCatalog } from "../li
 const SHIPPED_QUERY_IDS = ["rls_status", "rls_policies", "table_grants", "table_columns", "views", "definer_functions",
   "exposed_schemas", "roles", "storage_buckets", "transport", "logging", "audit", "self_hosted", "advisor",
   "default_acl", "schema_privileges", "triggers", "constraints", "realtime_publication",
-  "connected_roles"];
+  "connected_roles", "schema_create_reach"];
 import Ajv2020Module from "ajv/dist/2020.js";
 
 const temp = (prefix) => realpathSync(mkdtempSync(join(tmpdir(), prefix)));
@@ -972,7 +972,7 @@ test("v2: any write privilege on any relation, in any schema, through any route,
   assert.equal(r.preflight.passed, true); assert.equal(r.preflight.writable_tables, 0);
 });
 
-const V2_SCHEMA = JSON.parse(readFileSync(new URL("./fixtures/contracts/fact_document.schema.3be2d96b.json", import.meta.url), "utf8"));
+const V2_SCHEMA = JSON.parse(readFileSync(new URL("./fixtures/contracts/fact_document.schema.cac5b42f.json", import.meta.url), "utf8"));
 const Ajv2020 = Ajv2020Module.default ?? Ajv2020Module;
 const v2ajv = new Ajv2020({ strict: false, allErrors: true });
 v2ajv.addSchema(V2_SCHEMA);
@@ -1026,14 +1026,18 @@ const V2_SETUP = `
   ALTER DEFAULT PRIVILEGES REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
   GRANT USAGE ON SCHEMA app TO authenticated;
   CREATE PUBLICATION supabase_realtime FOR TABLE app.notes;
-  CREATE ROLE app_user LOGIN PASSWORD 'not-a-secret-app-user';`;
+  CREATE ROLE app_user LOGIN PASSWORD 'not-a-secret-app-user';
+  CREATE ROLE app_writers NOLOGIN; GRANT app_writers TO app_user;
+  CREATE SCHEMA reporting; GRANT USAGE, CREATE ON SCHEMA reporting TO app_writers;
+  ALTER ROLE app_user SET search_path = reporting, public;`;
 const V2_TEARDOWN = `
   DROP PUBLICATION IF EXISTS supabase_realtime;
   ALTER DEFAULT PRIVILEGES IN SCHEMA app REVOKE SELECT, INSERT ON TABLES FROM authenticated;
   ALTER DEFAULT PRIVILEGES GRANT EXECUTE ON FUNCTIONS TO PUBLIC;
   DROP TABLE IF EXISTS app.links, app.notes, app.orders, app.customers; DROP FUNCTION IF EXISTS app.touch();
   REVOKE USAGE ON SCHEMA app FROM authenticated;
-  DROP SCHEMA IF EXISTS auth CASCADE; DROP ROLE IF EXISTS authenticated; DROP ROLE IF EXISTS app_user;`;
+  DROP SCHEMA IF EXISTS auth CASCADE; DROP SCHEMA IF EXISTS reporting CASCADE;
+  DROP ROLE IF EXISTS authenticated; DROP ROLE IF EXISTS app_user; DROP ROLE IF EXISTS app_writers;`;
 
 test("v2: the new queries and the parsed policies, end to end, fit the v2 schema", { skip }, async () => {
   await cluster.admin.query(V2_SETUP);
@@ -1049,7 +1053,7 @@ test("v2: the new queries and the parsed policies, end to end, fit the v2 schema
     assert.deepEqual(r.queries.map((q) => [q.query_id, q.status, q.reason]), [RLS_TEST_QUERY, ...V2_QUERIES].map((q) => [q.query_id, "ok", null]));
     const out = toFactCatalog(r, { key: "test-install-key" });
     assert.ok(validateV2(out), JSON.stringify(validateV2.errors, null, 1));
-    assert.deepEqual(out.collection, { collector: "catalog", status: "ok", count: 7, reason: null }); // server_version dropped
+    assert.deepEqual(out.collection, { collector: "catalog", status: "ok", count: 8, reason: null }); // server_version dropped
     const q = Object.fromEntries(out.catalog.queries.map((x) => [x.query_id, x.rows]));
 
     const pol = Object.fromEntries(q.rls_policies.map((p) => [p.policy_name, p]));
@@ -1090,6 +1094,10 @@ test("v2: the new queries and the parsed policies, end to end, fit the v2 schema
     const conn = q.connected_roles.filter((x) => x.role_name === "app_user");
     assert.deepEqual(conn, [{ role_name: "app_user", application: "other", sessions: 1 }, { role_name: "app_user", application: "postgrest", sessions: 2 }]);
     assert.ok(!q.connected_roles.some((x) => x.role_name === "phisc_ro"), "the inspector's own session is left out");
+    // T29 build 2: app_user reaches CREATE on reporting through app_writers, and reporting is on its search_path
+    assert.deepEqual(q.schema_create_reach.filter((x) => x.role_name === "app_user"),
+      [{ schema_name: "reporting", role_name: "app_user", through: "app_writers", on_search_path: true }]);
+    assert.ok(!q.schema_create_reach.some((x) => x.role_name === "postgres"), "a superuser gives no row");
 
     const text = JSON.stringify(out);
     for (const s of ["auth.uid", "auth.jwt", "'user_metadata'", "->>", "PostgREST 12", "Metabase", "Odd Name"]) assert.ok(!text.includes(s), s);

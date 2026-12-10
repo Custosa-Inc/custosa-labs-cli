@@ -1,6 +1,6 @@
 /* Contract v2.1 catalog facts without a database: the policy expression parser and its fuzzing, the connected_roles
  * buckets, the preflight's write_privileges check, the contract patterns, and toFactCatalog against the v2 schema
- * (fixtures/contracts/fact_document.schema.3be2d96b.json, a byte-for-byte copy of the evaluator's fact schema). */
+ * (fixtures/contracts/fact_document.schema.cac5b42f.json, a byte-for-byte copy of the evaluator's fact schema). */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -12,7 +12,7 @@ import { hashed } from "../lib/inspector/ids.mjs";
 import { judgePreflight, checkShippedSql, PREFLIGHT_CHECKS } from "../lib/inspector/catalog.mjs";
 import * as C from "../lib/inspector/contracts.mjs";
 
-const SCHEMA = JSON.parse(readFileSync(new URL("./fixtures/contracts/fact_document.schema.3be2d96b.json", import.meta.url), "utf8"));
+const SCHEMA = JSON.parse(readFileSync(new URL("./fixtures/contracts/fact_document.schema.cac5b42f.json", import.meta.url), "utf8"));
 const Ajv2020 = Ajv2020Module.default ?? Ajv2020Module;
 const ajv = new Ajv2020({ strict: false, allErrors: true });
 ajv.addSchema(SCHEMA);
@@ -36,7 +36,7 @@ function fact(result) {
 
 test("contracts.mjs patterns and the bucket table match the v2 schema", () => {
   const d = SCHEMA.$defs;
-  assert.equal(C.SOURCE_COMMIT.slice(0, 8), "3be2d96b"); // the evaluator commit the fact schema was last copied from
+  assert.equal(C.SOURCE_COMMIT.slice(0, 8), "cac5b42f"); // the evaluator commit the fact schema was last copied from
   assert.equal(C.IDENTIFIER, d.identifier.pattern);
   assert.equal(C.HASHED_IDENTIFIER, d.hashed_identifier.pattern);
   assert.equal(C.PATH, d.path.pattern);
@@ -56,7 +56,8 @@ test("contracts.mjs patterns and the bucket table match the v2 schema", () => {
   }
   // server_version had no reader in core or here, so it is neither collected nor sent.
   assert.deepEqual(V2_QUERIES.map((q) => q.query_id),
-    ["default_acl", "schema_privileges", "triggers", "constraints", "realtime_publication", "connected_roles"]);
+    ["default_acl", "schema_privileges", "triggers", "constraints", "realtime_publication", "connected_roles",
+      "schema_create_reach"]);
   assert.ok(!("server_version" in QUERY_ROW_LIMITS));
 });
 
@@ -429,12 +430,16 @@ function goodResult() {
       { role_name: "authenticator", application_name: "PostgREST 12.2.2", sessions: 2 },
       { role_name: "postgres", application_name: "", sessions: 1 },
     ]),
+    ok("schema_create_reach", [
+      { schema_name: "reporting", role_name: "reports_app", through: "reports_writers", on_search_path: true },
+      { schema_name: "public", role_name: "Odd Role", through: "public", on_search_path: false },
+    ]),
   ] };
 }
 
 test("toFactCatalog: a full run fits the v2 schema; policy text and application names never leave", () => {
   const out = fact(goodResult());
-  assert.deepEqual(out.collection, { collector: "catalog", status: "ok", count: 7, reason: null });
+  assert.deepEqual(out.collection, { collector: "catalog", status: "ok", count: 8, reason: null });
   assert.equal(out.catalog.preflight.passed, true);
   assert.equal(out.catalog.preflight.writable_tables, 0);
   const q = Object.fromEntries(out.catalog.queries.map((x) => [x.query_id, x]));
@@ -449,6 +454,11 @@ test("toFactCatalog: a full run fits the v2 schema; policy text and application 
   assert.deepEqual(q.connected_roles.rows, [
     { role_name: "authenticator", application: "postgrest", sessions: 5 },
     { role_name: "postgres", application: "none", sessions: 1 },
+  ]);
+  // T29 build 2: names only; a role name outside pg_name is hashed like every other name
+  assert.deepEqual(q.schema_create_reach.rows, [
+    { schema_name: "reporting", role_name: "reports_app", through: "reports_writers", on_search_path: true },
+    { schema_name: "public", role_name: hashed(KEY, "Odd Role"), through: "public", on_search_path: false },
   ]);
   const text = JSON.stringify(out);
   for (const secret of ["auth.uid", "PostgREST 12", "own notes"]) assert.ok(!text.includes(secret), secret);

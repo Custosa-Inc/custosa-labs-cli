@@ -1743,7 +1743,7 @@
         "queries": {
           "description": "One result per catalog query, each at most once. A query with no entry is read as failed. Without a passed preflight no query may report rows.",
           "type": "array",
-          "maxItems": 20,
+          "maxItems": 21,
           "items": {
             "oneOf": [
               {
@@ -1805,6 +1805,9 @@
               },
               {
                 "$ref": "#/$defs/query_connected_roles"
+              },
+              {
+                "$ref": "#/$defs/query_schema_create_reach"
               }
             ]
           },
@@ -2083,6 +2086,20 @@
                 "properties": {
                   "query_id": {
                     "const": "connected_roles"
+                  }
+                }
+              },
+              "minContains": 0,
+              "maxContains": 1
+            },
+            {
+              "contains": {
+                "required": [
+                  "query_id"
+                ],
+                "properties": {
+                  "query_id": {
+                    "const": "schema_create_reach"
                   }
                 }
               },
@@ -8374,6 +8391,156 @@
           "maxItems": 500,
           "items": {
             "$ref": "#/$defs/row_connected_roles"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "ok",
+                  "empty"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "reason": {
+                "$ref": "#/$defs/collection_reason"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "ok"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "rows": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "empty",
+                  "failed",
+                  "not_run"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "rows": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "reason"
+            ]
+          },
+          "then": {
+            "properties": {
+              "reason": {
+                "not": {
+                  "enum": [
+                    "parse_failed",
+                    "scan_error",
+                    "joined_view_budget",
+                    "bad_input",
+                    "unreadable",
+                    "match_cut_at_window",
+                    "nothing_read",
+                    "code_rules_skipped"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "row_schema_create_reach": {
+      "description": "T29 build 2 (T29-P1-C589): one row per non-superuser login role and schema outside pg_catalog, information_schema, pg_toast and the temp schemas where the role can CREATE without owning the schema itself or through a role it is a member of. through names the ACL entry that gives it: the role itself, a role it is a member of (MEMBER, so a NOINHERIT group counts), or public. on_search_path is true when some login role has the schema on its search_path: its own setting for this database, else its own, else the database's, else the default (schema public and a schema named like the role).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_name",
+        "role_name",
+        "through",
+        "on_search_path"
+      ],
+      "properties": {
+        "schema_name": {
+          "$ref": "#/$defs/pg_name"
+        },
+        "role_name": {
+          "$ref": "#/$defs/pg_name"
+        },
+        "through": {
+          "$ref": "#/$defs/pg_name"
+        },
+        "on_search_path": {
+          "type": "boolean"
+        }
+      }
+    },
+    "query_schema_create_reach": {
+      "description": "The schema_create_reach query's result (up to 2000 rows; more is truncated with row_limit). Ships as app/knowledge/queries/schema_create_reach.sql (T29 build 2).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "query_id",
+        "status",
+        "reason",
+        "rows"
+      ],
+      "properties": {
+        "query_id": {
+          "const": "schema_create_reach"
+        },
+        "status": {
+          "$ref": "#/$defs/collection_status"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/collection_reason"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rows": {
+          "type": "array",
+          "maxItems": 2000,
+          "items": {
+            "$ref": "#/$defs/row_schema_create_reach"
           }
         }
       },

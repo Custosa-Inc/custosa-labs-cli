@@ -2575,7 +2575,7 @@
         },
         "queries": {
           "type": "array",
-          "maxItems": 20,
+          "maxItems": 21,
           "items": {
             "type": "object",
             "additionalProperties": false,
@@ -2607,7 +2607,8 @@
                   "triggers",
                   "constraints",
                   "realtime_publication",
-                  "connected_roles"
+                  "connected_roles",
+                  "schema_create_reach"
                 ]
               },
               "status": {
@@ -2625,7 +2626,7 @@
               }
             }
           },
-          "minItems": 20,
+          "minItems": 21,
           "allOf": [
             {
               "contains": {
@@ -2901,6 +2902,20 @@
                 "properties": {
                   "query_id": {
                     "const": "connected_roles"
+                  }
+                }
+              },
+              "minContains": 1,
+              "maxContains": 1
+            },
+            {
+              "contains": {
+                "required": [
+                  "query_id"
+                ],
+                "properties": {
+                  "query_id": {
+                    "const": "schema_create_reach"
                   }
                 }
               },

@@ -24,7 +24,7 @@ const MANIFEST = JSON.parse(readFileSync(join(RULES_DIR, "manifest.json"), "utf8
 const QUERY_IDS = ["rls_status", "rls_policies", "table_grants", "table_columns", "views", "definer_functions",
   "exposed_schemas", "roles", "storage_buckets", "transport", "logging", "audit", "self_hosted", "advisor",
   "default_acl", "schema_privileges", "triggers", "constraints", "realtime_publication",
-  "connected_roles"]; // enums.QUERY_IDS (hba_rules was dropped)
+  "connected_roles", "schema_create_reach"]; // enums.QUERY_IDS (hba_rules was dropped)
 
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {
