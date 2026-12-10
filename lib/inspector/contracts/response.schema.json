@@ -166,6 +166,18 @@
             "person"
           ]
         },
+        "settled": {
+          "description": "T29 narrow plan build 3 (T29-P1-C590): who settled this line, the key the readiness breakdown's settled_by counts it under (app.core.evaluate.settled_by_of): tool_read (Custosa's own reading), assistant_found (a fail the assistant found with a file and line on a review line), assistant_reviewed (the assistant reviewed a review line and found nothing: never a pass), assistant_decided (the assistant's verdict on any other line), person_decided (a named person) or open (nothing settled it yet). Absent from an older evaluator.",
+          "type": "string",
+          "enum": [
+            "tool_read",
+            "assistant_found",
+            "assistant_reviewed",
+            "assistant_decided",
+            "person_decided",
+            "open"
+          ]
+        },
         "decider_ref": {
           "description": "Contract 2.5: an opaque reference to who decided, chosen by the client: a role or local reference, never a name or email. On a line a person's option settled where Custosa's rules saw nothing (reason rules_saw_nothing). Custosa can't check it: it is the accountability, not a proof.",
           "type": "string",
