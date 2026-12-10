@@ -41,3 +41,16 @@ test("a sid or account word may end in digits", () => {
     assert.deepEqual(scan(`assert.equal(${name}, "${hex()}");`), [], name);
   }
 });
+
+// The token helper itself: hex() once shuffled with a random sort comparator, which leaves the digits in order about 1
+// time in 400. 0123456789abcdef twice is a shape placeholder (C829), so "a name with a sid or account word still is"
+// failed about 1 run in 20 (labs-cli ci.yml 48571811092). Every draw must be a token the scan reports.
+test("the token helper never yields a placeholder", () => {
+  const dir = temp("custosa-twilio-hex-");
+  let dropped = 0;
+  for (let i = 0; i < 4000; i++) {
+    const text = `const twilio = require("twilio");\nconst client = twilio(accountSid, "${hex()}");\n`;
+    if (scanSecrets([{ path: "sms.js", text }], { configDir: dir }).secrets.length === 0) dropped++;
+  }
+  assert.equal(dropped, 0, `${dropped} of 4000 tokens read as placeholders`);
+});
