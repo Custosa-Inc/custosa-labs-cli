@@ -120,6 +120,18 @@ test("a test or container folder joined to another word, and a CI or TESTDB vari
   }
 });
 
+test("camelCase test folders, ci, .devcontainer and .github send nothing; integration alone is an app word (T29-P2-C845)", () => {
+  for (const dir of ["integrationTests", "IntegrationTests", "e2eTests", "testData", "apiTests", "ci", "CI",
+    ".devcontainer", ".github", "services/ci-runner", "src/IntegrationTests/Api"]) {
+    assert.equal(read([[`${dir}/.env`, `DATABASE_URL=${URL_OF("postgres")}\n`]]), null, dir);
+  }
+  // integration counts only beside a test word: integration-tests above, a running integration service read as the app's
+  for (const dir of ["apps/integration-service", "integration", "integrations", "contestApp", "latestBuild", "circleci",
+    "myTestimonials", "dockerlessApi"]) {
+    assert.deepEqual(read([[`${dir}/.env`, `DATABASE_URL=${URL_OF("ehr_app")}\n`]]), { role_name: "ehr_app", location: `${dir}/.env:1` }, dir);
+  }
+});
+
 test("a test database variable is never the app's, and one on the app's user sends nothing", () => {
   for (const name of ["TEST_DATABASE_URL", "DATABASE_URL_TEST", "DATABASE_TEST_URL", "E2E_DATABASE_URL", "TESTING_DB_URL"]) {
     assert.equal(read([[".env", `${name}=${URL_OF("postgres")}\n`]]), null, name);
