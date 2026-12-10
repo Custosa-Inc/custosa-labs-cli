@@ -18,6 +18,10 @@ import { join } from "node:path";
 import { makeRunCheck } from "../lib/inspector/tool.mjs";
 import { writeToken } from "../lib/inspector/auth.mjs";
 import { stub } from "./stub-evaluator.mjs";
+import { coreSkip, requireCore } from "./core-checkout.mjs";
+import Ajv2020Module from "ajv/dist/2020.js";
+
+const Ajv2020 = Ajv2020Module.default ?? Ajv2020Module;
 
 const TOKEN = `phisc_${"t".repeat(43)}`;
 const FIXTURE = JSON.parse(readFileSync(new URL("./fixtures/report/check-done.json", import.meta.url), "utf8"));
@@ -223,3 +227,21 @@ test("a rate-limited read is not retried: the report is not written and the limi
   assert.equal(reportReads(calls).some((s) => s.list === "export#23-33"), false);
   assert.ok(out.local_notes.some((n) => n.startsWith("report_not_written:")));
 });
+
+// T29-P3-C895 med 1: the stub doesn't check requests, so the report's reads are checked against core's own request
+// schema here. A list name core's intake refuses ends every real report with report_not_written.
+const CORE_DIR = process.env.CUSTOSA_CORE_CONTRACTS ?? "";
+const REQUEST = join(CORE_DIR, "request.schema.json");
+
+test("each read the report sends fits core's request.schema.json",
+  { skip: coreSkip(existsSync(REQUEST), "no core request.schema.json (set CUSTOSA_CORE_CONTRACTS)") }, async () => {
+    requireCore("CUSTOSA_CORE_CONTRACTS", existsSync(REQUEST));
+    const ajv = new Ajv2020({ strict: false, allErrors: true });
+    ajv.addSchema(JSON.parse(readFileSync(join(CORE_DIR, "fact_document.schema.json"), "utf8")));
+    const fits = ajv.compile(JSON.parse(readFileSync(REQUEST, "utf8")));
+    const { out, calls } = await run(answers());
+    assert.ok(out.local_notes.some((n) => n.startsWith("report_written:")), JSON.stringify(out.local_notes));
+    const reads = calls.filter((c) => c.body?.select).map((c) => c.body);
+    assert.ok(reads.some((b) => b.select.list === "export") && reads.some((b) => /^export#/.test(b.select.list)));
+    for (const b of reads) assert.ok(fits(b), `${JSON.stringify(b.select)}: ${ajv.errorsText(fits.errors)}`);
+  });
