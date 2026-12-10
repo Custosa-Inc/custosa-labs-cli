@@ -80,6 +80,10 @@ test("every practice that applies is listed with its line, and an unread one sta
     assert.match(text.slice(at, text.indexOf("\n### ", at + 1)), /Unread: this practice applies and nothing was read for it\. It is not a pass\./);
   }
   assert.doesNotMatch(text, /State: pass/); // nothing on this run passes, and none is shown so
+  // core's own text and ids hold back nothing: a finding id (practice@object reads like an email) and Custosa's dates
+  assert.doesNotMatch(text, /withheld/);
+  assert.match(text, /`least-grants-on-patient-tables@public\.appointments`/);
+  assert.match(text, /from 2026-05-30/);
 });
 
 test("each line says who settled it, as core labels it, and the counts are core's breakdown", async () => {
@@ -157,6 +161,16 @@ test("a value-like text in a line is withheld, never printed", async () => {
   assert.doesNotMatch(text, /123-45-6789|jane\.doe@example\.com/);
   assert.match(text, /\(withheld: it looks like a value\)/);
   assert.match(text, /`public\.patients`/);
+});
+
+test("a finding id whose object part looks like a value is withheld, and its practice part never holds one back", async () => {
+  const reads = new Map([...READS].map(([k, v]) => [k, clone(v)]));
+  const fails = reads.get(keyOf({ state: "fail" }, "detail"));
+  fails.results[0].detail.object_id = "least-grants-on-patient-tables@exports/jane.doe@example.com.csv";
+  const { root } = await run(answers({ reads }));
+  const text = readFileSync(join(reportsOf(root), "latest.md"), "utf8");
+  assert.doesNotMatch(text, /jane\.doe@example\.com/);
+  assert.match(text, /`least-grants-on-patient-tables@public\.audit_events`/);
 });
 
 test("a second run the same second gets its own file, and latest.md follows it", async () => {
