@@ -5856,6 +5856,50 @@
                 "$ref": "#/$defs/concern"
               },
               {
+                "description": "T29 build 3 (T29-P1-C590): one practice's line from the named list readiness.by_practice (T29-P1-C255 (a)): its state, the grade its pass or not_applicable rests on (null for any other state) and its severity, as app.core.evaluate.PracticeLine gives it.",
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "practice_id",
+                  "state",
+                  "grade",
+                  "severity"
+                ],
+                "properties": {
+                  "practice_id": {
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "state": {
+                    "enum": [
+                      "fail",
+                      "open",
+                      "unread",
+                      "pass",
+                      "not_applicable"
+                    ]
+                  },
+                  "grade": {
+                    "enum": [
+                      "custosa",
+                      "custosa_on_cited_facts",
+                      "custosa_on_migrations",
+                      "person_decided",
+                      "assistant_decided",
+                      null
+                    ]
+                  },
+                  "severity": {
+                    "enum": [
+                      "critical",
+                      "high",
+                      "medium",
+                      "low"
+                    ]
+                  }
+                }
+              },
+              {
                 "type": "object",
                 "additionalProperties": false,
                 "required": [
