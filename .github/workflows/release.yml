@@ -11,7 +11,8 @@
 #   workflow that built the tarball, shown on the package page.
 # - Before publishing: the tagged commit must be on origin/main; the tag must equal "v" + package.json version,
 #   which must equal npm-shrinkwrap.json's top-level version, lib/shared.json's inspectorVersion (the version the setup
-#   page pins) and the tarball's own package.json version; the version must not already be on npm; and the pack check,
+#   page pins), server.json's version and package version (the MCP Registry listing) and the tarball's own
+#   package.json version; the version must not already be on npm; and the pack check,
 #   check-ruleset --self and the tarball's file list must pass.
 name: Release
 
@@ -66,7 +67,7 @@ jobs:
         run: |
           npm install --global --ignore-scripts --no-audit npm@11.6.2
           npm --version
-      - name: The tag matches package.json, npm-shrinkwrap.json and shared.json
+      - name: The tag matches package.json, npm-shrinkwrap.json, shared.json and server.json
         env:
           TAG: ${{ github.ref_name }}
         run: |
@@ -74,6 +75,8 @@ jobs:
           wrap="$(node -p "require('./npm-shrinkwrap.json').version")"
           wrap_root="$(node -p "require('./npm-shrinkwrap.json').packages[''].version")"
           pinned="$(node -p "require('./lib/shared.json').inspectorVersion")"
+          listed="$(node -p "require('./server.json').version")"
+          listed_pkg="$(node -p "require('./server.json').packages[0].version")"
           if [ "$TAG" != "v$version" ]; then
             echo "::error::tag $TAG does not match package.json version $version (expected v$version)"
             exit 1
@@ -86,7 +89,11 @@ jobs:
             echo "::error::lib/shared.json inspectorVersion ($pinned) does not match package.json $version"
             exit 1
           fi
-          echo "tag $TAG matches package.json, npm-shrinkwrap.json and shared.json ($version)"
+          if [ "$listed" != "$version" ] || [ "$listed_pkg" != "$version" ]; then
+            echo "::error::server.json version ($listed, packages[0] $listed_pkg) does not match package.json $version"
+            exit 1
+          fi
+          echo "tag $TAG matches package.json, npm-shrinkwrap.json, shared.json and server.json ($version)"
       - name: The version is not already on npm
         run: |
           name="$(node -p "require('./package.json').name")"
