@@ -573,7 +573,35 @@ test("remove takes out only our entry", async () => {
 test("says where to go when it finds no assistants", async () => {
   const pc = computer();
   assert.equal(await main("setup", { yes: true }, pc.ctx), 0);
-  assert.match(pc.output(), /No supported assistants found\. For other tools, follow https:\/\/custosa\.com\/labs\/setup/);
+  assert.match(pc.output(), /No supported assistants found\. To add PHI Schema Check to another tool by hand, follow https:\/\/custosa\.com\/labs\/setup/);
+});
+
+// T29-P1-C621 (P5 cold check C-5): with no assistant found, setup still does the steps that need none (sign-in,
+// environment mark, database SQL, credit), so a person who adds the entry by hand (Claude Desktop, say) gets them, and
+// --environment is never dropped without a word.
+test("with no assistant found, setup still signs in, marks the environment and prints the database steps", async () => {
+  const term = computer({ interactive: true, picks: ["staging"], files: { ".pg_service.conf": SERVICE } });
+  assert.equal(await main("setup", {}, term.ctx), 0);
+  assert.match(term.output(), /No supported assistants found\. To add PHI Schema Check to another tool by hand, follow https:\/\/custosa\.com\/labs\/setup/);
+  assert.ok(term.calls.includes("custosa login (in terminal)"), term.calls.join(","));
+  assert.equal(term.json(ENV_FILE).value, "staging");
+  assert.match(term.output(), /Your database  The phisc entry is in ~\/\.pg_service\.conf/);
+  assert.match(term.output(), /Add credit  /);
+
+  // without a terminal, --environment is refused out loud, as when an assistant is found
+  const flagged = computer({ files: { ".pg_service.conf": SERVICE } });
+  assert.equal(await main("setup", { yes: true, environment: "staging" }, flagged.ctx), 1);
+  assert.equal(existsSync(join(flagged.home, ENV_FILE)), false);
+  assert.match(flagged.output(), /Environment not marked: the mark is asked at a terminal\./);
+  const dry = computer({ files: { ".pg_service.conf": SERVICE } });
+  assert.equal(await main("setup", { environment: "staging" }, { ...dry.ctx, dryRun: true }), 1);
+  assert.match(dry.output(), /Environment not marked: the mark is asked at a terminal\./);
+  assert.deepEqual(dry.calls, [], "a dry run signs nothing in");
+
+  const dryTerm = computer({ interactive: true });
+  assert.equal(await main("setup", { environment: "staging" }, { ...dryTerm.ctx, dryRun: true }), 0);
+  assert.match(dryTerm.output(), /Environment would be marked staging/);
+  assert.equal(existsSync(join(dryTerm.home, ENV_FILE)), false);
 });
 
 test("reads and edits only our tables in Codex's config.toml", () => {

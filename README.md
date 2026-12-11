@@ -85,7 +85,8 @@ is kept. An entry under that name that points at an address (`url`, or a `type` 
 server, and is replaced by ours with none of its keys. For Claude Code, an old entry is removed only from the scope `claude mcp get` reports, scope by scope; one in
 the project scope lives in the repository's shared `.mcp.json`, so setup says so and asks first (or needs `--yes`).
 
-Setup itself sends nothing to Custosa; `npx custosa login` talks only to the evaluator that issues the sign-in. For other tools, follow https://custosa.com/labs/setup. The prompt, price and steps it
+Setup itself sends nothing to Custosa; `npx custosa login` talks only to the evaluator that issues the sign-in. For other tools, follow https://custosa.com/labs/setup. When setup finds no assistant it
+still signs you in, marks the environment and prints the database steps, so you add only the entry by hand. The prompt, price and steps it
 prints come from `lib/shared.json`, the same file the setup page uses.
 
 ## What the inspector won't read
