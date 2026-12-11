@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { parseSync } from "../lib/inspector/parse.mjs";
 import { matchRoot, runJob } from "../lib/inspector/rules-worker.mjs";
-import { loadRules, runRules } from "../lib/inspector/rules.mjs";
+import { fileReason, loadRules, runRules } from "../lib/inspector/rules.mjs";
 
 const RULES = fileURLToPath(new URL("./fixtures/rules/", import.meta.url));
 const KEY = Buffer.from("0123456789abcdef0123456789abcdef");
@@ -68,4 +68,27 @@ test("C664: with no rule error, the result is as before", () => {
     { started: Date.now(), softMs: 60_000, post: (found) => posted.push(...found) });
   assert.deepEqual(out, { late: false, ruleError: false });
   assert.equal(posted.length, 1);
+});
+
+test("C664: a rule error followed by running late reports both, and the file is rule_error, as when the loop stopped", () => {
+  const { consolePhi, boom } = setUp();
+  // Each clock read is 20 ms on: the check before the first rule passes, the one before the second finds the file late.
+  let t = -20;
+  const posted = [];
+  const out = matchRoot(parseSync("javascript", CLIENT).root(), "src/client.js", "javascript", [boom, consolePhi], KEY,
+    { started: 0, softMs: 10, clock: () => (t += 20), post: (found) => posted.push(...found) });
+  assert.deepEqual(out, { late: true, ruleError: true });
+  assert.deepEqual(posted, []);
+  assert.equal(fileReason({ found: [], done: { type: "done", parseError: false, recovered: false, ...out }, killed: false, crashed: false }), "rule_error");
+});
+
+test("C664: fileReason keeps every other mapping as before", () => {
+  const done = (o) => ({ found: [], done: { type: "done", parseError: false, recovered: false, late: false, ruleError: false, ...o }, killed: false, crashed: false });
+  assert.equal(fileReason(done({})), null);
+  assert.equal(fileReason(done({ late: true })), "time_limit");
+  assert.equal(fileReason(done({ ruleError: true })), "rule_error");
+  assert.equal(fileReason(done({ parseError: true })), "parse_error");
+  assert.equal(fileReason(done({ recovered: true })), "parse_error");
+  assert.equal(fileReason({ found: [], done: null, killed: true, crashed: false }), "time_limit");
+  assert.equal(fileReason({ found: [], done: null, killed: false, crashed: true }), "rule_error");
 });
