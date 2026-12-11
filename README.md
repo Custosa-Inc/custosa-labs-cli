@@ -8,6 +8,10 @@ the AI assistants on your computer.
 npx custosa@latest setup
 ```
 
+This README describes the version in this repository's package.json. If `npx custosa@latest --version` prints an
+older version, that is what npm installs today, and some of what follows (tool names, what is charged) is not in it
+yet. Read that version's own README on its npm page, https://www.npmjs.com/package/custosa.
+
 It finds Claude Code, Codex, Cursor, VS Code, Antigravity (and Antigravity CLI) and Gemini CLI, shows what it will change, and asks before
 changing anything. Then it:
 
