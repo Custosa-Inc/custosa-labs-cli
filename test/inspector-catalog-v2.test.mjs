@@ -754,3 +754,18 @@ test("table_grants carries public_privileges, every privilege PUBLIC holds", () 
   // A privilege outside the contract's list never reaches the evaluator.
   assert.notEqual(sent(["usage"]).status, "ok");
 });
+
+// T29-P1-C662: exposed_schemas reads auth_schema_present, and core reads not_applicable only on a false. The row
+// mapping sends false, true and null as they are, and leaves out a row whose value is anything else.
+test("exposed_schemas carries auth_schema_present as read, and a value that isn't a boolean or null drops the row", () => {
+  const row = (present) => ({ exposed_schemas: ["public"], graphql_installed: false, auth_users_exposed: false,
+    auth_definers: [], auth_schema_present: present });
+  for (const present of [false, true, null]) {
+    const out = toFactCatalog({ ...goodResult(), queries: [ok("exposed_schemas", [row(present)])] }, { key: KEY });
+    const q = out.catalog.queries.find((x) => x.query_id === "exposed_schemas");
+    assert.deepEqual([q.status, q.rows.map((r) => r.auth_schema_present)], ["ok", [present]], String(present));
+  }
+  const bad = toFactCatalog({ ...goodResult(), queries: [ok("exposed_schemas", [row("no")])] }, { key: KEY });
+  const q = bad.catalog.queries.find((x) => x.query_id === "exposed_schemas");
+  assert.deepEqual([q.rows.length, q.reason], [0, "value_out_of_pattern"]);
+});
