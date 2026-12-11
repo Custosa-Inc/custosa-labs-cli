@@ -198,7 +198,7 @@ test("PC8: notifications/cancelled aborts the call's signal; no answer is sent f
   for (let i = 0; i < 100 && aborted === null; i++) await new Promise((ok) => setTimeout(ok, 20));
   assert.ok(aborted !== null && aborted - sentAt < 2000, `aborted ${aborted} ms after start, the cancel sent at ${sentAt} ms`);
   assert.ok(!s.seen.some((m) => m.id === id), "no answer to a cancelled request");
-  assert.equal((await s.request("tools/list", {})).result.tools.length, 3, "still serving");
+  assert.equal((await s.request("tools/list", {})).result.tools.length, 4, "still serving");
   await s.end();
 });
 
