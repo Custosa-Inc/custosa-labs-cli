@@ -69,10 +69,12 @@ test("A YAML flow sequence under a password key", () => {
 });
 
 test("the lows of the second review", () => {
-  // an all-x last segment is a placeholder only with 4 or more x's
+  // an all-x last segment is a placeholder only with 4 or more x's, and only after prefix words (T29 RS15): after
+  // random text it is a tail, so the value is a password
   assert.deepEqual(rules("app.yml", "password: Zr7pQw-x\n"), ["config-password"]);
   assert.deepEqual(rules("app.yml", "password: Zr7pQw.XX\n"), ["config-password"]);
-  assert.deepEqual(rules("app.yml", "password: Zr7pQw-xxxx\n"), []);
+  assert.deepEqual(rules("app.yml", "password: Zr7pQw-xxxx\n"), ["config-password"]);
+  assert.deepEqual(rules("app.yml", "password: db-pass-xxxx\n"), []);
   // a quoted value over 256 characters, YAML and TOML
   const over = `Zr7p${"Q".repeat(300)}`;
   assert.deepEqual(rules("app.yml", `password: "${over}"\n`), ["config-password"]);

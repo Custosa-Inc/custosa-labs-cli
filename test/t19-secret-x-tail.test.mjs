@@ -23,9 +23,11 @@ test("a Django key ending in one to three x's after - or _ is a finding", () => 
   }
 });
 
-test("an all-x last segment of 4 or more is still a placeholder", () => {
+// T29 RS15 (T29-P1-C668): an x segment of 4 or more after a random body is a tail too, so it is now a finding. Only a
+// whole value of short prefix words and x's (sk_live_xxxx) is a placeholder; see t29-rs15-placeholder-whole-value.
+test("an all-x last segment of 4 or more is a placeholder only after prefix words", () => {
   for (const tail of ["-xxxx", "_xxxxxx", "-xxxxxxx"]) {
-    assert.deepEqual(found(`SECRET_KEY = '${BODY}${tail}'`), [], tail);
+    assert.deepEqual(found(`SECRET_KEY = '${BODY}${tail}'`), ["django-secret-key"], tail);
   }
   assert.equal(isClearPlaceholder("sk_live_xxxx"), true);
   assert.equal(isClearPlaceholder("tok.XXXX"), true);

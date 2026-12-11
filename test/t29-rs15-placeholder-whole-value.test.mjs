@@ -21,7 +21,7 @@ test("a live-shaped key whose random body ends in an x segment is a finding", ()
     assert.equal(google.length, 39, tail);
     assert.deepEqual(found(`const key = "${google}";`, "src/maps.js"), ["google-api-key"], tail);
     assert.deepEqual(found(`OPENAI_API_KEY=sk-proj-${B}T3BlbkFJ${B}${tail}`), ["openai-api-key"], tail);
-    assert.deepEqual(found(`SECRET_KEY = '${DJANGO}${tail}'`, "settings.py"), ["django-secret-key"], tail);
+    assert.deepEqual(found(`SECRET_KEY = '${DJANGO}${tail.toLowerCase()}'`, "settings.py"), ["django-secret-key"], tail);
     assert.deepEqual(found(`SESSION_SECRET=${B}${tail}`), ["generic-app-secret"], tail);
     assert.equal(isClearPlaceholder(`${B}${tail}`), false, tail);
   }
