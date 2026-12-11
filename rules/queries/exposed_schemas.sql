@@ -1,3 +1,5 @@
+-- auth_schema_present (T29-P1-C662): whether the database has an `auth` schema. False only on a read that ran and
+-- found none, which makes auth-users-not-exposed not applicable.
 -- auth_definers (T19-P1-C148): every SECURITY DEFINER function whose owner can read auth.users (a table or any column
 -- privilege, so a superuser's too), but a built-in and a trigger or event trigger function, which no read reaches.
 -- Postgres runs functions on a read in more places than views.sql's walk can list, so any of these is a hold.
@@ -42,4 +44,5 @@ SELECT (SELECT coalesce(array_agg(nspname ORDER BY nspname), '{}') FROM exposed)
                     AND p.proowner IN (SELECT oid FROM pg_roles WHERE rolname IN ('supabase_admin', 'supabase_storage_admin',
                                                                                    'supabase_auth_admin', 'supabase_realtime_admin')))
            AND (has_table_privilege(p.proowner, u.oid, 'SELECT')
-                OR has_any_column_privilege(p.proowner, u.oid, 'SELECT'))) AS auth_definers
+                OR has_any_column_privilege(p.proowner, u.oid, 'SELECT'))) AS auth_definers,
+       EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'auth') AS auth_schema_present
