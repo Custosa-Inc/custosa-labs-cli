@@ -168,3 +168,33 @@ test("applyDelta refuses a delta that reads past its base", () => {
   assert.throws(() => applyDelta(base, Buffer.from([5, 3, 0x90, 9])));
   assert.equal(applyDelta(base, Buffer.from([5, 3, 0x91, 1, 3])).toString(), "ell");
 });
+
+test("a HEAD version the working copy changed is history: an uncommitted edit that took a secret out still fails", async () => {
+  const root = repo([{ "db.js": `const url = "${URL_PW.trim()}";\n` }]);
+  writeFileSync(join(root, "db.js"), "const url = process.env.DB;\n"); // not committed
+  const doc = await build(root);
+  assert.deepEqual(doc.secrets.map((s) => [s.path, s.in_history]), [["db.js", "yes"]]);
+});
+
+test("an enclosing repository: history under the root's folder is read even when the same file was first met outside it", async () => {
+  const outer = repo([
+    { "aaa/db.js": `const url = "${URL_PW.trim()}";\n`, "app/a.js": "1\n" }, // "aaa" is walked before "app"
+    { "app/db.js": `const url = "${URL_PW.trim()}";\n` }, // the same blob, now inside the folder
+    { "app/db.js": null, "aaa/db.js": null },
+  ]);
+  const h = await readHistory(await locateGitdir(join(outer, "app")));
+  assert.equal(h.status, "ok");
+  assert.deepEqual(h.blobs.map((b) => b.path), ["db.js"]);
+  const only = repo([{ "other/db.js": `const url = "${URL_PW.trim()}";\n`, "app/a.js": "1\n" }, { "other/db.js": null }]);
+  assert.deepEqual((await readHistory(await locateGitdir(join(only, "app")))).blobs, []); // outside the folder: not ours
+});
+
+test("an object bigger than the inflate limit is a size_limit, read neither in full nor as empty", async () => {
+  const root = repo([{ "big.txt": "a".repeat(200_000) }, { "big.txt": "b\n" }]);
+  const loose = await readHistory(await locateGitdir(root), { limits: { ...HISTORY_LIMITS, objectBytes: 50_000 } });
+  assert.deepEqual([loose.status, loose.reason], ["truncated", "size_limit"]);
+  g(root, "gc", "-q");
+  const packed = await readHistory(await locateGitdir(root), { limits: { ...HISTORY_LIMITS, objectBytes: 50_000 } });
+  assert.deepEqual([packed.status, packed.reason], ["truncated", "size_limit"]);
+  assert.throws(() => applyDelta(Buffer.from("hello"), Buffer.from([5, 200, 1, 0x91, 1, 3]), 100));
+});
