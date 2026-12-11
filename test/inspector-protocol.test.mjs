@@ -341,6 +341,15 @@ test("TU1: each tool refuses what belongs to another, with isError and the right
     // concerns and concern_decisions go with check_schema.
     ["schema_guidance", { goal: "plan", entities: [], concerns: [] }, "check_schema"],
     ["get_result", { session: EVALUATE_OK.session, select: { state: "fail" }, concern_decisions: [] }, "check_schema"],
+    // rows go with record (T29-P3-C1037), and record takes none of the other tools' keys.
+    ["check_schema", { goal: "check", session: EVALUATE_OK.session, rows: [] }, "record"],
+    ["schema_guidance", { goal: "plan", entities: [], rows: [] }, "record"],
+    ["get_result", { session: EVALUATE_OK.session, select: { state: "fail" }, rows: [] }, "record"],
+    ["record", { session: EVALUATE_OK.session, rows: [], goal: "check" }, "check_schema"],
+    ["record", { session: EVALUATE_OK.session, rows: [], verdicts: [] }, "check_schema"],
+    ["record", { session: EVALUATE_OK.session, rows: [], goal: "explain" }, "schema_guidance"],
+    ["record", { session: EVALUATE_OK.session, rows: [], practice_id: "audit-log" }, "schema_guidance"],
+    ["record", { session: EVALUATE_OK.session, rows: [], select: { state: "fail" } }, "get_result"],
   ];
   for (const [tool, args, right] of cases) {
     const res = await call(tool, args);

@@ -66,7 +66,7 @@ test("rowsForSend keeps practice, place and outcome only: never a note, and a va
     ROWS[0],
     { practice_id: "authz-every-handler", at: "src/db.ts:1", outcome: "ok", why: "extra key" },     // not closed
     "a string",                                                                                       // not an object
-    { practice_id: "audit-log-reads", object: "jane.doe@example.com", outcome: "problem" },           // a value
+    { practice_id: "audit-log-reads", object: "rls-policy@jane.doe@example.com", outcome: "problem" }, // a value
     ROWS[1],
   ]);
   assert.deepEqual(out.rows, [{ practice_id: "authz-every-handler", at: "src/db.ts:1", outcome: "problem" },
@@ -74,6 +74,46 @@ test("rowsForSend keeps practice, place and outcome only: never a note, and a va
   assert.deepEqual(out.index, [0, 4]);
   assert.deepEqual(out.refused, [{ i: 1, reason: "bad_row" }, { i: 2, reason: "bad_row" }, { i: 3, reason: "values_in_place" }]);
   assert.ok(!JSON.stringify(out.rows).includes(NOTE));
+});
+
+// T29-P3-C1037: every field that leaves is of a closed form, refused here on core's _row_refusal reasons, so a secret or
+// a patient value in any field never leaves before core refuses it.
+const KEY = `sk_live_${"4eC39HqLyjWDarjtT1zdp7dc".repeat(2)}`;
+const LEAKS = [
+  [{ practice_id: "authz-every-handler", at: "src/db.ts:1", object: KEY, outcome: "ok" }, "bad_place"],
+  [{ practice_id: KEY, at: "src/db.ts:1", outcome: "ok" }, "unknown_practice"],
+  [{ practice_id: "authz-every-handler", at: "src/db.ts:1", outcome: KEY }, "bad_outcome"],
+  [{ practice_id: "authz-every-handler", at: "src/db.ts:1", object: "jane.doe@example.com", outcome: "ok" }, "bad_place"],
+  [{ practice_id: "authz-every-handler", object: "jane.doe@example.com", outcome: "ok" }, "bad_place"],
+  [{ practice_id: "authz-every-handler", object: KEY, outcome: "ok" }, "values_in_place"],
+  [{ practice_id: "authz-every-handler", at: `src/${KEY}.ts:3`, outcome: "ok" }, "values_in_place"],
+  [{ practice_id: "authz-every-handler", at: "notes/jane.doe@example.com.md:3", outcome: "ok" }, "values_in_place"],
+  [{ practice_id: "authz-every-handler", at: KEY, outcome: "ok" }, "bad_place"],
+  [{ practice_id: "authz-every-handler", at: "src/db.ts:9-3", outcome: "ok" }, "bad_place"],
+  [{ practice_id: "authz-every-handler", outcome: "ok" }, "bad_place"],
+  [{ practice_id: "authz-every-handler", object: 7, outcome: "ok" }, "bad_place"],
+  [{ practice_id: "Authz", at: "src/db.ts:1", outcome: "ok" }, "unknown_practice"],
+  [{ practice_id: "a".repeat(65), at: "src/db.ts:1", outcome: "ok" }, "unknown_practice"],
+  [{ at: "src/db.ts:1", outcome: "ok" }, "bad_row"],
+];
+test("rowsForSend refuses a row on core's shape reasons before send: no secret or value in any field leaves", () => {
+  const out = rowsForSend(LEAKS.map(([row]) => row));
+  assert.deepEqual(out.rows, []);
+  assert.deepEqual(out.refused, LEAKS.map(([, reason], i) => ({ i, reason })));
+});
+
+test("record sends none of a leaking row's fields, end to end: the sent body holds only the good rows", async () => {
+  const root = repo();
+  const answer = { ...EVALUATE_OK, rows_recorded: 1, rows_refused: [], rows_total: 1 };
+  const { s, runCheck } = await setup(() => ({ status: 200, json: answer }));
+  try {
+    const out = await runCheck({ goal: "check", session: SESSION, rows: [...LEAKS.map(([row]) => row), ROWS[0]] }, { roots: [root] });
+    const [call] = evaluations(s);
+    assert.deepEqual(call.body.rows, [{ practice_id: "authz-every-handler", at: "src/db.ts:1", outcome: "problem" }]);
+    const sent = JSON.stringify(s.calls.map((c) => c.body));
+    assert.ok(!sent.includes("sk_live_") && !sent.includes("jane.doe"), "no secret or value leaves");
+    assert.deepEqual(out.rows_refused, LEAKS.map(([, reason], i) => ({ i, reason })));
+  } finally { await s.close(); }
 });
 
 test("core's rows_refused indexes map back to the call's own rows, with the CLI's refusals, in order", () => {
