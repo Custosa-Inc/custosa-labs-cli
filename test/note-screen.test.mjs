@@ -108,7 +108,12 @@ test("on a session's third refused call, each note still refused is withheld and
     const body = s.calls[0].body;
     assert.deepEqual(body.verdicts, [verdict(CLEAN), { ...verdict(), note_withheld: true }]);
     assert.deepEqual(body.concerns, [{ ...concern(), note: undefined, note_withheld: true }].map(({ note, ...c }) => c));
-    assert.ok(!JSON.stringify(body).includes("Jane") && !JSON.stringify(body).includes("4471"));
+    // root_id is an HMAC of the temp root's path, 64 random hex digits, so it holds "4471" about once in 1,000 runs.
+    // Check its shape, and look for the notes' words everywhere else.
+    const { root_id: rootId, ...doc } = body.fact_document;
+    assert.match(rootId, /^[0-9a-f]{64}$/);
+    const sent = JSON.stringify({ ...body, fact_document: doc });
+    assert.ok(!sent.includes("Jane") && !sent.includes("4471"), sent);
     const kept = readWithheld(root);
     assert.deepEqual(kept.map((e) => [e.session, e.field, e.note, e.rules]), [
       [SESSION, "verdicts[1].note", NAMED, ["context_name", "name_alone", "name_pair", "placeholder_value"]],
