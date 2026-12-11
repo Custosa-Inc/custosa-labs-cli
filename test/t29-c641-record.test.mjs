@@ -1,7 +1,7 @@
 /* T29-P1-C641, the CLI half (PHI Schema Check redesign, phase 1): the record tool takes the assistant's rows, one per
  * place (row shape T29-P3-C1025), and sends them on a check with the session. A row's note never leaves this computer.
  * A session's first check sends rows: [], so core keeps it as a session that records rows and says done only once every
- * applicable practice has a row or a person's answer. The CLI never turns a row into a verdict, and never reads an
+ * applicable practice has a row (T29-P1-C670 item 3). The CLI never turns a row into a verdict, and never reads an
  * in_progress answer with rows_missing as done. Stub evaluator and temp folders only. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
