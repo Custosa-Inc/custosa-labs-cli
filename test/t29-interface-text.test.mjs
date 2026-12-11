@@ -5,7 +5,7 @@
 // fixes yet" and "never apply part of it" were ignored every time, and goal fix was never reached.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { INSTRUCTIONS, DESCRIPTION, GUIDANCE_DESCRIPTION, RESULT_DESCRIPTION, INPUT_SCHEMA } from "../lib/inspector/tool.mjs";
+import { INSTRUCTIONS, DESCRIPTION, GUIDANCE_DESCRIPTION, RECORD_DESCRIPTION, RESULT_DESCRIPTION, INPUT_SCHEMA } from "../lib/inspector/tool.mjs";
 
 // Well under the 4,096 characters the brief names, with room for the index (T29 o2) beside them.
 const BUDGET = 3600;
@@ -16,6 +16,8 @@ const firstSentence = (text) => flat(text).split(/(?<=\.) /)[0];
 test("the server instructions and the three descriptions fit the budget together", () => {
   const total = INSTRUCTIONS.length + DESCRIPTION.length + GUIDANCE_DESCRIPTION.length + RESULT_DESCRIPTION.length;
   assert.ok(total <= BUDGET, `${total} characters, over ${BUDGET}`);
+  // T29-P1-C641: record's description is short and kept apart, for P1 to fold into the budget when phase 1 settles
+  assert.ok(RECORD_DESCRIPTION.length <= 500, `record: ${RECORD_DESCRIPTION.length} characters`);
 });
 
 test("no person-gated imperative in the instructions or a description", () => {

@@ -1,5 +1,5 @@
 /* Smoke test for the local inspector's MCP server: `custosa inspect --stdio` speaks MCP on stdio, lists its
- * three tools, answers a call (with no sign-in: the local sign-in message), takes its project roots from the host on
+ * four tools, answers a call (with no sign-in: the local sign-in message), takes its project roots from the host on
  * each check_schema call (entry by entry, never falling back to the working directory when the host named roots),
  * refuses check_schema without a root, and keeps stdout for the protocol. These drive the 2025 handshake;
  * test/mcp-conformance.test.mjs drives both protocol revisions. */

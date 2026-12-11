@@ -66,7 +66,9 @@ test("check: collects, builds a valid document, sends it, and returns the evalua
     const [call] = s.calls;
     assert.equal(call.url, "/v1/evaluate");
     assert.equal(call.headers.authorization, `Bearer ${TOKEN}`);
-    assert.deepEqual(Object.keys(call.body).sort(), ["fact_document", "goal"]);
+    // T29-P1-C641: a session's first check sends rows: [], so core keeps it as one that records rows
+    assert.deepEqual(Object.keys(call.body).sort(), ["fact_document", "goal", "rows"]);
+    assert.deepEqual(call.body.rows, []);
     assert.equal(call.body.goal, "check");
     assert.equal(validateFactDocument(call.body.fact_document), null);
     assert.ok(!JSON.stringify(call.body).includes(root));
@@ -279,9 +281,8 @@ test("prices in the descriptions and the README come from shared.json; every res
   assert.doesNotMatch(GUIDANCE_DESCRIPTION, /5 units per started/);
   assert.ok(readme.includes(`New accounts start with $${signupCreditUsd} of credit at the first sign-in`), "states the sign-up credit");
   // T29 C580 (owner, 2026-12-09; replaced C492 decision 7): the charge rests on the reads that ran and the record.
-  const charged = "a read that didn't run is not charged.";
-  assert.ok(DESCRIPTION.includes(charged));
-  assert.ok(readme.includes(charged));
+  assert.ok(DESCRIPTION.includes("Charged per practice line, on a read that ran per object or table shape"));
+  assert.ok(readme.includes("a read that didn't run is not charged."));
   for (const text of [DESCRIPTION, readme]) assert.doesNotMatch(text, /every result is charged|no-rule-for-the-stack results included|where a rule ran for the stack/i);
 });
 
