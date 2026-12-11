@@ -141,9 +141,9 @@ test("the body sends a verdict's reason_code, refs and note and a concern's refs
   } finally { await s.close(); }
 });
 
-// Core's request schema, from CUSTOSA_CORE_CONTRACTS (its app/contracts folder) or a checkout next to this one.
+// Core's request schema, found only through CUSTOSA_CORE_CONTRACTS (its app/contracts folder).
 const CORE_DIR = process.env.CUSTOSA_CORE_CONTRACTS ?? "";
-const REQUEST = join(CORE_DIR, "request.schema.json");
+const REQUEST = CORE_DIR && join(CORE_DIR, "request.schema.json"); // unset: "", never a file in the working folder
 
 test("each verdict, concern and decision the tool sends fits core's request.schema.json",
   { skip: coreSkip(existsSync(REQUEST), "no core request.schema.json (set CUSTOSA_CORE_CONTRACTS)") }, async () => {

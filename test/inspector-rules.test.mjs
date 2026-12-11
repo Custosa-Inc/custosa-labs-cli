@@ -1211,14 +1211,14 @@ test("Rust's \\< and \\> are zero-width; a pattern word glued to an escape still
   assert.equal(requirement(cases[2][0], "javascript"), true);
 });
 
-/* The evaluator's rule bundle fixtures (its app/knowledge/rules), found through CUSTOSA_HOSTED_RULES or
- * next to this checkout; skipped when absent. */
+/* The evaluator's rule bundle fixtures (its app/knowledge/rules), found only through CUSTOSA_HOSTED_RULES;
+ * skipped when it is not set. */
 const HOSTED = process.env.CUSTOSA_HOSTED_RULES ?? "";
 // The hosted-fixture test's limit, and the part of it kept back for the files still running at the deadline (one
 // file limit, 60 s) and the workers' exit.
 const HOSTED_LIMIT_MS = 600_000;
 const HOSTED_RESERVE_MS = 90_000;
-test("CUSTOSA_NO_PREFILTER=1: the shipped rules give identical matches on every hosted fixture, prefilter on or off", { skip: coreSkip(existsSync(HOSTED), "no hosted rule bundle next to this checkout (set CUSTOSA_HOSTED_RULES)"), timeout: HOSTED_LIMIT_MS }, async (t) => {
+test("CUSTOSA_NO_PREFILTER=1: the shipped rules give identical matches on every hosted fixture, prefilter on or off", { skip: coreSkip(existsSync(HOSTED), "CUSTOSA_HOSTED_RULES is not set to core's app/knowledge/rules folder"), timeout: HOSTED_LIMIT_MS }, async (t) => {
   requireCore("CUSTOSA_HOSTED_RULES", existsSync(HOSTED));
   const start = Date.now();
   const { readdirSync, statSync } = await import("node:fs");

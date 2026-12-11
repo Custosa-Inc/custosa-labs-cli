@@ -11,6 +11,19 @@ product is PHI Schema Check.
   keg-only, so add its `bin` folder). Without them `npm test` fails and says why; set `CUSTOSA_TEST_NO_POSTGRES=1` to
   skip those tests on purpose. The two 100,000-file tests run with `node scripts/scale-tests.mjs` (CI's scale job).
   The tests that compare the CLI with Custosa's private evaluator skip here; CI prints a warning that names them.
+  They read only `CUSTOSA_CORE_CONTRACTS` (the evaluator's `app/contracts` folder) and `CUSTOSA_HOSTED_RULES` (its
+  `app/knowledge/rules` folder). A checkout of the evaluator beside this one is not used.
+- **What CI runs** (`.github/workflows/ci.yml`), so a branch that passes these locally passes CI:
+  - `npm test`, then `npm run test:blackbox` (needs Postgres on PATH too, as above).
+  - `npm run check-pack`, `npm run check-ruleset -- --self` and `npm run check-shipped-sql`.
+  - `npm audit --omit=dev --audit-level=high`.
+  - `node scripts/escape-fake-keys.mjs --check test/fixtures`.
+  - [gitleaks](https://github.com/gitleaks/gitleaks) (CI pins the version and its sha256 in ci.yml):
+    `gitleaks dir . --no-banner --redact --exit-code 1 --max-decode-depth 0`.
+  - [OSV-Scanner](https://github.com/google/osv-scanner): `osv-scanner --lockfile=package-lock.json:./npm-shrinkwrap.json`.
+  - The smoke job: `npm pack`, `npm install --ignore-scripts` of the tarball in an empty folder,
+    `node .github/scripts/install-scripts.mjs <folder>`, then `CUSTOSA_SMOKE_STRICT=1 node .github/scripts/smoke.mjs
+    <folder>`. CI runs it on Linux, macOS and Windows, with Node 20 and 22.
 - **The rule set:** the files under `rules/` and `lib/inspector/contracts/` are generated from Custosa's evaluator and
   listed in `rules/manifest.json` with their hashes. Please don't edit them by hand; a change there needs a change on
   the evaluator side first. Open an issue instead.

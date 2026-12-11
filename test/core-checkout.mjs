@@ -1,7 +1,7 @@
 /* The tests that read core's checkout (CUSTOSA_CORE_CONTRACTS, CUSTOSA_HOSTED_RULES) skip when it is missing. Custosa's release
  * gate sets CUSTOSA_REQUIRE_CONTRACTS=1: then they run, and requireCore fails them unless the variable is
- * set and names a folder that exists. A fallback checkout next to this one does not count, since it may be another
- * commit than the gate's candidate. */
+ * set and names a folder that exists. Only the variables are read: a core checkout beside this one is never used, since
+ * it may be another commit than the gate's candidate. */
 import assert from "node:assert/strict";
 
 export const REQUIRE_CONTRACTS = process.env.CUSTOSA_REQUIRE_CONTRACTS === "1";

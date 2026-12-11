@@ -238,7 +238,7 @@ test("factor: only whole rule objects at rule positions become utils; a relation
  * One run per practice folder: all of them in one run passed the run's 20,000 match cap (MAX_MATCHES) once the YAML
  * rules and fixtures came in (20,460), so the last files came back match_limit and the run truncated. */
 const HOSTED = process.env.CUSTOSA_HOSTED_RULES ?? "";
-test("factoring on and off: identical output for the shipped rules on every hosted fixture", { skip: coreSkip(existsSync(HOSTED), "no hosted rule bundle next to this checkout (set CUSTOSA_HOSTED_RULES)"), timeout: 1_800_000 }, async () => {
+test("factoring on and off: identical output for the shipped rules on every hosted fixture", { skip: coreSkip(existsSync(HOSTED), "CUSTOSA_HOSTED_RULES is not set to core's app/knowledge/rules folder"), timeout: 1_800_000 }, async () => {
   requireCore("CUSTOSA_HOSTED_RULES", existsSync(HOSTED));
   const rules = loadRules(BUNDLE);
   const files = fixtureFiles(HOSTED).filter((f) => rules.some((r) => r.language === f.lang));

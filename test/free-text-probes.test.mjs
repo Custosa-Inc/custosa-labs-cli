@@ -13,9 +13,9 @@ import { coreSkip, requireCore } from "./core-checkout.mjs";
 
 const COPY = new URL("../lib/inspector/contracts/free_text_probes.json", import.meta.url);
 const TABLE = JSON.parse(readFileSync(COPY, "utf8"));
-// Core's file, found through CUSTOSA_CORE_CONTRACTS (its app/contracts folder) or next to this checkout.
+// Core's file, found only through CUSTOSA_CORE_CONTRACTS (its app/contracts folder). A core checkout beside this one is not read.
 const CORE_DIR = process.env.CUSTOSA_CORE_CONTRACTS ?? "";
-const CORE = `${CORE_DIR.replace(/\/?$/, "/")}free_text_probes.json`;
+const CORE = CORE_DIR && `${CORE_DIR.replace(/\/?$/, "/")}free_text_probes.json`;
 
 // Each field as core reads it (the table's about): decider_ref by free_text_spans or role_ref_shape, reason and concern
 // by free_text_spans, root by prose_value_spans.
@@ -38,7 +38,7 @@ test("the probe table copy rides with the contracts and has the shape core's tes
   for (const g of TABLE.known_gaps) assert.ok(["refuse", "send"].includes(g.want) && ["both", "cli", "core"].includes(g.gap_in), JSON.stringify(g));
 });
 
-test("the copy is byte-equal to core's table", { skip: coreSkip(existsSync(CORE), "no core checkout next to this one (set CUSTOSA_CORE_CONTRACTS)") }, () => {
+test("the copy is byte-equal to core's table", { skip: coreSkip(existsSync(CORE), "CUSTOSA_CORE_CONTRACTS is not set to core's app/contracts folder") }, () => {
   requireCore("CUSTOSA_CORE_CONTRACTS", existsSync(CORE));
   assert.ok(readFileSync(COPY).equals(readFileSync(CORE)), `${fileURLToPath(COPY)} differs from ${CORE}: run scripts/sync-rules.mjs`);
 });

@@ -2,7 +2,8 @@
 /* npx custosa setup: add PHI Schema Check to the AI assistants on this computer. See ../README.md.
  * custosa inspect --stdio: the local inspector, a stdio MCP server the assistants start (../lib/inspector/server.mjs).
  * custosa inspect --document <dir>: the fact document for a checkout, built locally, on stdout (corpus scorer).
- * custosa rules test <dir>: checks a rule set against its fixtures (../lib/inspector/rules.mjs), for CI.
+ * custosa rules test <dir>: checks a rule set against its fixtures (../lib/inspector/rules.mjs), for the evaluator's
+ *   CI on its own bundle. This package ships its rules without fixtures, so on ./rules it says so and exits 1.
  * custosa login / logout: the device sign-in the inspector's evaluator calls use (../lib/inspector/auth.mjs).
  * custosa doctor: checks this computer's setup, locally (../lib/doctor.mjs).
  * Each path loads only its own modules, so the inspector never loads the setup code (which runs commands). */
