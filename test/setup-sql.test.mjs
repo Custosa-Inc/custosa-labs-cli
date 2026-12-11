@@ -1,9 +1,10 @@
 /* The SQL setup prints (shared.json's database blocks), run as printed on a throwaway Postgres cluster with a minimal
  * Supabase Storage shape (fixtures/supabase-storage-init.sql): the role, the Supabase bucket grants and policy, then the
  * read and write checks as the admin, and the shipped storage_buckets query through the real collector. A cluster made
- * with initdb in a temp dir (127.0.0.1 only, a free port, no socket); skipped with the reason when initdb or pg_ctl is
- * missing or the cluster won't start. */
+ * with initdb in a temp dir (127.0.0.1 only, a free port, no socket). When initdb or pg_ctl is missing or the
+ * cluster won't start, one test fails with the reason (test/postgres-required.mjs). */
 import { test, after } from "node:test";
+import { requirePostgres } from "./postgres-required.mjs";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -52,6 +53,7 @@ async function startCluster() {
 }
 
 const cluster = await startCluster();
+requirePostgres(cluster);
 after(async () => { if (cluster.admin) await cluster.admin.end().catch(() => {}); });
 
 test("the printed Supabase bucket SQL lets the shipped storage_buckets query read, and the read and write checks stay empty", { skip: cluster.skip || false }, async () => {

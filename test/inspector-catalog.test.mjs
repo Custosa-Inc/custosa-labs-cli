@@ -6,8 +6,10 @@
  *
  * Database tests: a throwaway cluster made with initdb in a temp dir (TCP on 127.0.0.1 only, a free port, no socket,
  * scram passwords), started with pg_ctl and stopped at the end. If initdb or pg_ctl is missing or the cluster won't
- * start, those tests are skipped with the reason. The unreachable-host and TLS-policy tests need no database. */
+ * start, one test fails with the reason and the others skip; CUSTOSA_TEST_NO_POSTGRES=1 skips them on purpose
+ * (test/postgres-required.mjs). The unreachable-host and TLS-policy tests need no database. */
 import { test, after } from "node:test";
+import { requirePostgres } from "./postgres-required.mjs";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -387,6 +389,7 @@ test("a non-loopback host that does not answer (TLS required) gives every query 
 /* ---------- catalog: against a throwaway cluster ---------- */
 
 const cluster = await startCluster();
+requirePostgres(cluster);
 const skip = cluster.skip || false;
 
 async function startCluster() {

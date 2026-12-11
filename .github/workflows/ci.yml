@@ -16,9 +16,13 @@
 #                    tarball into an empty folder, custosa --version, a stdio tools/list round-trip and a local-only
 #                    scan of a fixture project.
 #
+#   scale            the two 100,000-file tests, which npm test and test:blackbox skip for time
+#                    (CUSTOSA_TEST_100K=1, PHISC_BLACKBOX_BIG=1). It fails if either one skips.
+#
 # The tests that compare the CLI with the evaluator's own contracts and rule fixtures read a checkout of the private
-# evaluator (CUSTOSA_CORE_CONTRACTS, CUSTOSA_HOSTED_RULES). It is not here, so those tests skip with their reason.
-# Custosa runs them in its private CI before each release.
+# evaluator (CUSTOSA_CORE_CONTRACTS, CUSTOSA_HOSTED_RULES). It is not here, so those tests skip with their reason, and
+# the test job prints a warning naming each one (scripts/core-contract-tests.mjs --warn), so a green run here never
+# reads as if they ran. Custosa's release gate runs them with CUSTOSA_REQUIRE_CONTRACTS=1 before each release.
 #
 # The release workflow (release.yml) calls this file with workflow_call, so a tag is published only after every job
 # here passes for that exact commit. Nothing here talks to the network evaluator: the smoke runs pin
@@ -68,6 +72,9 @@ jobs:
       - name: Unit tests
         # The steps after this one still run when it fails, so one run reports every problem.
         run: npm test
+      - name: Core-contract tests did not run here (warning)
+        if: ${{ !cancelled() }}
+        run: node scripts/core-contract-tests.mjs --warn
       - name: Black-box tests
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
@@ -85,6 +92,27 @@ jobs:
       - name: Every shipped catalog query passes checkShippedSql
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run check-shipped-sql
+
+  scale:
+    name: Scale tests (100,000 files)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CUSTOSA_TEST_100K: "1"
+      PHISC_BLACKBOX_BIG: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+      - name: Install dependencies without running their scripts
+        run: npm ci --ignore-scripts --no-audit
+      - name: Run only the allowlisted install scripts
+        run: node .github/scripts/install-scripts.mjs .
+      - name: The 100k-file walk and the 100,000-file black-box run (each must run, not skip)
+        run: node scripts/scale-tests.mjs
 
   audit:
     name: npm audit (production dependencies)

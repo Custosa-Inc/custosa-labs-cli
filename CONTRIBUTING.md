@@ -7,7 +7,10 @@ product is PHI Schema Check.
 - **Pull requests:** welcome for small fixes. Please open an issue first for anything larger, so we can agree on the
   approach before you spend time on it.
 - **Tests:** `npm ci --ignore-scripts`, `node .github/scripts/install-scripts.mjs .`, then `npm test`. Node 20.3 or
-  later. The database tests need Postgres's `initdb` and `pg_ctl` on your PATH.
+  later. The database tests need Postgres's `initdb` and `pg_ctl` on your PATH (Homebrew's `postgresql@16` is
+  keg-only, so add its `bin` folder). Without them `npm test` fails and says why; set `CUSTOSA_TEST_NO_POSTGRES=1` to
+  skip those tests on purpose. The two 100,000-file tests run with `node scripts/scale-tests.mjs` (CI's scale job).
+  The tests that compare the CLI with Custosa's private evaluator skip here; CI prints a warning that names them.
 - **The rule set:** the files under `rules/` and `lib/inspector/contracts/` are generated from Custosa's evaluator and
   listed in `rules/manifest.json` with their hashes. Please don't edit them by hand; a change there needs a change on
   the evaluator side first. Open an issue instead.

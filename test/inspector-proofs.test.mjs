@@ -5,8 +5,10 @@
  * (or one marked staging, or not marked) never runs proofs.
  *
  * The tool cases use a stub evaluator and a stubbed runner. The runner cases use a throwaway cluster made with initdb
- * (TCP on 127.0.0.1 only, a free port, no socket), skipped with the reason when initdb is missing. */
+ * (TCP on 127.0.0.1 only, a free port, no socket), a missing initdb fails one test with the reason
+ * (test/postgres-required.mjs). */
 import { test, after } from "node:test";
+import { requirePostgres } from "./postgres-required.mjs";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
@@ -207,6 +209,7 @@ async function startCluster() {
   return { admin, ro };
 }
 const cluster = await startCluster();
+requirePostgres(cluster);
 const skip = cluster.skip || false;
 after(async () => { if (cluster.admin) await cluster.admin.end().catch(() => {}); });
 
