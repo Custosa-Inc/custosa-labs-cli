@@ -298,8 +298,9 @@ test("L5: the SDK pin is @modelcontextprotocol/server 2.3.1; the transport reads
   await t.send({ jsonrpc: "2.0", id: 1, result: {} }); // after close: dropped, no throw
 });
 
-test("TU1: three tools, each with a title, a short name, its own schemas and annotations; get_result alone is idempotent", () => {
-  assert.deepEqual(TOOLS.map((t) => t.name), ["check_schema", "schema_guidance", "get_result"]);
+test("TU1: four tools, each with a title, a short name, its own schemas and annotations; get_result alone is idempotent", () => {
+  // T29-P1-C641: record joins them, a check with the session and its rows
+  assert.deepEqual(TOOLS.map((t) => t.name), ["check_schema", "schema_guidance", "get_result", "record"]);
   for (const t of TOOLS) {
     assert.ok(t.name.length <= 64 && /^[a-z_]+$/.test(t.name));
     assert.ok(t.title && t.annotations.title === t.title);
@@ -309,8 +310,8 @@ test("TU1: three tools, each with a title, a short name, its own schemas and ann
     assert.equal(t.annotations.destructiveHint, false);
     assert.ok(!/\bfree\b|—|\bexpert\b|never stop/i.test(t.description), t.name);
   }
-  const [check, guidance, result] = TOOLS;
-  for (const t of [check, guidance]) { assert.equal(t.annotations.readOnlyHint, false); assert.equal(t.annotations.idempotentHint, false); }
+  const [check, guidance, result, record] = TOOLS;
+  for (const t of [check, guidance, record]) { assert.equal(t.annotations.readOnlyHint, false); assert.equal(t.annotations.idempotentHint, false); }
   // get_result reads what is stored: the same answer each time, never charged (T29 o2), and writes nothing on this
   // computer, so it is read-only (T29-P1-C119)
   assert.equal(result.annotations.readOnlyHint, true);

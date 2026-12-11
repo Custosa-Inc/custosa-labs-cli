@@ -74,8 +74,9 @@ test("adds PHI Schema Check to every assistant it finds, each in its own format"
   // No per-check estimate: the price is per work unit with no cap .
   assert.match(pc.output(), /\$0\.003 per work unit, prepaid\./);   // it was $0.006
   assert.doesNotMatch(pc.output(), /usually costs|a whole check|\$2 to \$6/);
-  // T29 C492 decision 7: charged only where a rule ran for the stack.
-  assert.match(pc.output(), /Only results where a rule ran for the stack are charged, unknown ones included\./);
+  // T29 C580 (owner, 2026-12-09; replaced C492 decision 7): the charge rests on the reads that ran and the record.
+  assert.match(pc.output(), /is charged once per object or table shape, whatever its outcome, and every other practice line once; a read that didn't run is not charged\./);
+  assert.doesNotMatch(pc.output(), /where a rule ran for the stack/);
   assert.doesNotMatch(pc.output(), /Every result is charged/);
   assert.doesNotMatch(pc.output(), /HIPAA gaps|with Custosa\./);
 });
