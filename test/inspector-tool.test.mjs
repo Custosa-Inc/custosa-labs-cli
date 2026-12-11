@@ -278,11 +278,11 @@ test("prices in the descriptions and the README come from shared.json; every res
   }
   assert.doesNotMatch(GUIDANCE_DESCRIPTION, /5 units per started/);
   assert.ok(readme.includes(`New accounts start with $${signupCreditUsd} of credit at the first sign-in`), "states the sign-up credit");
-  // T29 C492 decision 7 (contract H 7): charged only where a rule ran for the stack, and the text says so.
-  const charged = "Only results where a rule ran for the stack are charged, unknown ones included.";
+  // T29 C580 (owner, 2026-12-09; replaced C492 decision 7): the charge rests on the reads that ran and the record.
+  const charged = "a read that didn't run is not charged.";
   assert.ok(DESCRIPTION.includes(charged));
   assert.ok(readme.includes(charged));
-  for (const text of [DESCRIPTION, readme]) assert.doesNotMatch(text, /every result is charged|no-rule-for-the-stack results included/i);
+  for (const text of [DESCRIPTION, readme]) assert.doesNotMatch(text, /every result is charged|no-rule-for-the-stack results included|where a rule ran for the stack/i);
 });
 
 test("the token goes only to the evaluator that issued it", async () => {
@@ -923,10 +923,10 @@ test("the instructions and the description say what the check covers, what it do
 // consent with the person and the harness, and test/t29-interface-text.test.mjs checks no line gates on the person.
 
 /* T29 (o) o2, red first: get_result replaces get_result_page (core o1b: the response is one body with its index, and
- * get_result is the only fetch). The tool count stays 3; no tool takes page, resend or target. */
+ * get_result is the only fetch). No tool takes page, resend or target; T29-P1-C641 adds record as a fourth. */
 test("T29 o2: get_result replaces get_result_page, and no tool takes page, resend or target", async () => {
   const { TOOLS } = await import("../lib/inspector/tool.mjs");
-  assert.deepEqual(TOOLS.map((t) => t.name), ["check_schema", "schema_guidance", "get_result"]);
+  assert.deepEqual(TOOLS.map((t) => t.name), ["check_schema", "schema_guidance", "get_result", "record"]);
   for (const t of TOOLS) {
     for (const k of ["page", "resend", "target"]) assert.ok(!Object.hasOwn(t.inputSchema.properties, k), `${t.name} takes ${k}`);
   }
