@@ -32,8 +32,10 @@ changing anything. Then it:
 4. prints the SQL for the read-only `phisc_ro` role, the Postgres 14 step, the read and write checks and the connection
    entry. Setup never runs SQL itself: you run it, once.
 
-PHI Schema Check is pay per use: $0.003 per work unit, prepaid, with no per-check cap. Only results where a rule
-ran for the stack are charged, unknown ones included. New accounts start with
+PHI Schema Check is pay per use: $0.003 per work unit, prepaid, with no per-check cap. A practice on a read that
+ran (the database catalog and settings, secrets, git history, config and SQL files, the replayed migrations) is charged
+once per object or table shape, whatever its outcome, and every other practice line once; a read that didn't run is not
+charged. New accounts start with
 $10 of credit at the first sign-in. Top up from $5 or redeem a coupon at https://custosa.com/billing to add to it.
 Then start a session in your project and send:
 
@@ -47,7 +49,7 @@ The inspector offers three MCP tools:
 
 | Tool | Goals | What it sends | Cost |
 | ---- | ----- | ------------- | ---- |
-| `check_schema` | check (which also sends answers to its questions), fix, verify | a fact document built from the project: table and column names, settings, rule results and file locations; never code, rows or secret values | $0.003 per work unit, charged exactly the work units a call used; only results where a rule ran for the stack are charged, unknown ones included |
+| `check_schema` | check (which also sends answers to its questions), fix, verify | a fact document built from the project: table and column names, settings, rule results and file locations; never code, rows or secret values | $0.003 per work unit, charged exactly the work units a call used; a practice on a read that ran is charged once per object or table shape, every other practice line once, and a read that didn't run is not charged |
 | `schema_guidance` | plan, pattern, explain | only the advice request: planned table and column names, a stack and need, or a practice id | the advice rate: the same $0.003 per work unit, where a call costs 1 unit per practice check plus 1 unit per started 1,000 characters of content (a guidance answer runs no practice checks), charged exactly the work units it used |
 | `get_result` | a read of a result already returned: one selector its index names, and one part | only the goal, session, selector and part | not charged |
 
@@ -102,9 +104,10 @@ the inspector never reads. It can't learn which files git tracks, so the files c
 (`ignore_unverified`) on every run and a coverage-based result can't pass there. Run the check from the main checkout
 to get full coverage.
 
-Known limit: SQL files, such as migrations under `supabase/migrations/`, aren't analysed. They are listed as not
-analysed (`unsupported_language`), never as passing, and what the database actually holds comes from its catalog
-when the inspector can read it.
+Known limit: the code rules don't read SQL files, such as migrations under `supabase/migrations/`. With no database to
+read, the inspector replays the project's migrations into a throwaway Postgres and reads its catalog the same way;
+every pass that rests on that replay is held, since it never proves what is deployed, and a fail stands. ORM code
+migrations (Rails, Django, Laravel, Knex, TypeORM) aren't replayed.
 
 ## Requirements
 
