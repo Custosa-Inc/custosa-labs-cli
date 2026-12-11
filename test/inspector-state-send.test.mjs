@@ -25,7 +25,13 @@ function rootWith(state) {
   return dir;
 }
 
-function harness({ roots, refuseCommitted = false }) {
+// T29-P1-C621 (P5 cold check C-2): the machine is fixed here, never read from the test process. A finished check writes
+// its dated report only off CI (tool.mjs, ciMode), so with the host's env this file was green in CI and red on a
+// developer machine. These tests are about the committed block, so they run as CI; the developer-machine case is its
+// own test below.
+const ON_CI = { CI: "true" };
+
+function harness({ roots, refuseCommitted = false, stateEnv = ON_CI }) {
   const bodies = [];
   const fetched = [];
   const evaluate = async (body) => {
@@ -36,7 +42,7 @@ function harness({ roots, refuseCommitted = false }) {
   const runCheck = makeRunCheck({ localOnly: false, readToken: () => ({ token: "t", host: "https://e.test" }),
     evaluatorUrl: () => ({ url: "https://e.test", origin: "https://e.test" }),
     clientOptions: { fetch: async (url) => { fetched.push(url); throw new Error("no fetch outside evaluate"); } },
-    environmentFor: () => ({ environment: { value: "unknown", source: "setup" }, note: null }), evaluate,
+    environmentFor: () => ({ environment: { value: "unknown", source: "setup" }, note: null }), evaluate, stateEnv,
     build: async () => ({ notes: [], documents: roots.map((abs, i) => ({ project: i, label: "", nested: false,
       other: i > 0, skipped: false, root_id: String(i).repeat(64), abs, document: { session: null, n: i } })) }) });
   return { runCheck, bodies, fetched };
@@ -47,6 +53,15 @@ test("no file: no block, no note", async () => {
   const out = await h.runCheck({ goal: "check" }, { roots: ["A"] });
   assert.equal(h.bodies[0].committed, undefined);
   assert.equal(out.local_notes, undefined);
+});
+
+test("no file on a developer machine: no block, and the only note is the dated report's", async () => {
+  const h = harness({ roots: [rootWith()], stateEnv: {} });
+  const out = await h.runCheck({ goal: "check" }, { roots: ["A"] });
+  assert.equal(h.bodies[0].committed, undefined);
+  assert.equal(out.local_notes.length, 1);
+  assert.match(out.local_notes[0], /^report_not_written: /, "the stub keeps no stored result, so the report says why");
+  assert.ok(!out.local_notes.some((n) => n.startsWith("state_")), "no state note for a root with no file");
 });
 
 test("the body cap holds the committed block", () => {
