@@ -59,6 +59,12 @@ the folders around them and a plain extension kept: `patients/john.doe@example.c
 `patients/u_<16 hex>.json`, the same text on every run. The inspector screens the whole fact document the way the
 evaluator does and never sends one it would refuse.
 
+The secret scan reads the project's files and its git history: every earlier version of a file that any branch,
+tag or other ref still reaches, read from `.git` in plain JavaScript (git itself is never run). A secret committed and
+removed later is found there. Only the rule, path, line and a keyed fingerprint are sent. When the history can't be
+read in full (a shallow clone, objects borrowed from another repository, a binary key file, the time limit), the scan
+says so and the check never reads the repository as free of secrets.
+
 ```bash
 npx custosa setup --client cursor,claude-code   # only these
 npx custosa setup --environment staging         # mark the environment (in a terminal)
