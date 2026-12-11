@@ -6027,6 +6027,13 @@
           "items": {
             "$ref": "#/$defs/qualified_name"
           }
+        },
+        "auth_schema_present": {
+          "description": "Whether the database has an `auth` schema. false only on a read that ran and found none, which makes auth-users-not-exposed not applicable; absent or null is not read, never none (T29-P1-C662).",
+          "type": [
+            "boolean",
+            "null"
+          ]
         }
       }
     },

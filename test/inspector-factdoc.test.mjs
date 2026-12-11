@@ -102,7 +102,7 @@ test("the shipped response schema takes exposure_suspected wherever it takes a r
 
 test("the shipped schemas are the contract's copies, and contracts.mjs names the commit", () => {
   // The fixtures are byte-for-byte copies of the evaluator's schemas, named by the evaluator commit each came from.
-  const fixture = JSON.parse(readFileSync(new URL("./fixtures/contracts/fact_document.schema.8e1fa3f3.json", import.meta.url), "utf8"));
+  const fixture = JSON.parse(readFileSync(new URL("./fixtures/contracts/fact_document.schema.32384e49.json", import.meta.url), "utf8"));
   assert.deepEqual(FACT_SCHEMA, fixture);
   assert.deepEqual(RESPONSE_SCHEMA, JSON.parse(readFileSync(new URL("./fixtures/contracts/response.schema.a1b1fff1.json", import.meta.url), "utf8")));
   assert.equal(FACT_SCHEMA.$id, "https://custosa.com/schemas/fact-document/2");
@@ -110,7 +110,7 @@ test("the shipped schemas are the contract's copies, and contracts.mjs names the
   assert.ok(!JSON.stringify(RESPONSE_SCHEMA).includes("server_version"));
   assert.ok(RESPONSE_SCHEMA.$defs.evaluate_response.properties.not_used);
   assert.ok(RESPONSE_SCHEMA.$defs.evaluate_response.properties.verdicts_unsettled); // T29-P1-C204 item 3
-  assert.match(SOURCE_COMMIT, /^8e1fa3f3/); // the evaluator commit the fact schema was last copied from
+  assert.match(SOURCE_COMMIT, /^32384e49/); // the evaluator commit the fact schema was last copied from
   assert.ok(!FACT_SCHEMA.$defs.query_hba_rules);
   // other_execute_roles is optional, so a row from an older CLI stays valid and core holds the function.
   assert.ok(FACT_SCHEMA.$defs.row_definer_functions.properties.other_execute_roles);
@@ -118,6 +118,9 @@ test("the shipped schemas are the contract's copies, and contracts.mjs names the
   // api_grantee is optional, so a row whose flag the CLI can't read stays valid and core holds it.
   assert.equal(FACT_SCHEMA.$defs.row_default_acl.properties.api_grantee.type, "boolean");
   assert.ok(!FACT_SCHEMA.$defs.row_default_acl.required.includes("api_grantee"));
+  // auth_schema_present is optional (T29-P1-C662), so an older CLI's row stays valid and core keeps today's line.
+  assert.deepEqual(FACT_SCHEMA.$defs.row_exposed_schemas.properties.auth_schema_present.type, ["boolean", "null"]);
+  assert.ok(!FACT_SCHEMA.$defs.row_exposed_schemas.required.includes("auth_schema_present"));
   // the three columns an older inspector left out are required now (no compatibility). The CLI
   // sends each on every row, so its own documents stay valid.
   for (const [row, col] of [["row_views", "definer_calls"], ["row_exposed_schemas", "auth_definers"], ["row_rls_policies", "references_row"]]) {
