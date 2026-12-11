@@ -3815,6 +3815,88 @@
           "type": "string",
           "maxLength": 500
         },
+        "checklist": {
+          "description": "T29-P1-C641 item 1: on a session's first check or verify answer only, the whole applicable checklist inline, one line per practice the readiness block applies (its by_practice lines), in id order. where says to check every place in the repository, mounted or not. Each line is '<practice id> (<severity>, <state>[: <open reasons>]): <plain line>' (the state a practice line's, from the check's own reads; an open practice's reasons as index.open has them on a later answer, which says what wasn't read and why, T29-P1-C648), then ' Look for: ' and what to look for (the guidance's any items, then those of each stack this run saw) joined by '; '. Past the client's limit the stack items go first, then whole look_for lists, settled lines and lowest severity first, each line then ending in ' [look_for not shown]' (one that lost only its stack items ends in ' [stack items not shown]'), and cut says how to fetch them; the practice lines are never cut.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "where",
+            "practices"
+          ],
+          "properties": {
+            "where": {
+              "type": "string",
+              "maxLength": 1000
+            },
+            "practices": {
+              "type": "array",
+              "maxItems": 200,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 8000,
+                "pattern": "^[a-z0-9][a-z0-9-]{0,63} \\((critical|high|medium|low), (fail|open|unread|pass|not_applicable)(: [a-z_]+(, [a-z_]+)*)?\\): "
+              }
+            },
+            "cut": {
+              "type": "string",
+              "maxLength": 500
+            }
+          }
+        },
+        "rows_recorded": {
+          "description": "T29-P1-C641 item 2: on a call that sent rows, how many of them were kept.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 500
+        },
+        "rows_refused": {
+          "description": "T29-P1-C641 item 2: on a call that sent rows, each row not kept: its index i in the sent list and why. bad_row: not an object of the row's keys; unknown_practice: no such practice; not_applicable: this check doesn't apply that practice (not on its checklist); bad_place: neither or both of at and object, or a place of the wrong shape (a path from the root, lines from 1, start before end); values_in_place: the place reads as a value; bad_outcome: not problem, ok or nothing_found; duplicate_in_call: the same practice and place as an earlier row of the call.",
+          "type": "array",
+          "maxItems": 500,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "i",
+              "reason"
+            ],
+            "properties": {
+              "i": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 499
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "bad_row",
+                  "unknown_practice",
+                  "not_applicable",
+                  "bad_place",
+                  "values_in_place",
+                  "bad_outcome",
+                  "duplicate_in_call"
+                ]
+              }
+            }
+          }
+        },
+        "rows_total": {
+          "description": "T29-P1-C641 item 2: on a call that sent rows, how many rows the session holds now (one per practice and place).",
+          "type": "integer",
+          "minimum": 0
+        },
+        "rows_missing": {
+          "description": "T29-P1-C641 items 3 and 4: in a session that records rows (a call of it sent rows), the applicable practices that still need a row, by id; present only while one does, and the run is in_progress until none does. A practice is covered by a row, by a person's answer, or, where its detection doesn't read code, by a fixed read that settled it (pass, fail or not_applicable).",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 200,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          }
+        },
         "readiness": {
           "$ref": "#/$defs/readiness"
         },
@@ -5114,14 +5196,12 @@
       }
     },
     "result_index": {
-      "description": "T29 (o), contract C: the whole result of this call, never cut. result_counts count every result; one line per practice (worst wins: fail, then open, then pass, then not_applicable); every fail on one line, or, when those lines alone would pass the client's tool-output limit, the fails grouped by practice with fails_grouped; the open results grouped by practice; every question in full; one line per concern and per fix; and the named lists. Each group names the get_result selector that lists it.",
+      "description": "T29 (o), contract C: the whole result of this call, never cut. result_counts count every result; one line per practice (worst wins: fail, then open, then pass, then not_applicable); every fail on one line, or, when those lines alone would pass the client's tool-output limit, the fails grouped by practice with fails_grouped; the open results grouped by practice; every question in full; one line per concern and per fix; and the named lists. Each group names the get_result selector that lists it. T29-P1-C641 item 1: on an answer that carries checklist, practices and open are left out, since each checklist line has its practice's state and severity.",
       "type": "object",
       "additionalProperties": false,
       "required": [
         "result_counts",
-        "practices",
         "fails",
-        "open",
         "questions",
         "concerns",
         "fixes",
@@ -5353,7 +5433,7 @@
           }
         },
         "show_person": {
-          "description": "T29-P1-C599 (arm 3): the list to show the person as it is. Each practice in practices once, by its state there: pass under passed, fail under failed, not_applicable under not_applicable, open under not_passed.practices. Every practice under not_passed reads shown (\"not passed: needs review\"); its reasons are its index.open line's. not_passed.assistant_not_taken names each of them the assistant sent a verdict on that the check didn't take: the verdict (assistant_said) and why it didn't settle (why, as verdicts_unsettled has it for that practice and verdict). A practice whose open lines hold different verdicts has one entry per distinct verdict, in the order its lines first show them (T29-P1-C612, P2 C866 low 2). Only a practice under passed passed. By practice id.",
+          "description": "T29-P1-C599 (arm 3): the list to show the person as it is. Each practice in practices once, by its state there: pass under passed, fail under failed, not_applicable under not_applicable, open under not_passed.practices. Every practice under not_passed reads shown (\"not passed: needs review\"); its reasons are its index.open line's (on a first answer, whose index has no open groups, its checklist line's, T29-P1-C648). not_passed.assistant_not_taken names each of them the assistant sent a verdict on that the check didn't take: the verdict (assistant_said) and why it didn't settle (why, as verdicts_unsettled has it for that practice and verdict). A practice whose open lines hold different verdicts has one entry per distinct verdict, in the order its lines first show them (T29-P1-C612, P2 C866 low 2). Only a practice under passed passed. By practice id.",
           "type": "object",
           "additionalProperties": false,
           "required": [
