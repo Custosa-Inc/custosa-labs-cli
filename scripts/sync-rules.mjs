@@ -32,9 +32,10 @@ export const RULES_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..", 
 export const SOURCE_PIN = resolve(dirname(fileURLToPath(import.meta.url)), "..", "ruleset-source.json");
 export const CONTRACTS_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..", "lib", "inspector"); // holds contracts/
 const RULESET_ID = /^[0-9]{4}-[0-9]{2}-[0-9]{2}\.[0-9a-f]{8}$/;
-// value_screen_words.json: the value screen's common words, listed by core's build_ruleset
-// DATA_FILES under app/knowledge, so rules/value_screen_words.json; valueshape.mjs reads it there.
-const LISTED_PATH = /^(?:rules\/[a-z0-9][a-z0-9-]{0,63}\/[A-Za-z0-9._-]{1,128}|queries\/[a-z_]{1,40}\.(?:sql|yml)|value_screen_words\.json)$/;
+// The data files core's build_ruleset lists by name (DATA_FILES under app/knowledge): value_screen_words.json, the value
+// screen's common words, which valueshape.mjs reads as rules/value_screen_words.json, and supabase_demo_secrets.json,
+// the Supabase demo signing secrets, which secret-patterns.mjs reads as rules/supabase_demo_secrets.json (T29 RS15).
+const LISTED_PATH = /^(?:rules\/[a-z0-9][a-z0-9-]{0,63}\/[A-Za-z0-9._-]{1,128}|queries\/[a-z_]{1,40}\.(?:sql|yml)|value_screen_words\.json|supabase_demo_secrets\.json)$/;
 // The schemas, the cited facts' fact_schema.json (T29 line item h, contract 2.6), and the free-text screen's rule file,
 // its three name lists and their license notices, which core's build_ruleset lists as contracts so the ruleset id
 // covers them.
