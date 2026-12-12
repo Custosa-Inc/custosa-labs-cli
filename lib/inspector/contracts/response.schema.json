@@ -4153,7 +4153,7 @@
         "index": {
           "$ref": "#/$defs/result_index"
         },
-        "findings": {
+        "records": {
           "$ref": "#/$defs/findings_overview"
         }
       },
@@ -5741,7 +5741,7 @@
       }
     },
     "get_result_response": {
-      "description": "T29 (o): a get_result answer. matched is the full count; results hold the matches with the part asked for from from, as many as fit the client's tool-output limit, and next_from names the next while more remain; a list past the limit answers sub_index, one line per page of entries. A single match is always whole. A selector that matches nothing answers matched 0 with the values that would match (values). is_fetch_only, charged 0.",
+      "description": "T29 (o): a get_result answer. matched is the full count; results hold the matches with the part asked for from from, as many as fit the client's tool-output limit, and next_from names the next while more remain; a list past the limit answers sub_index, one line per range of entries. A single match is always whole. A selector that matches nothing answers matched 0 with the values that would match (values). is_fetch_only, charged 0.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -6422,7 +6422,7 @@
       }
     },
     "findings_response": {
-      "description": "T29 findings DB: a query, read or answer on the session's last check, verify or fix. query: every record matched, a page of record lines from offset (next_offset while more remain) and counts by group, always with the totals. read: short lines for the records asked for (id, place, state, findings count, evidence summary), or with detail one record's every finding in full, grouped by practice, each practice's guidance and answer codes once; records says how many of how many, unanswered_ids lists this batch's unanswered ids. answer: how many were taken and each refused one by index with its reason. Every answer carries the ledger. Query and read are fetch-only; none is charged.",
+      "description": "T29 findings DB: a query, read or answer on the session's last check, verify or fix. query: every record matched, up to 200 record lines from offset (next_offset while more remain) and counts by group, always with the totals. read: short lines for the records asked for (id, place, state, findings count, evidence summary), or with detail one record's every finding in full, grouped by practice, each practice's guidance and answer codes once; records says how many of how many, unanswered_ids lists this batch's unanswered ids. answer: how many were taken and each refused one by index with its reason. Every answer carries the ledger. Query and read are fetch-only; none is charged.",
       "type": "object",
       "additionalProperties": false,
       "required": [
