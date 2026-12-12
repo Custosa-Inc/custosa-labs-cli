@@ -3558,7 +3558,7 @@
           }
         },
         "to_commit": {
-          "description": "Entries the CLI writes to the state file (contract 2.3 \u00a75.2): only for this body's person choices the core accepted whose token still equals the one the person was asked on. Empty until B28 brings options.",
+          "description": "Entries the CLI writes to the state file (contract 2.3 §5.2): only for this body's person choices the core accepted whose token still equals the one the person was asked on. Empty until B28 brings options.",
           "type": "array",
           "maxItems": 1000,
           "items": {
@@ -6798,6 +6798,19 @@
                                 "type": "string",
                                 "maxLength": 600
                               }
+                            },
+                            "second_look": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "agree"
+                              ],
+                              "description": "T29 I-2: whether a second look (a fresh Claude reading the record) agreed. Its reason text is not kept.",
+                              "properties": {
+                                "agree": {
+                                  "type": "boolean"
+                                }
+                              }
                             }
                           }
                         }
@@ -6861,7 +6874,8 @@
                   "fail_observed",
                   "not_cleared",
                   "not_at_place",
-                  "detail_not_read"
+                  "detail_not_read",
+                  "second_look_needed"
                 ]
               },
               "do": {
