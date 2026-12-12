@@ -2,6 +2,7 @@
 // middle of a file ends as a crash (the file is rule_error, never a pass), and the next file runs clean in a fresh
 // worker. And a file whose one rule matches more than a spread can hold (about 120,000 arguments) is gathered without
 // a stack overflow on the main thread, which used to throw from the worker's message listener and end the process.
+// The matches are what fill the heap here: ast-grep's parse trees are native memory, outside the V8 cap (C1136).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MatchWorker } from "../lib/inspector/rules.mjs";
