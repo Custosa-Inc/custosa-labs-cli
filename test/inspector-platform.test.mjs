@@ -6,7 +6,7 @@ import { chmodSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Ajv2020Module from "ajv/dist/2020.js";
-import { collectPlatform, loadPlatformConfig, signV4, SETTING_KEYS, toFactPlatform, CONTRACT_KEYS, parseLogFilter, gcsKeeps,
+import { collectPlatform, loadPlatformConfig, signV4, SETTING_KEYS, toFactPlatform, CONTRACT_KEYS, CONTRACT_KEYS_ADDED, parseLogFilter, gcsKeeps,
   bigqueryKeeps, azurePolicyKeeps, SUPABASE_PAT_NOTE } from "../lib/inspector/platform.mjs";
 
 const FIXTURES = new URL("./fixtures/platform/", import.meta.url);
@@ -208,6 +208,7 @@ test("Supabase: the Management API settings the practices need", async () => {
     high_compliance: null, auth_mfa_enabled: true, auth_webauthn_enabled: false, leaked_password_protection: false,
     email_confirmation_required: true, anonymous_sign_ins_enabled: false, password_min_length: 15,
     otp_expiry_seconds: 3600, refresh_token_rotation: true, captcha_enabled: false,
+    login_rate_limited: null, // the fixture's auth config has no rate_limit_* fields (T29 FP3 slice 2)
   });
   assert.deepEqual(Object.keys(out.settings), [...SETTING_KEYS.supabase]);
   assert.equal(calls.length, 5);
@@ -544,7 +545,8 @@ function fact(res) {
   const out = toFactPlatform(res);
   const doc = { platform: out.platform, collection: [out.collection] };
   assert.ok(validateFact(doc), JSON.stringify(validateFact.errors));
-  assert.deepEqual(Object.keys(out.platform.settings), [...SCHEMA.properties.platform.properties.settings.required]);
+  assert.deepEqual(Object.keys(out.platform.settings), [...SCHEMA.properties.platform.properties.settings.required,
+    ...CONTRACT_KEYS_ADDED]); // T29 FP3 slice 2: the optional keys, sent last
   if (!["ok", "empty", "truncated"].includes(out.collection.status)) {
     assert.ok(Object.values(out.platform.settings).every((v) => v === "not_read"));
   }
@@ -555,38 +557,42 @@ function fact(res) {
 
 /* The v2.1 settings block: every key not_read except those given. */
 const v2 = (given) => Object.fromEntries(CONTRACT_KEYS.map((k) => [k, given[k] ?? "not_read"]));
+/* T29 FP3 slice 2: the Supabase-only auth keys, not_offered on another provider. */
+const NOT_SUPABASE = Object.fromEntries(CONTRACT_KEYS_ADDED.map((k) => [k, "not_offered"]));
 
 test("toFactPlatform: Supabase, RDS, Cloud SQL, Azure and Firebase results fit the contract", async () => {
-  assert.deepEqual(CONTRACT_KEYS, SCHEMA.properties.platform.properties.settings.required);
+  assert.deepEqual(CONTRACT_KEYS, [...SCHEMA.properties.platform.properties.settings.required, ...CONTRACT_KEYS_ADDED]);
   let out = fact(await collectPlatform(SUPABASE, { fetch: stub(supabaseRoute()).fetch }));
   assert.deepEqual(out, {
     platform: { provider: "supabase", settings: v2({ ssl_enforced: "on", network_restricted: "on", pitr_enabled: "on",
       auth_mfa_enabled: "on", leaked_password_protection: "off", password_min_length_15: "on",
-      password_min_length_8: "on", log_retention: "not_offered" }) },
-    collection: { collector: "platform", status: "ok", count: 7, reason: null },
+      password_min_length_8: "on", log_retention: "not_offered",
+      // T29 FP3 slice 2: the fixture's auth config sets all four; it has no rate limits, so login_rate_limited not_read
+      email_confirmation_required: "on", anonymous_sign_ins_off: "on", otp_expiry_1h: "on", refresh_token_rotation: "on" }) },
+    collection: { collector: "platform", status: "ok", count: 11, reason: null },
   });
   out = fact(await collectPlatform(RDS, { fetch: stub(rdsRoute()).fetch, now: NOW }));
   assert.deepEqual(out, {
     platform: { provider: "aws", settings: v2({ ssl_enforced: "on", network_restricted: "on", pitr_enabled: "on",
       high_compliance: "not_offered", auth_mfa_enabled: "not_offered", leaked_password_protection: "not_offered",
-      log_export: "on", log_retention: "on" }) },
+      log_export: "on", log_retention: "on", ...NOT_SUPABASE }) },
     collection: { collector: "platform", status: "ok", count: 5, reason: null },
   });
   out = fact(await collectPlatform(CLOUDSQL, { fetch: stub(cloudsqlRoute()).fetch }));
   assert.deepEqual(out, {
     platform: { provider: "gcp", settings: v2({ ssl_enforced: "on", network_restricted: "off", pitr_enabled: "on",
       high_compliance: "not_offered", auth_mfa_enabled: "not_offered", leaked_password_protection: "not_offered",
-      log_export: "on", log_retention: "on" }) },
+      log_export: "on", log_retention: "on", ...NOT_SUPABASE }) },
     collection: { collector: "platform", status: "ok", count: 5, reason: null },
   });
   out = fact(await collectPlatform(AZURE, { fetch: stub(azureRoute()).fetch }));
   assert.deepEqual(out, {
-    platform: { provider: "azure", settings: v2({ high_compliance: "not_offered", log_export: "on", log_retention: "on" }) },
+    platform: { provider: "azure", settings: v2({ high_compliance: "not_offered", log_export: "on", log_retention: "on", ...NOT_SUPABASE }) },
     collection: { collector: "platform", status: "ok", count: 2, reason: null },
   });
   out = fact(await collectPlatform(FIREBASE, { fetch: stub(gcpRoute(FIREBASE_ROUTES)).fetch }));
   assert.deepEqual(out, {
-    platform: { provider: "firebase", settings: v2({ high_compliance: "not_offered", log_export: "on", log_retention: "on" }) },
+    platform: { provider: "firebase", settings: v2({ high_compliance: "not_offered", log_export: "on", log_retention: "on", ...NOT_SUPABASE }) },
     collection: { collector: "platform", status: "ok", count: 2, reason: null },
   });
 });
@@ -602,7 +608,7 @@ test("toFactPlatform: a partial read is truncated, failures and no token map to 
   // A failed read a contract key rests on: truncated, with that read's reason.
   let out = fact(await collectPlatform(SUPABASE, { fetch: stub(supabaseRoute({
     "/billing/addons": { status: 403, body: "{}" } })).fetch }));
-  assert.deepEqual(out.collection, { collector: "platform", status: "truncated", count: 6, reason: "not_permitted" });
+  assert.deepEqual(out.collection, { collector: "platform", status: "truncated", count: 10, reason: "not_permitted" });
   assert.equal(out.platform.settings.pitr_enabled, "not_read");
   // The advisors are no longer read, so their failure can't touch the contract block.
   out = fact(await collectPlatform(SUPABASE, { fetch: stub(supabaseRoute({
