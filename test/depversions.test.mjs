@@ -439,3 +439,13 @@ test("the fact document leaves files.dependency_versions out on a walk gap, with
   assert.equal(doc.files.dependency_versions, undefined);
   assert.equal(validateFactDocument(doc), null);
 });
+
+test("package.json: an npm alias of a listed package under another key sends that package's range (C1208 med 3)", async () => {
+  const manifest = { dependencies: { "x-hono": "npm:hono@4.0.0", express: "npm:express@4" }, devDependencies: { n: "npm:next@^16.2.11" } };
+  const [alone] = await versions({ "package.json": JSON.stringify(manifest) });
+  assert.deepEqual(pkgs(alone), [["hono", [], "4.0.0", false], ["next", [], "^16.2.11", false]]);
+  const lock = { lockfileVersion: 3, packages: { "": {}, "node_modules/x-hono": { name: "hono", version: "4.0.0", resolved: TGZ("hono", "4.0.0") } } };
+  const both = byPath(await versions({ "package.json": JSON.stringify(manifest), "package-lock.json": JSON.stringify(lock) }));
+  assert.deepEqual(pkgs(both["package.json"]), [["hono", [], null, false], ["next", [], "^16.2.11", false]]);
+  assert.deepEqual(pkgs(both["package-lock.json"]), [["hono", ["4.0.0"], null, false]]);
+});
