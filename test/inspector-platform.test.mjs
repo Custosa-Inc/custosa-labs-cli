@@ -561,8 +561,9 @@ test("toFactPlatform: Supabase, RDS, Cloud SQL, Azure and Firebase results fit t
   let out = fact(await collectPlatform(SUPABASE, { fetch: stub(supabaseRoute()).fetch }));
   assert.deepEqual(out, {
     platform: { provider: "supabase", settings: v2({ ssl_enforced: "on", network_restricted: "on", pitr_enabled: "on",
-      auth_mfa_enabled: "on", leaked_password_protection: "off", log_retention: "not_offered" }) },
-    collection: { collector: "platform", status: "ok", count: 5, reason: null },
+      auth_mfa_enabled: "on", leaked_password_protection: "off", password_min_length_15: "on",
+      password_min_length_8: "on", log_retention: "not_offered" }) },
+    collection: { collector: "platform", status: "ok", count: 7, reason: null },
   });
   out = fact(await collectPlatform(RDS, { fetch: stub(rdsRoute()).fetch, now: NOW }));
   assert.deepEqual(out, {
@@ -601,7 +602,7 @@ test("toFactPlatform: a partial read is truncated, failures and no token map to 
   // A failed read a contract key rests on: truncated, with that read's reason.
   let out = fact(await collectPlatform(SUPABASE, { fetch: stub(supabaseRoute({
     "/billing/addons": { status: 403, body: "{}" } })).fetch }));
-  assert.deepEqual(out.collection, { collector: "platform", status: "truncated", count: 4, reason: "not_permitted" });
+  assert.deepEqual(out.collection, { collector: "platform", status: "truncated", count: 6, reason: "not_permitted" });
   assert.equal(out.platform.settings.pitr_enabled, "not_read");
   // The advisors are no longer read, so their failure can't touch the contract block.
   out = fact(await collectPlatform(SUPABASE, { fetch: stub(supabaseRoute({
