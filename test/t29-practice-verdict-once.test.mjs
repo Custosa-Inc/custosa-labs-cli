@@ -93,12 +93,9 @@ test("a practice named twice keeps the per-line count", () => {
   assert.match(text, /rls-enabled is named twice/);
 });
 
-test("with no practice list, the fails listed by practice are its own lines", () => {
-  const fails = [...Array(32)].map((_, i) => ({ finding: `f${i}`, practice_id: "phi-responses-not-cached", object: `o${i}` }))
-    .concat([...Array(5)].map((_, i) => ({ finding: `r${i}`, practice_id: "rls-enabled", object: `p${i}` })))
-    .concat([...Array(13)].map((_, i) => ({ finding: `a${i}`, practice_id: "audit-log", object: `q${i}` })));
-  const index = { ...INDEX(COUNTS({ fail_by_practice_verdict: NAMED, fail_counting_verdicts_once: 15 }), []), fails };
-  assert.match(textFor({ ...EVALUATE_OK, index }, { full: false }), /15 failing \(50 lines\)/);
+// T29 findings DB: the index no longer lists fails, so with no practice list nothing names a practice's own lines and
+// the per-line count stays.
+test("with no practice list, the per-line count stays", () => {
   const none = INDEX(COUNTS({ fail_by_practice_verdict: NAMED, fail_counting_verdicts_once: 15 }), []);
   assert.match(textFor({ ...EVALUATE_OK, index: none }, { full: false }), /50 failing,/);
 });
