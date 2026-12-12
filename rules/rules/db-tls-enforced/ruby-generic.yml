@@ -131,16 +131,6 @@ rule:
                       kind: interpolation
                 - kind: simple_symbol
                 - kind: delimited_symbol
-          - kind: pair
-            has:
-              field: key
-              any:
-              - kind: hash_key_symbol
-                regex: '^sslrootcert$'
-              - kind: simple_symbol
-                regex: '^:sslrootcert$'
-              - kind: string
-                regex: '^["'']sslrootcert["'']$'
           - kind: string
-            regex: '(?i)(sslmode=(disable|allow|prefer|require|verify-ca|verify-full)\b|sslrootcert=)'
+            regex: '(?i)(sslmode=(disable|allow|prefer|require|verify-ca|verify-full)\b)'
 min_engine: 0.39.0

@@ -65,5 +65,5 @@ rule:
         has:
           stopBy: end
           kind: string_literal
-          regex: '(?i)(sslmode=(disable|allow|prefer|require|verify-ca|verify-full)\b|sslrootcert=|\bssl=(true|false)\b|sslfactory=)'
+          regex: '(?i)(sslmode=(disable|allow|prefer|require|verify-ca|verify-full)\b|\bssl=(true|false)\b|sslfactory=)'
 min_engine: 0.39.0

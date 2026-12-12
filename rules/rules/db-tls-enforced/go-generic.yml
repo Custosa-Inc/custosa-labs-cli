@@ -86,7 +86,7 @@ rule:
           stopBy: end
           any:
           - kind: interpreted_string_literal
-            regex: '(?i)(sslmode=(disable|allow|prefer|require|verify-ca|verify-full)\b|sslrootcert=)'
+            regex: '(?i)(sslmode=(disable|allow|prefer|require|verify-ca|verify-full)\b)'
           - kind: raw_string_literal
-            regex: '(?i)(sslmode=(disable|allow|prefer|require|verify-ca|verify-full)\b|sslrootcert=)'
+            regex: '(?i)(sslmode=(disable|allow|prefer|require|verify-ca|verify-full)\b)'
 min_engine: 0.39.0
