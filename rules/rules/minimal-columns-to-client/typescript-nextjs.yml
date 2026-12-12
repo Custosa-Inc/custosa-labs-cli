@@ -1,8 +1,8 @@
 # Supabase queries in Next.js client code (files marked "use client"), one item each: a select() on a from(...) chain
 # (after an insert, update or upsert too) or on a variable holding one, with no argument or a literal list. The
 # control is a literal that names columns; select() and any list with * are a violation (every column reaches the
-# browser). A column list held in a variable is left out (not read), and a server component that passes whole rows to
-# a client component is not seen.
+# browser). A column list held in a variable is left out (not read). Server code is read by the server-rows-sent and
+# server-whole-rows rules below.
 id: minimal-columns-to-client.typescript-nextjs.client-select
 practice_id: minimal-columns-to-client
 language: typescript
@@ -141,4 +141,261 @@ rule:
             regex: '\*'
           - kind: template_string
             regex: '\*'
+min_engine: 0.39.0
+---
+# Whole rows read in Next.js server code (files not marked "use client": route handlers, pages/api routes, server
+# actions, server components), one each: a Supabase select() or a list with *, a Prisma or Drizzle query-API
+# findMany, findUnique or findFirst with no select or columns key, a Drizzle select() with no field list, or SQL text
+# selecting *. Read sent straight to the client (the argument of a json() response, or returned from a "use server"
+# file): a violation. Any other such read is evidence: the rules can't follow it to the client, so the result is
+# unknown. Rows kept in a variable and later sent, or passed as props, are that evidence.
+id: minimal-columns-to-client.typescript-nextjs.server-rows-sent
+practice_id: minimal-columns-to-client
+language: typescript
+frameworks:
+- nextjs
+kind: violation
+rule:
+  all:
+  - any:
+    # Supabase: select() or a list with * on a from(...) chain, or on a variable holding one
+    - all:
+      - kind: call_expression
+      - has:
+          field: function
+          kind: member_expression
+          has:
+            field: property
+            kind: property_identifier
+            regex: '^select$'
+      - any:
+        - has:
+            field: function
+            kind: member_expression
+            has:
+              field: object
+              stopBy: end
+              pattern: '$C.from($T)'
+        - all:
+          - pattern: '$Q.select($$$)'
+          - inside:
+              stopBy: end
+              any:
+              - kind: arrow_function
+              - kind: function_expression
+              - kind: function_declaration
+              - kind: method_definition
+              - kind: program
+              has:
+                stopBy: end
+                kind: variable_declarator
+                pattern:
+                  context: 'const $Q = $V'
+                  selector: variable_declarator
+                has:
+                  field: value
+                  stopBy: end
+                  pattern: '$C.from($T)'
+      - any:
+        - has:
+            field: arguments
+            kind: arguments
+            regex: '^\(\s*\)$'
+        - has:
+            field: arguments
+            kind: arguments
+            has:
+              any:
+              - kind: string
+                regex: '\*'
+              - kind: template_string
+                regex: '\*'
+    # Prisma, and Drizzle's query API: <client>.<model>.findMany/findUnique/findFirst(...) with no select or columns key
+    - all:
+      - kind: call_expression
+      - has:
+          field: function
+          kind: member_expression
+          all:
+          - has:
+              field: property
+              kind: property_identifier
+              regex: '^(findMany|findUnique|findFirst|findUniqueOrThrow|findFirstOrThrow)$'
+          - has:
+              field: object
+              kind: member_expression
+      - not:
+          has:
+            field: arguments
+            kind: arguments
+            has:
+              kind: object
+              has:
+                kind: pair
+                has:
+                  field: key
+                  kind: property_identifier
+                  regex: '^(select|columns)$'
+    # Drizzle: db.select().from(table), select() with no field list
+    - all:
+      - kind: call_expression
+      - pattern: '$D.select().from($$$A)'
+    # SQL text that selects every column
+    - kind: string
+      regex: '[Ss][Ee][Ll][Ee][Cc][Tt]\s+(\w+\.)?\*\s+[Ff][Rr][Oo][Mm]\s'
+    - kind: template_string
+      regex: '[Ss][Ee][Ll][Ee][Cc][Tt]\s+(\w+\.)?\*\s+[Ff][Rr][Oo][Mm]\s'
+  - not:
+      inside:
+        kind: program
+        stopBy: end
+        has:
+          kind: expression_statement
+          regex: '^[''"]use client[''"]'
+  - any:
+    # the read, or its await, is the argument of a json() response (NextResponse.json, Response.json, res.json)
+    - inside:
+        kind: arguments
+        inside:
+            kind: call_expression
+            has:
+              field: function
+              kind: member_expression
+              has:
+                field: property
+                kind: property_identifier
+                regex: '^json$'
+    - inside:
+        kind: await_expression
+        inside:
+          kind: arguments
+          inside:
+              kind: call_expression
+              has:
+                field: function
+                kind: member_expression
+                has:
+                  field: property
+                  kind: property_identifier
+                  regex: '^json$'
+    # the read, or its await, is returned from a function in a "use server" file (a server action)
+    - all:
+      - any:
+        - inside:
+            kind: return_statement
+        - inside:
+            kind: await_expression
+            inside:
+              kind: return_statement
+      - inside:
+          kind: program
+          stopBy: end
+          has:
+            kind: expression_statement
+            regex: '^[''"]use server[''"]'
+min_engine: 0.39.0
+---
+id: minimal-columns-to-client.typescript-nextjs.server-whole-rows
+practice_id: minimal-columns-to-client
+language: typescript
+frameworks:
+- nextjs
+kind: evidence
+rule:
+  all:
+  - any:
+    # Supabase: select() or a list with * on a from(...) chain, or on a variable holding one
+    - all:
+      - kind: call_expression
+      - has:
+          field: function
+          kind: member_expression
+          has:
+            field: property
+            kind: property_identifier
+            regex: '^select$'
+      - any:
+        - has:
+            field: function
+            kind: member_expression
+            has:
+              field: object
+              stopBy: end
+              pattern: '$C.from($T)'
+        - all:
+          - pattern: '$Q.select($$$)'
+          - inside:
+              stopBy: end
+              any:
+              - kind: arrow_function
+              - kind: function_expression
+              - kind: function_declaration
+              - kind: method_definition
+              - kind: program
+              has:
+                stopBy: end
+                kind: variable_declarator
+                pattern:
+                  context: 'const $Q = $V'
+                  selector: variable_declarator
+                has:
+                  field: value
+                  stopBy: end
+                  pattern: '$C.from($T)'
+      - any:
+        - has:
+            field: arguments
+            kind: arguments
+            regex: '^\(\s*\)$'
+        - has:
+            field: arguments
+            kind: arguments
+            has:
+              any:
+              - kind: string
+                regex: '\*'
+              - kind: template_string
+                regex: '\*'
+    # Prisma, and Drizzle's query API: <client>.<model>.findMany/findUnique/findFirst(...) with no select or columns key
+    - all:
+      - kind: call_expression
+      - has:
+          field: function
+          kind: member_expression
+          all:
+          - has:
+              field: property
+              kind: property_identifier
+              regex: '^(findMany|findUnique|findFirst|findUniqueOrThrow|findFirstOrThrow)$'
+          - has:
+              field: object
+              kind: member_expression
+      - not:
+          has:
+            field: arguments
+            kind: arguments
+            has:
+              kind: object
+              has:
+                kind: pair
+                has:
+                  field: key
+                  kind: property_identifier
+                  regex: '^(select|columns)$'
+    # Drizzle: db.select().from(table), select() with no field list
+    - all:
+      - kind: call_expression
+      - pattern: '$D.select().from($$$A)'
+    # SQL text that selects every column
+    - kind: string
+      regex: '[Ss][Ee][Ll][Ee][Cc][Tt]\s+(\w+\.)?\*\s+[Ff][Rr][Oo][Mm]\s'
+    - kind: template_string
+      regex: '[Ss][Ee][Ll][Ee][Cc][Tt]\s+(\w+\.)?\*\s+[Ff][Rr][Oo][Mm]\s'
+  - not:
+      inside:
+        kind: program
+        stopBy: end
+        has:
+          kind: expression_statement
+          regex: '^[''"]use client[''"]'
 min_engine: 0.39.0
