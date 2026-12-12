@@ -91,11 +91,10 @@ test("PC4: non-object arguments get JSON-RPC -32602", async () => {
   await s.end();
 });
 
-test("PC4: not signed in, unreachable, low balance and evaluator 4xx/5xx are isError results with the next step", async () => {
+test("PC4: not signed in, unreachable and evaluator 4xx/5xx are isError results with the next step", async () => {
   const answers = [
     localError("sign_in_required"),
     localError("evaluator_unreachable"),
-    { error: "insufficient_balance", next_step: "Add credit, then call check_schema again.", correlation_id: "corr_12345678", balance: 0, currency: "usd", top_up_url: "https://custosa.com/billing" },
     { error: "unavailable", next_step: "Wait, then call check_schema again.", correlation_id: "corr_12345678", retry_after_seconds: 5 },
     { error: "internal_error", next_step: "Call check_schema again.", correlation_id: "corr_12345678" },
   ];
@@ -107,7 +106,7 @@ test("PC4: not signed in, unreachable, low balance and evaluator 4xx/5xx are isE
     assert.equal(res.isError, true, a.error);
     assert.equal(res.structuredContent, undefined);
     assert.ok(res.content[0].text.startsWith(a.next_step), res.content[0].text);
-    if (a.top_up_url) assert.match(res.content[0].text, /Top up: https:\/\/custosa\.com\/billing/);
+    assert.doesNotMatch(res.content[0].text, /top up|top-up|add credit/i);   // T29 BZ7: the balance gates nothing
   }
   assert.match(LOCAL.evaluator_unreachable, /check the connection/);
   await s.end();
