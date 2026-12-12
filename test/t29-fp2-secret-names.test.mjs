@@ -43,6 +43,13 @@ const POSITIVE = () => [
   ["docker-compose.yml", `services:\n  web:\n    environment:\n      REPUBLIC_API_KEY: ${SECRET()}\n`],
   ["docker-compose.yml", `services:\n  web:\n    environment:\n      AWSOME_API_KEY: ${SECRET()}\n`],
   ["src/config.ts", `const supabaseishApiKey = "${SECRET()}";`],
+  // aws and supabase as the first word, under a name the AWS and Supabase rules don't read (P3 C1188 med 1)
+  ["docker-compose.yml", `services:\n  web:\n    environment:\n      SUPABASE_WEBHOOK_SECRET: ${SECRET()}\n`],
+  ["docker-compose.yml", `services:\n  web:\n    environment:\n      SUPABASE_AUTH_HOOK_SECRET: ${SECRET()}\n`],
+  ["docker-compose.yml", `services:\n  web:\n    environment:\n      SUPABASE_ENCRYPTION_KEY: ${SECRET()}\n`],
+  ["docker-compose.yml", `services:\n  web:\n    environment:\n      AWS_WEBHOOK_SECRET: ${SECRET()}\n`],
+  ["docker-compose.yml", `services:\n  web:\n    environment:\n      AWS_KMS_SIGNING_KEY: ${SECRET()}\n`],
+  ["src/config.ts", `const awsApiToken = "${SECRET()}";`],
   ["app/settings.py", `ACME_API_KEY = "${SECRET()}"`],
   ["app/settings.py", `SIGNING_KEY: str = "${SECRET()}"`],
   ["config/initializers/acme.rb", `ACME_ACCESS_TOKEN = "${SECRET()}"`],
