@@ -927,7 +927,7 @@ test("the instructions and the description say what the check covers, what it do
  * get_result is the only fetch). No tool takes page, resend or target; T29-P1-C641 adds record as a fourth. */
 test("T29 o2: get_result replaces get_result_page, and no tool takes page, resend or target", async () => {
   const { TOOLS } = await import("../lib/inspector/tool.mjs");
-  assert.deepEqual(TOOLS.map((t) => t.name), ["check_schema", "schema_guidance", "get_result", "record"]);
+  assert.deepEqual(TOOLS.map((t) => t.name), ["check_schema", "schema_guidance", "get_result", "record", "query_findings", "read_findings", "answer_findings"]);
   for (const t of TOOLS) {
     for (const k of ["page", "resend", "target"]) assert.ok(!Object.hasOwn(t.inputSchema.properties, k), `${t.name} takes ${k}`);
   }
