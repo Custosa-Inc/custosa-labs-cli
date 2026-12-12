@@ -298,14 +298,17 @@ test("L5: the SDK pin is @modelcontextprotocol/server 2.3.1; the transport reads
   await t.send({ jsonrpc: "2.0", id: 1, result: {} }); // after close: dropped, no throw
 });
 
-test("TU1: four tools, each with a title, a short name, its own schemas and annotations; get_result alone is idempotent", () => {
-  // T29-P1-C641: record joins them, a check with the session and its rows
-  assert.deepEqual(TOOLS.map((t) => t.name), ["check_schema", "schema_guidance", "get_result", "record"]);
+test("TU1: seven tools, each with a title, a short name, its own schemas and annotations; get_result alone is idempotent", () => {
+  // T29-P1-C641: record joins them, a check with the session and its rows. T29 findings DB: query_findings,
+  // read_findings and answer_findings follow; their results are one text block, so they declare no output schema
+  // (a client given both structuredContent and text may show only one)
+  assert.deepEqual(TOOLS.map((t) => t.name), ["check_schema", "schema_guidance", "get_result", "record", "query_findings", "read_findings", "answer_findings"]);
   for (const t of TOOLS) {
     assert.ok(t.name.length <= 64 && /^[a-z_]+$/.test(t.name));
     assert.ok(t.title && t.annotations.title === t.title);
     assert.equal(t.inputSchema.type, "object");
-    assert.equal(t.outputSchema.type, "object");
+    if (t.name.endsWith("_findings")) assert.equal(t.outputSchema, undefined, t.name);
+    else assert.equal(t.outputSchema.type, "object");
     assert.equal(t.annotations.openWorldHint, true);
     assert.equal(t.annotations.destructiveHint, false);
     assert.ok(!/\bfree\b|—|\bexpert\b|never stop/i.test(t.description), t.name);
