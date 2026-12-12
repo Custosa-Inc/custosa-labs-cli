@@ -7,13 +7,19 @@ language: python
 frameworks:
 - generic
 kind: violation
+# T29 FP1 r2 (T29-P3-C1189): or a libpq key/value string ("host=db dbname=clinic sslmode=disable"), every word before
+# sslmode a key=value pair, so a URL never matches this half.
 rule:
-  kind: string
-  regex: '(?i)^[rbuf]*["'']{1,3}postgres(ql)?(\+\w+)?://[^"'']*[?&]sslmode=(disable|allow|prefer)\b'
+  any:
+  - kind: string
+    regex: '(?i)^[rbuf]*["'']{1,3}postgres(ql)?(\+\w+)?://[^"'']*[?&]sslmode=(disable|allow|prefer)\b'
+  - kind: string
+    regex: '(?i)^[rbuf]*["'']{1,3}(\w+=\S*\s+)*sslmode=(disable|allow|prefer)\b'
 min_engine: 0.39.0
 ---
 # sslmode="disable" (or allow, prefer) as a keyword (psycopg and psycopg2 connect, or a SQLAlchemy connect_args), or
-# ssl=False on asyncpg's connect or create_pool. ssl=False on any other call is left alone.
+# ssl=False on asyncpg's connect or create_pool. ssl=False on any other call is left alone. T29 FP1 r2 (C1189): also
+# "sslmode": "disable" as a dict pair (connect_args, Django's OPTIONS), and asyncpg's ssl="disable" (or allow, prefer).
 id: db-tls-enforced.python-generic.tls-off-option
 practice_id: db-tls-enforced
 language: python
@@ -21,40 +27,56 @@ frameworks:
 - generic
 kind: violation
 rule:
-  kind: keyword_argument
   any:
-  - all:
+  - kind: keyword_argument
+    any:
+    - all:
+      - has:
+          field: name
+          kind: identifier
+          regex: '^sslmode$'
+      - has:
+          field: value
+          kind: string
+          regex: '(?i)^[rbu]*["''](disable|allow|prefer)["'']$'
+    - all:
+      - has:
+          field: name
+          kind: identifier
+          regex: '^ssl$'
+      - has:
+          field: value
+          any:
+          - kind: 'false'
+          - kind: string
+            regex: '(?i)^[rbu]*["''](disable|allow|prefer)["'']$'
+      - inside:
+          kind: argument_list
+          inside:
+            kind: call
+            has:
+              field: function
+              kind: attribute
+              regex: '^asyncpg\.(connect|create_pool)$'
+  - kind: pair
+    all:
     - has:
-        field: name
-        kind: identifier
-        regex: '^sslmode$'
+        field: key
+        kind: string
+        regex: '^[rbu]*["'']sslmode["'']$'
     - has:
         field: value
         kind: string
         regex: '(?i)^[rbu]*["''](disable|allow|prefer)["'']$'
-  - all:
-    - has:
-        field: name
-        kind: identifier
-        regex: '^ssl$'
-    - has:
-        field: value
-        kind: 'false'
-    - inside:
-        kind: argument_list
-        inside:
-          kind: call
-          has:
-            field: function
-            kind: attribute
-            regex: '^asyncpg\.(connect|create_pool)$'
 min_engine: 0.39.0
 ---
 # T29 FP1 (T29-P1-C707): sslmode=require in a libpq client (psycopg, psycopg2, SQLAlchemy over them) encrypts but never
 # checks the server's certificate, so anyone on the path can stand in for the database. The practice asks for a client
 # that verifies it (verify-ca or verify-full). A connection string literal with sslmode=require, or sslmode="require" as
 # a keyword. One that also names sslrootcert (in the string, or as a keyword beside it) is left alone: libpq then
-# verifies the chain, as verify-ca does.
+# verifies the chain, as verify-ca does. T29 FP1 r2 (C1189): also a libpq key/value string, "sslmode": "require" as a
+# dict pair (connect_args, Django's OPTIONS; left alone with an sslrootcert pair in the same dict), and asyncpg's
+# ssl="require", its own name for the same mode.
 id: db-tls-enforced.python-generic.tls-no-verify
 practice_id: db-tls-enforced
 language: python
@@ -87,6 +109,48 @@ rule:
             field: name
             kind: identifier
             regex: '^sslrootcert$'
+  - kind: string
+    regex: '(?i)^[rbuf]*["'']{1,3}(\w+=\S*\s+)*sslmode=require\b'
+    not:
+      kind: string
+      regex: '(?i)sslrootcert='
+  - kind: pair
+    all:
+    - has:
+        field: key
+        kind: string
+        regex: '^[rbu]*["'']sslmode["'']$'
+    - has:
+        field: value
+        kind: string
+        regex: '(?i)^[rbu]*["'']require["'']$'
+    not:
+      inside:
+        kind: dictionary
+        has:
+          kind: pair
+          has:
+            field: key
+            kind: string
+            regex: '^[rbu]*["'']sslrootcert["'']$'
+  - kind: keyword_argument
+    all:
+    - has:
+        field: name
+        kind: identifier
+        regex: '^ssl$'
+    - has:
+        field: value
+        kind: string
+        regex: '(?i)^[rbu]*["'']require["'']$'
+    - inside:
+        kind: argument_list
+        inside:
+          kind: call
+          has:
+            field: function
+            kind: attribute
+            regex: '^asyncpg\.(connect|create_pool)$'
 min_engine: 0.39.0
 ---
 # T29-P1-C6: the client's TLS mode taken from a value the check can't read: sslmode= whose value is not a plain string

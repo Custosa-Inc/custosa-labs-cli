@@ -61,4 +61,20 @@ rule:
           regex: '(?i)^["'']require["'']$'
         - kind: simple_symbol
           regex: '(?i)^:require$'
+    # T29 FP1 r2 (T29-P3-C1189 low 1): an sslrootcert pair beside it, in the same hash or the same call's keyword
+    # arguments, makes libpq verify the chain, as verify-ca does, so it is left alone as in the other languages.
+    not:
+      inside:
+        any:
+        - kind: hash
+        - kind: argument_list
+        has:
+          kind: pair
+          has:
+            field: key
+            any:
+            - kind: hash_key_symbol
+              regex: '^sslrootcert$'
+            - kind: simple_symbol
+              regex: '^:sslrootcert$'
 min_engine: 0.39.0
