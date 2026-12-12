@@ -50,7 +50,7 @@ async function setup(handler = () => ({ status: 200, json: EVALUATE_OK }), { sig
 
 /* o1b 3d-3: a response carries no questions of its own; they are on its index (index.questions). */
 const indexed = (questions) => ({ result_counts: { by_state: { pass: 0, fail: 0, not_applicable: 0, needs_review: 0, unknown: 0, error: 0 },
-  by_severity: {}, by_state_and_severity: [] }, practices: [], fails: [], open: [], questions, concerns: [], fixes: [], lists: [] });
+  by_severity: {}, by_state_and_severity: [] }, practices: [], questions, concerns: [], fixes: [], lists: [] });
 
 test("PC6: the annotations say a call sends data out and is charged: not read-only, not idempotent, open-world", () => {
   assert.deepEqual({ ...ANNOTATIONS }, { title: "PHI Schema Check", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true });
