@@ -1,5 +1,5 @@
 {
-  "ruleset_id": "2026-12-11.5b1fb3b4",
+  "ruleset_id": "2026-12-12.d4fb587b",
   "min_engine": "0.45.3",
   "files": [
     {
@@ -1621,6 +1621,10 @@
     {
       "path": "rules/write-fields-allowlisted/typescript-nextjs.yml",
       "sha256": "157ceb7beaf12f0eca71b5c5f0cfd18c492d33681bad4896c7aea5322ce3381e"
+    },
+    {
+      "path": "supabase_demo_secrets.json",
+      "sha256": "3dd661a22e2c0f9b9e329bc87be9082ed4fcaf126136258b30e5b943178825fb"
     },
     {
       "path": "value_screen_words.json",
