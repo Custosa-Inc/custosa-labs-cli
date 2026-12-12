@@ -40,6 +40,7 @@ test("each fixed-prefix provider key gives a finding in code and in config text"
     ["flutterwave-key", `FLW_ENCRYPTION_KEY=${c("FLWSECK", "_TEST", rand(12, HEX))}`],
     ["frameio-api-token", `FRAMEIO_TOKEN=${c("fio", "-u-", rand(64, ALNUM + "_-"))}`],
     ["harness-api-key", `HARNESS_API_KEY=${c("pat", ".", rand(22, ALNUM + "_-"), ".", rand(24, ALNUM), ".", rand(20, ALNUM))}`],
+    ["harness-api-key", `HARNESS_SAT=${c("sat", ".", rand(22, ALNUM + "_-"), ".", rand(24, ALNUM), ".", rand(20, ALNUM))}`],
     ["intra42-client-secret", `FT_SECRET=${c("s-s4t2", "ud-", rand(64, HEX))}`],
     ["octopus-deploy-api-key", `OCTOPUS_API_KEY=${c("API", "-", rand(26, U))}`],
     ["scalingo-api-token", `SCALINGO_TOKEN=${c("tk-us", "-", rand(48, ALNUM + "_-"))}`],
