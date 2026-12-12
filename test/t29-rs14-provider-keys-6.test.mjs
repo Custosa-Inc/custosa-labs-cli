@@ -1,7 +1,8 @@
 // T29 RS14 slice 6 (P2, C1030; lab/T29/rs14/gitleaks-gap.md): more fixed-prefix provider keys that no rule read, so a
 // committed one gave no finding and no-committed-secrets could pass: Notion, Terraform Cloud, Fly.io, OpenShift,
 // Microsoft Teams webhooks, Facebook, Adobe, Artifactory, Clojars, Infracost, MaxMind and ReadMe. The regexes follow
-// each provider's documented format. Each gives a finding now, which holds. Values are built at run time.
+// each provider's documented format. Each gives a finding now, which holds. Values are built at run time. Also
+// Sourcegraph's older sgp_ form with no instance id (C1128 low 1).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, realpathSync } from "node:fs";
@@ -47,6 +48,7 @@ test("each fixed-prefix provider key gives a finding in code and in config text"
     ["infracost-api-key", `INFRACOST_API_KEY=${c("ico", "-", rand(32, ALNUM))}`],
     ["maxmind-license-key", `MAXMIND_LICENSE_KEY=${c(rand(6, ALNUM), "_", rand(29, ALNUM), "_mmk")}`],
     ["readme-api-key", `README_API_KEY=${c("rdme", "_", rand(70, LOWER + DIGITS))}`],
+    ["sourcegraph-token", `SRC_ACCESS_TOKEN=${c("sgp", "_", rand(40, HEX))}`], // the older form (C1128 low 1)
   ];
   for (const path of ["src/client.ts", "config/app.txt"]) {
     const text = positives.map(([, l]) => l).join("\n") + "\n";
@@ -73,6 +75,7 @@ test("near-misses of the new shapes give no finding", () => {
     `T=${c("ico", "-", rand(20, ALNUM))}`,
     `T=${c(rand(6, ALNUM), "_", rand(29, ALNUM), "_mm")}`,
     `T=${c("rdme", "_", rand(40, LOWER))}`,
+    `T=${c("sgp", "_", rand(39, HEX))}`,
     "NOTION_TOKEN=${NOTION_TOKEN}",
     "const fresh = isNewToken(token);",
   ];
@@ -82,4 +85,16 @@ test("near-misses of the new shapes give no finding", () => {
 test("a base64 run holding a Facebook or Artifactory prefix gives no finding", () => {
   const blob = c(rand(40, ALNUM), "/", "EAA", "G", rand(150, ALNUM), "+", "AKCp", rand(69, ALNUM), "/", "cmVmd", rand(59, ALNUM), "==");
   for (const path of ["src/logo.ts", "config/app.txt"]) assert.deepEqual(scan(path, `const logo = "data:image/png;base64,${blob}";\n`), [], path);
+});
+
+test("a 1 MB run of letters after each new prefix scans in linear time", () => {
+  const MB = 1024 * 1024;
+  for (const head of [" ", " EAA", " AKCp", " fm2_", " ntn_", " sgp_", ".webhook.office.com/webhookb2/"]) {
+    const text = head + "a".repeat(MB) + "+\n";
+    const start = process.cpuUsage();
+    scanSecrets([{ path: "big.txt", text }], { configDir });
+    const used = process.cpuUsage(start);
+    const ms = (used.user + used.system) / 1000;
+    assert.ok(ms < 2000, `${JSON.stringify(head)} took ${ms} ms of CPU`);
+  }
 });
