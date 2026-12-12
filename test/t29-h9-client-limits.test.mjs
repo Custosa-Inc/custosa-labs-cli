@@ -95,3 +95,33 @@ test("H9: the output schemas declare summary as a string", () => {
     for (const branch of schema.anyOf) assert.deepEqual(branch.properties.summary, { type: "string" }, JSON.stringify(Object.keys(branch.properties)));
   }
 });
+
+/* T29-P2-C1091 med 1: a get_result answer has a results array too (its matched lines). Its summary must not read it
+ * as roots ("2 roots checked. Root undefined:"), for either kind of client. */
+const LINES = { goal: "check", session: EVALUATE_OK.session, matched: 2, results: [
+  { rule_id: "r.one", state: "fail", path: "a.sql", line: 1 }, { rule_id: "r.two", state: "fail", path: "b.sql", line: 2 }] };
+const getResult = async (clientName, response) => {
+  const s = serve({ runCheck: async () => response, root: repo(), clientName });
+  await s.handshake();
+  const res = (await s.request("tools/call", { name: "get_result",
+    arguments: { goal: "check", session: EVALUATE_OK.session, select: { state: "fail" } } })).result;
+  await s.end();
+  return res;
+};
+
+for (const clientName of ["claude-code", "test"]) {
+  for (const [label, response] of [["2 lines", LINES], ["0 lines", { ...LINES, matched: 0, results: [] }]]) {
+    test(`H9: a get_result answer with ${label} is not summarized as roots (${clientName})`, async () => {
+      const res = await getResult(clientName, response);
+      const summary = clientName === "claude-code" ? res.structuredContent.summary : res.content[0].text.split("\n\n")[0];
+      assert.equal(typeof summary, "string", JSON.stringify(res));
+      assert.doesNotMatch(summary, /roots checked|Root undefined/, summary);
+      assert.match(summary, new RegExp(`${response.matched} matched`), summary);
+    });
+  }
+}
+
+test("H9: a multi-root answer still gets the roots summary", async () => {
+  const res = await check("claude-code", { results: [{ root: 0, response: EVALUATE_OK }, { root: 1, response: EVALUATE_OK }] });
+  assert.match(res.structuredContent.summary, /^2 roots checked\.\nRoot 0: /, res.structuredContent.summary);
+});
