@@ -526,6 +526,195 @@ rule:
         regex: (?s)^\(\s*([A-Za-z_][\w.]*\s*[,)+]|[fF][rR]?['\"]|['\"][^'\"]*['\"]\s*\+)
 min_engine: 0.39.0
 ---
+# receiver-unverified: a POST, PUT, PATCH or ALL handler that reads the raw body or a signature header (a name with
+# signature or hmac in it), reads no provider signature, and makes no call that verifies or computes a signature (T29
+# FP14). Fail.
+id: inbound-webhooks-verified.python-fastapi.receiver-unverified
+practice_id: inbound-webhooks-verified
+language: python
+frameworks:
+- fastapi
+kind: violation
+rule:
+  all:
+  - kind: function_definition
+    any:
+    - inside:
+        kind: decorated_definition
+        has:
+          kind: decorator
+          regex: (?i)^@(app|api|server|routes?|bp|blueprint|\w*router|\w*app|\w*_bp)\.(post|put|patch|api_route)\(
+    - inside:
+        kind: decorated_definition
+        has:
+          kind: decorator
+          regex: (?is)^@(app|api|server|routes?|bp|blueprint|\w*router|\w*app|\w*_bp)\.route\(.*\bmethods\s*=.*\b(POST|PUT|PATCH)\b
+  - not:
+      any:
+      - has:
+          stopBy: end
+          kind: string
+          regex: (?i)^[rbu]*['"](stripe-signature|x-twilio-signature|svix-signature|x-hub-signature-256|x-hub-signature|webhook-signature|HTTP_STRIPE_SIGNATURE|HTTP_X_TWILIO_SIGNATURE|HTTP_SVIX_SIGNATURE|HTTP_X_HUB_SIGNATURE_256|HTTP_X_HUB_SIGNATURE|HTTP_WEBHOOK_SIGNATURE)['"]$
+      - has:
+          stopBy: end
+          any:
+          - kind: call
+            has:
+              field: function
+              any:
+              - kind: identifier
+                regex: (^|\.)(construct_event)$
+              - kind: attribute
+                regex: (^|\.)(construct_event)$
+  - any:
+    - has:
+        stopBy: end
+        kind: string
+        regex: (?i)^[rbu]*['\"](x-[a-z0-9-]*(signature|hmac)[a-z0-9-]*|[a-z0-9-]+-(signature|hmac)[a-z0-9-]*|http_[a-z0-9_]*_(signature|hmac)[a-z0-9_]*)['\"]$
+    - has:
+        stopBy: end
+        kind: call
+        has:
+          field: function
+          any:
+          - kind: identifier
+            regex: ^request\.body$
+          - kind: attribute
+            regex: ^request\.body$
+  - not:
+      has:
+        stopBy: end
+        kind: call
+        has:
+          field: function
+          any:
+          - kind: identifier
+            regex: (?i)(verif|signat|hmac|timingsafe|digest)
+          - kind: attribute
+            regex: (?i)(verif|signat|hmac|timingsafe|digest)
+min_engine: 0.39.0
+---
+# receiver: the same handler with a call named for a verify, signature, HMAC, constant-time compare or digest, which
+# no rule reads; or one whose route path names a third-party sender (inbound, incoming, ipn, status-callback or a
+# provider) and reads neither (T29 FP14). Evidence: needs_review naming it.
+id: inbound-webhooks-verified.python-fastapi.receiver
+practice_id: inbound-webhooks-verified
+language: python
+frameworks:
+- fastapi
+kind: evidence
+rule:
+  any:
+  - all:
+    - kind: function_definition
+      any:
+      - inside:
+          kind: decorated_definition
+          has:
+            kind: decorator
+            regex: (?i)^@(app|api|server|routes?|bp|blueprint|\w*router|\w*app|\w*_bp)\.(post|put|patch|api_route)\(
+      - inside:
+          kind: decorated_definition
+          has:
+            kind: decorator
+            regex: (?is)^@(app|api|server|routes?|bp|blueprint|\w*router|\w*app|\w*_bp)\.route\(.*\bmethods\s*=.*\b(POST|PUT|PATCH)\b
+    - not:
+        any:
+        - has:
+            stopBy: end
+            kind: string
+            regex: (?i)^[rbu]*['"](stripe-signature|x-twilio-signature|svix-signature|x-hub-signature-256|x-hub-signature|webhook-signature|HTTP_STRIPE_SIGNATURE|HTTP_X_TWILIO_SIGNATURE|HTTP_SVIX_SIGNATURE|HTTP_X_HUB_SIGNATURE_256|HTTP_X_HUB_SIGNATURE|HTTP_WEBHOOK_SIGNATURE)['"]$
+        - has:
+            stopBy: end
+            any:
+            - kind: call
+              has:
+                field: function
+                any:
+                - kind: identifier
+                  regex: (^|\.)(construct_event)$
+                - kind: attribute
+                  regex: (^|\.)(construct_event)$
+    - any:
+      - has:
+          stopBy: end
+          kind: string
+          regex: (?i)^[rbu]*['\"](x-[a-z0-9-]*(signature|hmac)[a-z0-9-]*|[a-z0-9-]+-(signature|hmac)[a-z0-9-]*|http_[a-z0-9_]*_(signature|hmac)[a-z0-9_]*)['\"]$
+      - has:
+          stopBy: end
+          kind: call
+          has:
+            field: function
+            any:
+            - kind: identifier
+              regex: ^request\.body$
+            - kind: attribute
+              regex: ^request\.body$
+    - has:
+        stopBy: end
+        kind: call
+        has:
+          field: function
+          any:
+          - kind: identifier
+            regex: (?i)(verif|signat|hmac|timingsafe|digest)
+          - kind: attribute
+            regex: (?i)(verif|signat|hmac|timingsafe|digest)
+  - all:
+    - kind: function_definition
+      all:
+      - kind: function_definition
+        any:
+        - inside:
+            kind: decorated_definition
+            has:
+              kind: decorator
+              regex: (?i)^@(app|api|server|routes?|bp|blueprint|\w*router|\w*app|\w*_bp)\.(post|put|patch|api_route)\(
+        - inside:
+            kind: decorated_definition
+            has:
+              kind: decorator
+              regex: (?is)^@(app|api|server|routes?|bp|blueprint|\w*router|\w*app|\w*_bp)\.route\(.*\bmethods\s*=.*\b(POST|PUT|PATCH)\b
+      - inside:
+          kind: decorated_definition
+          has:
+            kind: decorator
+            regex: (?i)^@(app|api|server|routes?|bp|blueprint|\w*router|\w*app|\w*_bp)\.(post|put|patch|api_route|route)\(\s*[rbuf]*['\"]/?([^'\"]*[/_.-])?(inbound|incoming|ipn|status-?callback|stripe|twilio|svix|sendgrid|mailgun|postmark|docusign|calendly|vonage|plivo|telnyx)
+    - not:
+        any:
+        - has:
+            stopBy: end
+            kind: string
+            regex: (?i)^[rbu]*['"](stripe-signature|x-twilio-signature|svix-signature|x-hub-signature-256|x-hub-signature|webhook-signature|HTTP_STRIPE_SIGNATURE|HTTP_X_TWILIO_SIGNATURE|HTTP_SVIX_SIGNATURE|HTTP_X_HUB_SIGNATURE_256|HTTP_X_HUB_SIGNATURE|HTTP_WEBHOOK_SIGNATURE)['"]$
+        - has:
+            stopBy: end
+            any:
+            - kind: call
+              has:
+                field: function
+                any:
+                - kind: identifier
+                  regex: (^|\.)(construct_event)$
+                - kind: attribute
+                  regex: (^|\.)(construct_event)$
+    - not:
+        any:
+        - has:
+            stopBy: end
+            kind: string
+            regex: (?i)^[rbu]*['\"](x-[a-z0-9-]*(signature|hmac)[a-z0-9-]*|[a-z0-9-]+-(signature|hmac)[a-z0-9-]*|http_[a-z0-9_]*_(signature|hmac)[a-z0-9_]*)['\"]$
+        - has:
+            stopBy: end
+            kind: call
+            has:
+              field: function
+              any:
+              - kind: identifier
+                regex: ^request\.body$
+              - kind: attribute
+                regex: ^request\.body$
+min_engine: 0.39.0
+---
 # replay-dedupe: an items-sdk handler (the same match, so the same path and line) that rejects a repeated event: a
 # data call inserting the event id with ON CONFLICT, INSERT IGNORE, ON DUPLICATE KEY, upsert, onConflict or the like,
 # whose result is tested right after (or in the condition) by an if that returns or throws; or a try around an insert

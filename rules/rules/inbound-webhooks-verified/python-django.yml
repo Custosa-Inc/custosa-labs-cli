@@ -612,6 +612,210 @@ rule:
         regex: (?s)^\(\s*([A-Za-z_][\w.]*\s*[,)+]|[fF][rR]?['\"]|['\"][^'\"]*['\"]\s*\+)
 min_engine: 0.39.0
 ---
+# receiver-unverified: a POST, PUT, PATCH or ALL handler that reads the raw body or a signature header (a name with
+# signature or hmac in it), reads no provider signature, and makes no call that verifies or computes a signature (T29
+# FP14). Fail.
+id: inbound-webhooks-verified.python-django.receiver-unverified
+practice_id: inbound-webhooks-verified
+language: python
+frameworks:
+- django
+kind: violation
+rule:
+  all:
+  - any:
+    - kind: function_definition
+      all:
+      - has:
+          field: parameters
+          kind: parameters
+          regex: ^\(\s*request\b
+      - not:
+          inside:
+            kind: class_definition
+            stopBy: end
+      - any:
+        - not:
+            inside:
+              kind: decorated_definition
+              has:
+                kind: decorator
+                regex: ^@(\w+\.)*(require_GET|require_safe|require_http_methods\(\s*\[\s*['\"](GET|HEAD)['\"](\s*,\s*['\"](GET|HEAD)['\"])*\s*,?\s*\]\s*\))
+        - any:
+          - kind: function_definition
+            regex: \brequest\s*\.\s*(args|values|query_params|path_params|view_args|GET)\b
+          - has:
+              field: parameters
+              kind: parameters
+              not:
+                kind: parameters
+                regex: ^\(\s*request\s*(:\s*\w+)?\s*,?\s*\)$
+    - kind: function_definition
+      all:
+      - inside:
+          kind: block
+          inside:
+            kind: class_definition
+      - has:
+          field: parameters
+          kind: parameters
+          regex: ^\(\s*self\s*,\s*request\b
+      - any:
+        - has:
+            field: name
+            kind: identifier
+            regex: ^(post|put|patch)$
+        - all:
+          - has:
+              field: name
+              kind: identifier
+              regex: ^(get|head)$
+          - any:
+            - kind: function_definition
+              regex: \brequest\s*\.\s*(args|values|query_params|path_params|view_args|GET)\b
+            - has:
+                field: parameters
+                kind: parameters
+                not:
+                  kind: parameters
+                  regex: ^\(\s*self\s*,\s*request\s*(:\s*\w+)?\s*,?\s*\)$
+  - not:
+      any:
+      - has:
+          stopBy: end
+          kind: string
+          regex: (?i)^[rbu]*['"](stripe-signature|x-twilio-signature|svix-signature|x-hub-signature-256|x-hub-signature|webhook-signature|HTTP_STRIPE_SIGNATURE|HTTP_X_TWILIO_SIGNATURE|HTTP_SVIX_SIGNATURE|HTTP_X_HUB_SIGNATURE_256|HTTP_X_HUB_SIGNATURE|HTTP_WEBHOOK_SIGNATURE)['"]$
+      - has:
+          stopBy: end
+          any:
+          - kind: call
+            has:
+              field: function
+              any:
+              - kind: identifier
+                regex: (^|\.)(construct_event)$
+              - kind: attribute
+                regex: (^|\.)(construct_event)$
+  - any:
+    - has:
+        stopBy: end
+        kind: string
+        regex: (?i)^[rbu]*['\"](x-[a-z0-9-]*(signature|hmac)[a-z0-9-]*|[a-z0-9-]+-(signature|hmac)[a-z0-9-]*|http_[a-z0-9_]*_(signature|hmac)[a-z0-9_]*)['\"]$
+  - not:
+      has:
+        stopBy: end
+        kind: call
+        has:
+          field: function
+          any:
+          - kind: identifier
+            regex: (?i)(verif|signat|hmac|timingsafe|digest)
+          - kind: attribute
+            regex: (?i)(verif|signat|hmac|timingsafe|digest)
+min_engine: 0.39.0
+---
+# receiver: the same handler with a call named for a verify, signature, HMAC, constant-time compare or digest, which
+# no rule reads; or one whose route path names a third-party sender (inbound, incoming, ipn, status-callback or a
+# provider) and reads neither (T29 FP14). Evidence: needs_review naming it.
+id: inbound-webhooks-verified.python-django.receiver
+practice_id: inbound-webhooks-verified
+language: python
+frameworks:
+- django
+kind: evidence
+rule:
+  any:
+  - all:
+    - any:
+      - kind: function_definition
+        all:
+        - has:
+            field: parameters
+            kind: parameters
+            regex: ^\(\s*request\b
+        - not:
+            inside:
+              kind: class_definition
+              stopBy: end
+        - any:
+          - not:
+              inside:
+                kind: decorated_definition
+                has:
+                  kind: decorator
+                  regex: ^@(\w+\.)*(require_GET|require_safe|require_http_methods\(\s*\[\s*['\"](GET|HEAD)['\"](\s*,\s*['\"](GET|HEAD)['\"])*\s*,?\s*\]\s*\))
+          - any:
+            - kind: function_definition
+              regex: \brequest\s*\.\s*(args|values|query_params|path_params|view_args|GET)\b
+            - has:
+                field: parameters
+                kind: parameters
+                not:
+                  kind: parameters
+                  regex: ^\(\s*request\s*(:\s*\w+)?\s*,?\s*\)$
+      - kind: function_definition
+        all:
+        - inside:
+            kind: block
+            inside:
+              kind: class_definition
+        - has:
+            field: parameters
+            kind: parameters
+            regex: ^\(\s*self\s*,\s*request\b
+        - any:
+          - has:
+              field: name
+              kind: identifier
+              regex: ^(post|put|patch)$
+          - all:
+            - has:
+                field: name
+                kind: identifier
+                regex: ^(get|head)$
+            - any:
+              - kind: function_definition
+                regex: \brequest\s*\.\s*(args|values|query_params|path_params|view_args|GET)\b
+              - has:
+                  field: parameters
+                  kind: parameters
+                  not:
+                    kind: parameters
+                    regex: ^\(\s*self\s*,\s*request\s*(:\s*\w+)?\s*,?\s*\)$
+    - not:
+        any:
+        - has:
+            stopBy: end
+            kind: string
+            regex: (?i)^[rbu]*['"](stripe-signature|x-twilio-signature|svix-signature|x-hub-signature-256|x-hub-signature|webhook-signature|HTTP_STRIPE_SIGNATURE|HTTP_X_TWILIO_SIGNATURE|HTTP_SVIX_SIGNATURE|HTTP_X_HUB_SIGNATURE_256|HTTP_X_HUB_SIGNATURE|HTTP_WEBHOOK_SIGNATURE)['"]$
+        - has:
+            stopBy: end
+            any:
+            - kind: call
+              has:
+                field: function
+                any:
+                - kind: identifier
+                  regex: (^|\.)(construct_event)$
+                - kind: attribute
+                  regex: (^|\.)(construct_event)$
+    - any:
+      - has:
+          stopBy: end
+          kind: string
+          regex: (?i)^[rbu]*['\"](x-[a-z0-9-]*(signature|hmac)[a-z0-9-]*|[a-z0-9-]+-(signature|hmac)[a-z0-9-]*|http_[a-z0-9_]*_(signature|hmac)[a-z0-9_]*)['\"]$
+    - has:
+        stopBy: end
+        kind: call
+        has:
+          field: function
+          any:
+          - kind: identifier
+            regex: (?i)(verif|signat|hmac|timingsafe|digest)
+          - kind: attribute
+            regex: (?i)(verif|signat|hmac|timingsafe|digest)
+min_engine: 0.39.0
+---
 # replay-dedupe: an items-sdk handler (the same match, so the same path and line) that rejects a repeated event: a
 # data call inserting the event id with ON CONFLICT, INSERT IGNORE, ON DUPLICATE KEY, upsert, onConflict or the like,
 # whose result is tested right after (or in the condition) by an if that returns or throws; or a try around an insert

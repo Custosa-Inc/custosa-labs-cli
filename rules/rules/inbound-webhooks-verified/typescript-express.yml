@@ -3759,6 +3759,374 @@ rule:
                                                                               - kind: comment
 min_engine: 0.39.0
 ---
+# receiver-unverified: a POST, PUT, PATCH or ALL handler that reads the raw body or a signature header (a name with
+# signature or hmac in it), reads no provider signature, and makes no call that verifies or computes a signature (T29
+# FP14). Fail.
+id: inbound-webhooks-verified.typescript-express.receiver-unverified
+practice_id: inbound-webhooks-verified
+language: typescript
+frameworks:
+- express
+kind: violation
+rule:
+  all:
+  - any:
+    - kind: arrow_function
+    - kind: function_expression
+    inside:
+      kind: arguments
+      inside:
+        any:
+        - kind: call_expression
+          all:
+          - has:
+              field: function
+              kind: member_expression
+              has:
+                field: property
+                kind: property_identifier
+                regex: ^(post|put|patch|all)$
+          - any:
+            - has:
+                field: function
+                kind: member_expression
+                has:
+                  field: object
+                  any:
+                  - kind: identifier
+                    regex: (?i)(^|\.)(app|api|server|routes?|\w*router|\w*app)$
+                  - kind: member_expression
+                    regex: (?i)(^|\.)(app|api|server|routes?|\w*router|\w*app)$
+            - has:
+                field: arguments
+                kind: arguments
+                regex: ^\(\s*['\"`]/
+        - kind: call_expression
+          inside:
+            kind: arguments
+            inside:
+              kind: call_expression
+              all:
+              - has:
+                  field: function
+                  kind: member_expression
+                  has:
+                    field: property
+                    kind: property_identifier
+                    regex: ^(post|put|patch|all)$
+              - any:
+                - has:
+                    field: function
+                    kind: member_expression
+                    has:
+                      field: object
+                      any:
+                      - kind: identifier
+                        regex: (?i)(^|\.)(app|api|server|routes?|\w*router|\w*app)$
+                      - kind: member_expression
+                        regex: (?i)(^|\.)(app|api|server|routes?|\w*router|\w*app)$
+                - has:
+                    field: arguments
+                    kind: arguments
+                    regex: ^\(\s*['\"`]/
+  - not:
+      any:
+      - has:
+          stopBy: end
+          kind: string
+          regex: (?i)^['"`](stripe-signature|x-twilio-signature|svix-signature|x-hub-signature-256|x-hub-signature|webhook-signature)['"`]$
+      - has:
+          stopBy: end
+          any:
+          - kind: call_expression
+            has:
+              field: function
+              any:
+              - kind: identifier
+                regex: (^|\.)(constructEvent|constructEventAsync|validateRequest|validateRequestWithBody)$
+              - kind: member_expression
+                regex: (^|\.)(constructEvent|constructEventAsync|validateRequest|validateRequestWithBody)$
+          - kind: call_expression
+            has:
+              field: function
+              kind: member_expression
+              regex: (?i)^[A-Za-z_$]?[\w$]*(wh|webhooks?|svix|hook)[\w$]*\.(verify|verifyAndReceive)$
+  - any:
+    - has:
+        stopBy: end
+        any:
+        - kind: call_expression
+          has:
+            field: function
+            kind: member_expression
+            regex: ^(req|request)\s*\.\s*(text|arrayBuffer)$
+        - kind: member_expression
+          regex: ^(req|request)\s*\.\s*rawBody$
+        - kind: call_expression
+          all:
+          - has:
+              field: function
+              kind: identifier
+              regex: ^(buffer|getRawBody|rawBody|text)$
+          - has:
+              field: arguments
+              kind: arguments
+              regex: ^\(\s*(req|request)\b
+    - has:
+        stopBy: end
+        kind: string
+        regex: (?i)^['\"`](x-[a-z0-9-]*(signature|hmac)[a-z0-9-]*|[a-z0-9-]+-(signature|hmac)[a-z0-9-]*)['\"`]$
+    - inside:
+        kind: arguments
+        stopBy: end
+        has:
+          kind: call_expression
+          regex: ^express\s*\.\s*raw\s*\(
+  - not:
+      has:
+        stopBy: end
+        kind: call_expression
+        has:
+          field: function
+          any:
+          - kind: identifier
+            regex: (?i)(verif|signat|hmac|timingsafe|digest)
+          - kind: member_expression
+            regex: (?i)(verif|signat|hmac|timingsafe|digest)
+min_engine: 0.39.0
+---
+# receiver: the same handler with a call named for a verify, signature, HMAC, constant-time compare or digest, which
+# no rule reads; or one whose route path names a third-party sender (inbound, incoming, ipn, status-callback or a
+# provider) and reads neither (T29 FP14). Evidence: needs_review naming it.
+id: inbound-webhooks-verified.typescript-express.receiver
+practice_id: inbound-webhooks-verified
+language: typescript
+frameworks:
+- express
+kind: evidence
+rule:
+  any:
+  - all:
+    - any:
+      - kind: arrow_function
+      - kind: function_expression
+      inside:
+        kind: arguments
+        inside:
+          any:
+          - kind: call_expression
+            all:
+            - has:
+                field: function
+                kind: member_expression
+                has:
+                  field: property
+                  kind: property_identifier
+                  regex: ^(post|put|patch|all)$
+            - any:
+              - has:
+                  field: function
+                  kind: member_expression
+                  has:
+                    field: object
+                    any:
+                    - kind: identifier
+                      regex: (?i)(^|\.)(app|api|server|routes?|\w*router|\w*app)$
+                    - kind: member_expression
+                      regex: (?i)(^|\.)(app|api|server|routes?|\w*router|\w*app)$
+              - has:
+                  field: arguments
+                  kind: arguments
+                  regex: ^\(\s*['\"`]/
+          - kind: call_expression
+            inside:
+              kind: arguments
+              inside:
+                kind: call_expression
+                all:
+                - has:
+                    field: function
+                    kind: member_expression
+                    has:
+                      field: property
+                      kind: property_identifier
+                      regex: ^(post|put|patch|all)$
+                - any:
+                  - has:
+                      field: function
+                      kind: member_expression
+                      has:
+                        field: object
+                        any:
+                        - kind: identifier
+                          regex: (?i)(^|\.)(app|api|server|routes?|\w*router|\w*app)$
+                        - kind: member_expression
+                          regex: (?i)(^|\.)(app|api|server|routes?|\w*router|\w*app)$
+                  - has:
+                      field: arguments
+                      kind: arguments
+                      regex: ^\(\s*['\"`]/
+    - not:
+        any:
+        - has:
+            stopBy: end
+            kind: string
+            regex: (?i)^['"`](stripe-signature|x-twilio-signature|svix-signature|x-hub-signature-256|x-hub-signature|webhook-signature)['"`]$
+        - has:
+            stopBy: end
+            any:
+            - kind: call_expression
+              has:
+                field: function
+                any:
+                - kind: identifier
+                  regex: (^|\.)(constructEvent|constructEventAsync|validateRequest|validateRequestWithBody)$
+                - kind: member_expression
+                  regex: (^|\.)(constructEvent|constructEventAsync|validateRequest|validateRequestWithBody)$
+            - kind: call_expression
+              has:
+                field: function
+                kind: member_expression
+                regex: (?i)^[A-Za-z_$]?[\w$]*(wh|webhooks?|svix|hook)[\w$]*\.(verify|verifyAndReceive)$
+    - any:
+      - has:
+          stopBy: end
+          any:
+          - kind: call_expression
+            has:
+              field: function
+              kind: member_expression
+              regex: ^(req|request)\s*\.\s*(text|arrayBuffer)$
+          - kind: member_expression
+            regex: ^(req|request)\s*\.\s*rawBody$
+          - kind: call_expression
+            all:
+            - has:
+                field: function
+                kind: identifier
+                regex: ^(buffer|getRawBody|rawBody|text)$
+            - has:
+                field: arguments
+                kind: arguments
+                regex: ^\(\s*(req|request)\b
+      - has:
+          stopBy: end
+          kind: string
+          regex: (?i)^['\"`](x-[a-z0-9-]*(signature|hmac)[a-z0-9-]*|[a-z0-9-]+-(signature|hmac)[a-z0-9-]*)['\"`]$
+      - inside:
+          kind: arguments
+          stopBy: end
+          has:
+            kind: call_expression
+            regex: ^express\s*\.\s*raw\s*\(
+    - has:
+        stopBy: end
+        kind: call_expression
+        has:
+          field: function
+          any:
+          - kind: identifier
+            regex: (?i)(verif|signat|hmac|timingsafe|digest)
+          - kind: member_expression
+            regex: (?i)(verif|signat|hmac|timingsafe|digest)
+  - all:
+    - any:
+      - kind: arrow_function
+      - kind: function_expression
+      inside:
+        kind: arguments
+        inside:
+          any:
+          - kind: call_expression
+            all:
+            - has:
+                field: function
+                kind: member_expression
+                has:
+                  field: property
+                  kind: property_identifier
+                  regex: ^(get|post|put|patch|delete|all)$
+            - has:
+                field: arguments
+                kind: arguments
+                has:
+                  kind: string
+                  regex: (?i)^['\"`]/?([^'\"`]*[/_.-])?(inbound|incoming|ipn|status-?callback|stripe|twilio|svix|sendgrid|mailgun|postmark|docusign|calendly|vonage|plivo|telnyx)([/_.-][^'\"`]*)?['\"`]$
+          - kind: call_expression
+            inside:
+              kind: arguments
+              inside:
+                kind: call_expression
+                all:
+                - has:
+                    field: function
+                    kind: member_expression
+                    has:
+                      field: property
+                      kind: property_identifier
+                      regex: ^(get|post|put|patch|delete|all)$
+                - has:
+                    field: arguments
+                    kind: arguments
+                    has:
+                      kind: string
+                      regex: (?i)^['\"`]/?([^'\"`]*[/_.-])?(inbound|incoming|ipn|status-?callback|stripe|twilio|svix|sendgrid|mailgun|postmark|docusign|calendly|vonage|plivo|telnyx)([/_.-][^'\"`]*)?['\"`]$
+    - not:
+        any:
+        - has:
+            stopBy: end
+            kind: string
+            regex: (?i)^['"`](stripe-signature|x-twilio-signature|svix-signature|x-hub-signature-256|x-hub-signature|webhook-signature)['"`]$
+        - has:
+            stopBy: end
+            any:
+            - kind: call_expression
+              has:
+                field: function
+                any:
+                - kind: identifier
+                  regex: (^|\.)(constructEvent|constructEventAsync|validateRequest|validateRequestWithBody)$
+                - kind: member_expression
+                  regex: (^|\.)(constructEvent|constructEventAsync|validateRequest|validateRequestWithBody)$
+            - kind: call_expression
+              has:
+                field: function
+                kind: member_expression
+                regex: (?i)^[A-Za-z_$]?[\w$]*(wh|webhooks?|svix|hook)[\w$]*\.(verify|verifyAndReceive)$
+    - not:
+        any:
+        - has:
+            stopBy: end
+            any:
+            - kind: call_expression
+              has:
+                field: function
+                kind: member_expression
+                regex: ^(req|request)\s*\.\s*(text|arrayBuffer)$
+            - kind: member_expression
+              regex: ^(req|request)\s*\.\s*rawBody$
+            - kind: call_expression
+              all:
+              - has:
+                  field: function
+                  kind: identifier
+                  regex: ^(buffer|getRawBody|rawBody|text)$
+              - has:
+                  field: arguments
+                  kind: arguments
+                  regex: ^\(\s*(req|request)\b
+        - has:
+            stopBy: end
+            kind: string
+            regex: (?i)^['\"`](x-[a-z0-9-]*(signature|hmac)[a-z0-9-]*|[a-z0-9-]+-(signature|hmac)[a-z0-9-]*)['\"`]$
+        - inside:
+            kind: arguments
+            stopBy: end
+            has:
+              kind: call_expression
+              regex: ^express\s*\.\s*raw\s*\(
+min_engine: 0.39.0
+---
 # replay-dedupe: an items-sdk handler (the same match, so the same path and line) that rejects a repeated event: a
 # data call inserting the event id with ON CONFLICT, INSERT IGNORE, ON DUPLICATE KEY, upsert, onConflict or the like,
 # whose result is tested right after (or in the condition) by an if that returns or throws; or a try around an insert
