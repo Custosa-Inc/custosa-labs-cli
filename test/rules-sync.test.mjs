@@ -143,7 +143,7 @@ test("secrets.yml carries the inspector's plain provider patterns, source for so
   assert.equal(doc.version, 1);
   // inspectorOnly patterns (gitlab-token) aren't in the hosted secrets.yml yet.
   const plain = DEFAULT_SECRET_PATTERNS.filter((p) => p.regex.flags === "g" && !p.inspectorOnly
-    && Object.keys(p).every((k) => ["rule_id", "regex", "placeholders"].includes(k)));
+    && Object.keys(p).every((k) => ["rule_id", "regex", "placeholders", "literals"].includes(k)));
   assert.deepEqual(doc.rules.map((r) => r.id).sort(), plain.map((p) => `secrets.${p.rule_id}`).sort(),
     "every plain inspector pattern is in secrets.yml and nothing else");
   for (const rule of doc.rules) {
