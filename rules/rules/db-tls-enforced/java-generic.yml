@@ -27,3 +27,43 @@ rule:
     kind: string_literal
     regex: '(?i)sslrootcert='
 min_engine: 0.39.0
+---
+# T29 FP1 half b slice 2 (T29-P1-C723): a pgjdbc URL joined, or built by String.format, from a value the check can't
+# read, with no TLS option in it, given to DriverManager.getConnection or a pool's setJdbcUrl, setUrl or setURL. Its
+# TLS mode is set where it is deployed, so db-tls-enforced stays unknown and asks, as tls-from-env does, never a pass.
+# A literal URL is left to the rules above. A URL wholly from elsewhere names no database, so it is left too. A URL
+# naming sslmode, sslrootcert or ssl (pgjdbc's ssl=true verifies the certificate) is read.
+id: db-tls-enforced.java-generic.tls-unread-client
+practice_id: db-tls-enforced
+language: java
+frameworks:
+- generic
+kind: evidence
+rule:
+  kind: method_invocation
+  all:
+  - has:
+      field: name
+      kind: identifier
+      regex: '^(getConnection|setJdbcUrl|setUrl|setURL)$'
+  - has:
+      field: arguments
+      kind: argument_list
+      has:
+        any:
+        - kind: binary_expression
+          has:
+            stopBy: end
+            kind: string_literal
+            regex: '^"jdbc:postgresql:'
+        - kind: method_invocation
+          regex: '^String\.format\(\s*"jdbc:postgresql:'
+  - not:
+      has:
+        field: arguments
+        kind: argument_list
+        has:
+          stopBy: end
+          kind: string_literal
+          regex: '(?i)(sslmode=(disable|allow|prefer|require|verify-ca|verify-full)\b|sslrootcert=|\bssl=(true|false)\b|sslfactory=)'
+min_engine: 0.39.0

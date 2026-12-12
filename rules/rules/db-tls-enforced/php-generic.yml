@@ -37,3 +37,62 @@ rule:
       kind: encapsed_string
       regex: '(?i)sslrootcert='
 min_engine: 0.39.0
+---
+# T29 FP1 half b slice 2 (T29-P1-C723): a PHP Postgres client built from a value the check can't read, with no TLS
+# option in it. pg_connect or pg_pconnect given an environment read, a variable or a call, and a PDO (or \PDO)
+# pgsql: DSN joined or interpolated from such values. Its TLS mode is set where it is deployed, so db-tls-enforced
+# stays unknown and asks, as tls-from-env does, never a pass. A literal DSN is left to the rules above. A PDO
+# whose DSN is wholly unread may not be Postgres, so it is left too. A DSN naming an sslmode or sslrootcert is read.
+id: db-tls-enforced.php-generic.tls-unread-client
+practice_id: db-tls-enforced
+language: php
+frameworks:
+- generic
+kind: evidence
+rule:
+  all:
+  - any:
+    - kind: function_call_expression
+      has:
+        field: function
+        kind: name
+        regex: '^(?i:pg_p?connect)$'
+    - kind: object_creation_expression
+      all:
+      - has:
+          any:
+          - kind: name
+            regex: '^PDO$'
+          - kind: qualified_name
+            regex: '^\\PDO$'
+      - has:
+          kind: arguments
+          has:
+            stopBy: end
+            any:
+            - kind: string
+              regex: '(?i)^["'']pgsql:'
+            - kind: encapsed_string
+              regex: '(?i)^"pgsql:'
+  - not:
+      has:
+        kind: arguments
+        has:
+          kind: argument
+          any:
+          - has:
+              kind: string
+          - has:
+              kind: encapsed_string
+              regex: '^"[^$]*"$'
+  - not:
+      has:
+        kind: arguments
+        has:
+          stopBy: end
+          any:
+          - kind: string
+            regex: '(?i)(sslmode=(disable|allow|prefer|require|verify-ca|verify-full)\b|sslrootcert=)'
+          - kind: encapsed_string
+            regex: '(?i)(sslmode=(disable|allow|prefer|require|verify-ca|verify-full)\b|sslrootcert=)'
+min_engine: 0.39.0

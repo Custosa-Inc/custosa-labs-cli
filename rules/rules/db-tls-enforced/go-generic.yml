@@ -37,3 +37,56 @@ rule:
       kind: raw_string_literal
       regex: '(?i)sslrootcert='
 min_engine: 0.39.0
+---
+# T29 FP1 half b slice 2 (T29-P1-C723): a Go Postgres client built from a value the check can't read, with no TLS
+# option in the call. database/sql with the postgres or pgx driver, pgx.Connect, pgxpool.New or Connect, or
+# ParseConfig, given an environment read, a variable, a field or a call (an empty string leaves it to the PG
+# variables). Its TLS mode is set where it is deployed, so db-tls-enforced stays unknown and asks, as tls-from-env
+# does, never a pass. A literal connection string is left to the rules above. A call whose strings name an sslmode or
+# an sslrootcert is read, so a joined URL ending in "sslmode=" stays unread.
+id: db-tls-enforced.go-generic.tls-unread-client
+practice_id: db-tls-enforced
+language: go
+frameworks:
+- generic
+kind: evidence
+rule:
+  kind: call_expression
+  all:
+  - has:
+      field: function
+      kind: selector_expression
+      regex: '^(sql\.Open|pgx\.Connect|pgx\.ParseConfig|pgxpool\.New|pgxpool\.Connect|pgxpool\.ParseConfig)$'
+  - any:
+    - has:
+        field: function
+        kind: selector_expression
+        regex: '^(pgx|pgxpool)\.'
+    - has:
+        field: arguments
+        kind: argument_list
+        has:
+          kind: interpreted_string_literal
+          regex: '^"(postgres|pgx|pgx/v[0-9]+)"$'
+  - not:
+      has:
+        field: arguments
+        kind: argument_list
+        has:
+          any:
+          - kind: interpreted_string_literal
+            regex: '(=|://)'
+          - kind: raw_string_literal
+            regex: '(=|://)'
+  - not:
+      has:
+        field: arguments
+        kind: argument_list
+        has:
+          stopBy: end
+          any:
+          - kind: interpreted_string_literal
+            regex: '(?i)(sslmode=(disable|allow|prefer|require|verify-ca|verify-full)\b|sslrootcert=)'
+          - kind: raw_string_literal
+            regex: '(?i)(sslmode=(disable|allow|prefer|require|verify-ca|verify-full)\b|sslrootcert=)'
+min_engine: 0.39.0
