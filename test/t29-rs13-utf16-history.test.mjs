@@ -75,3 +75,26 @@ test("a real binary file in history is still skipped, not handed over", async ()
   assert.equal(h.skippedBinary, 1);
   assert.deepEqual(h.blobs, []);
 });
+
+// T29-P3-C1159 low 1: zeros on one parity alone don't make UTF-16 text. A binary blob whose other bytes are not ASCII
+// (all 0x80 and up here) passed that test, and the scan then read it truncated unreadable, so no-committed-secrets
+// held. Without a byte-order mark, the non-zero bytes must also be mostly printable ASCII, as the scan's own
+// NUL-interleaved reading needs; such a blob is skipped as binary again.
+for (const [name, zeroAt] of [["odd", 1], ["even", 0]]) {
+  test(`a binary blob with zeros on the ${name} bytes and non-ASCII bytes between is still skipped as binary`, async () => {
+    const blob = Buffer.alloc(4000);
+    for (let i = 0; i < blob.length; i++) blob[i] = i % 2 === zeroAt ? 0 : 0x80 + ((i * 29) % 128);
+    const h = await readHistory(await locateGitdir(repo(blob)));
+    assert.equal(h.status, "ok");
+    assert.equal(h.skippedBinary, 1);
+    assert.deepEqual(h.blobs, []);
+  });
+}
+
+test("UTF-16 text without a byte-order mark that holds a few non-ASCII characters is still read as text", async () => {
+  const text = `# Paramètres de l'app (café, über)\n${TEXT}`;
+  const h = await readHistory(await locateGitdir(repo(Buffer.from(text, "utf16le"))));
+  assert.equal(h.status, "ok");
+  assert.equal(h.skippedBinary, 0);
+  assert.deepEqual(h.blobs.map((b) => b.path), ["config/app.js"]);
+});
