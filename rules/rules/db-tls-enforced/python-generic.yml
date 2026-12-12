@@ -1,5 +1,5 @@
 # T29 (T29-P1-C5 item 7, E-5): the client side of db-tls-enforced, which had no rule. The practice's "client-verified"
-# mechanism: every connection string in the code uses sslmode=verify-full, or require where the platform enforces TLS.
+# mechanism: every connection string in the code uses sslmode=verify-full (T29 FP1: require does not check the certificate).
 # A Postgres connection string literal (psycopg, SQLAlchemy, asyncpg) with sslmode disable, allow or prefer.
 id: db-tls-enforced.python-generic.tls-off-url
 practice_id: db-tls-enforced
@@ -48,6 +48,32 @@ rule:
             field: function
             kind: attribute
             regex: '^asyncpg\.(connect|create_pool)$'
+min_engine: 0.39.0
+---
+# T29 FP1 (T29-P1-C707): sslmode=require in a libpq client (psycopg, psycopg2, SQLAlchemy over them) encrypts but never
+# checks the server's certificate, so anyone on the path can stand in for the database. The practice asks for a client
+# that verifies it (verify-ca or verify-full). A connection string literal with sslmode=require, or sslmode="require" as
+# a keyword.
+id: db-tls-enforced.python-generic.tls-no-verify
+practice_id: db-tls-enforced
+language: python
+frameworks:
+- generic
+kind: violation
+rule:
+  any:
+  - kind: string
+    regex: '(?i)^[rbuf]*["'']{1,3}postgres(ql)?(\+\w+)?://[^"'']*[?&]sslmode=require\b'
+  - kind: keyword_argument
+    all:
+    - has:
+        field: name
+        kind: identifier
+        regex: '^sslmode$'
+    - has:
+        field: value
+        kind: string
+        regex: '(?i)^[rbu]*["'']require["'']$'
 min_engine: 0.39.0
 ---
 # T29-P1-C6: the client's TLS mode taken from a value the check can't read: sslmode= whose value is not a plain string
