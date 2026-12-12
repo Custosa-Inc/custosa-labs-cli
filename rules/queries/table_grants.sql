@@ -20,5 +20,8 @@ CROSS JOIN LATERAL (SELECT bool_and(r) AS every, array_agg(attname::text ORDER B
 CROSS JOIN LATERAL (SELECT coalesce(array_agg(x.privilege_type), '{}') AS g FROM (SELECT coalesce(c.relacl, acldefault('r', c.relowner)) AS a
  UNION ALL SELECT t.attacl FROM pg_attribute t WHERE t.attrelid = c.oid AND t.attnum > 0 AND NOT t.attisdropped) l
  CROSS JOIN LATERAL aclexplode(l.a) x WHERE x.grantee = 0) u
-WHERE c.relkind IN ('r', 'p') AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast', 'auth', 'storage', 'extensions', 'graphql', 'graphql_public', 'realtime', '_realtime', 'vault', 'pgsodium', 'pgsodium_masks', 'supabase_functions', 'supabase_migrations', 'net', 'cron', 'pgbouncer', '_analytics', 'pgmq') AND n.nspname !~ '^pg_'
+WHERE c.relkind IN ('r', 'p') AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast') AND n.nspname !~ '^pg_'
+   AND NOT (n.nspname IN ('auth', 'storage', 'extensions', 'graphql', 'graphql_public', 'realtime', '_realtime', 'vault', 'pgsodium', 'pgsodium_masks', 'supabase_functions', 'supabase_migrations', 'net', 'cron', 'pgbouncer', '_analytics', 'pgmq')
+            AND EXISTS (SELECT 1 FROM pg_roles s WHERE s.rolname = 'supabase_auth_admin')
+            AND EXISTS (SELECT 1 FROM pg_roles s WHERE s.rolname = 'supabase_storage_admin'))
 ORDER BY 1, 2
