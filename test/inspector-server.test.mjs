@@ -96,7 +96,7 @@ test("inspect --stdio: handshake, exactly check_schema, the sign-in message, the
   assert.ok(init.result.capabilities.tools);
 
   const list = await s.request("tools/list", {});
-  assert.deepEqual(list.result.tools.map((t) => t.name), ["check_schema", "schema_guidance", "get_result", "record"]);
+  assert.deepEqual(list.result.tools.map((t) => t.name), ["check_schema", "schema_guidance", "get_result", "record", "query_findings", "read_findings", "answer_findings"]);
   assert.equal(list.result.tools[0].annotations.openWorldHint, true); // the facts go to the evaluator
   assert.deepEqual(list.result.tools[0].annotations, { title: "PHI Schema Check", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true });
   assert.equal(list.result.tools[0].title, "PHI Schema Check");
@@ -176,7 +176,7 @@ test("a host whose roots are all unusable is refused (no fallback to the working
   s.box.roots = [{ uri: "https://example.com/y" }];
   assert.equal((await s.call()).isError, true);
   const list = await s.request("tools/list", {});
-  assert.deepEqual(list.result.tools.map((t) => t.name), ["check_schema", "schema_guidance", "get_result", "record"]);
+  assert.deepEqual(list.result.tools.map((t) => t.name), ["check_schema", "schema_guidance", "get_result", "record", "query_findings", "read_findings", "answer_findings"]);
   await s.end(); // resolves: a refused root list is not a crash
 });
 
