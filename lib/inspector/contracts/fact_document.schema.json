@@ -2489,6 +2489,46 @@
                 "not_offered",
                 "not_read"
               ]
+            },
+            "email_confirmation_required": {
+              "description": "on: a new sign-up must confirm its email before it signs in (Supabase: mailer_autoconfirm false). Optional (T29 FP3): absent is not_read.",
+              "type": "string",
+              "enum": [
+                "on",
+                "off",
+                "not_offered",
+                "not_read"
+              ]
+            },
+            "anonymous_sign_ins_off": {
+              "description": "on: anonymous sign-ins are off (Supabase: external_anonymous_users_enabled false). Optional (T29 FP3): absent is not_read.",
+              "type": "string",
+              "enum": [
+                "on",
+                "off",
+                "not_offered",
+                "not_read"
+              ]
+            },
+            "otp_expiry_1h": {
+              "description": "on: email one-time codes and links expire in 3,600 seconds or less (Supabase: mailer_otp_exp). Optional (T29 FP3): absent is not_read.",
+              "type": "string",
+              "enum": [
+                "on",
+                "off",
+                "not_offered",
+                "not_read"
+              ]
+            },
+            "refresh_token_rotation": {
+              "description": "on: refresh tokens rotate on use (Supabase: refresh_token_rotation_enabled true). Optional (T29 FP3): absent is not_read.",
+              "type": "string",
+              "enum": [
+                "on",
+                "off",
+                "not_offered",
+                "not_read"
+              ]
             }
           }
         }
@@ -3697,6 +3737,18 @@
                     "const": "not_read"
                   },
                   "log_retention": {
+                    "const": "not_read"
+                  },
+                  "email_confirmation_required": {
+                    "const": "not_read"
+                  },
+                  "anonymous_sign_ins_off": {
+                    "const": "not_read"
+                  },
+                  "otp_expiry_1h": {
+                    "const": "not_read"
+                  },
+                  "refresh_token_rotation": {
                     "const": "not_read"
                   }
                 }
