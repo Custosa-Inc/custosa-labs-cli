@@ -3816,7 +3816,7 @@
           "maxLength": 500
         },
         "checklist": {
-          "description": "T29-P1-C641 item 1: on a session's first check or verify answer only, the whole applicable checklist inline, one line per practice the readiness block applies (its by_practice lines), in id order. where says to check every place in the repository, mounted or not. Each line is '<practice id> (<severity>, <state>[: <open reasons>]): <plain line>' (the state a practice line's, from the check's own reads; an open practice's reasons as index.open has them on a later answer, which says what wasn't read and why, T29-P1-C648), then ' Look for: ' and what to look for (the guidance's any items, then those of each stack this run saw) joined by '; '. Past the client's limit the stack items go first, then whole look_for lists, settled lines and lowest severity first, each line then ending in ' [look_for not shown]' (one that lost only its stack items ends in ' [stack items not shown]'), and cut says how to fetch them; the practice lines are never cut.",
+          "description": "T29-P1-C641 item 1: on a session's first check or verify answer only, the whole applicable checklist inline, one line per practice the readiness block applies (its by_practice lines), in id order. where says to check every place in the repository, mounted or not. Each line is '<practice id> (<severity>, <state>[: <open reasons>]): <plain line>' (the state a practice line's, from the check's own reads; an open practice's reasons as index.open has them on a later answer, which says what wasn't read and why, T29-P1-C648), then ' Look for: ' and what to look for (the guidance's any items, then those of each stack this run saw) joined by '; '. Past the client's limit the stack items go first, then whole look_for lists, settled lines and lowest severity first, each line then ending in ' [look_for not shown]' (one that lost only its stack items ends in ' [stack items not shown]'), and cut says how to fetch them; the practice lines are never cut. On this answer rows_missing is left out (tracker EV10): the practices still owed a row are its lines less no_row_needed.",
           "type": "object",
           "additionalProperties": false,
           "required": [
@@ -3841,6 +3841,17 @@
             "cut": {
               "type": "string",
               "maxLength": 500
+            },
+            "no_row_needed": {
+              "description": "Tracker EV10: the checklist's practices that owe no row (a fixed read settled them where code can't hold the flaw, or a row of this call covers them), by id, present when there is one. Every other line still needs a row.",
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 200,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+              }
             }
           }
         },
@@ -3890,7 +3901,7 @@
           "minimum": 0
         },
         "rows_missing": {
-          "description": "T29-P1-C641 items 3 and 4: in a session that records rows (a call of it sent rows), the applicable practices that still need a row, by id; present only while one does, and the run is in_progress until none does. A practice is covered by a row, or, where its detection doesn't read code, by a fixed read that settled it (pass, fail or not_applicable). A person's answer no longer covers one (T29-P1-C670 item 3).",
+          "description": "T29-P1-C641 items 3 and 4, tracker EV10: on a check or verify, from the session's first answer, the applicable practices that still need a row, by id (on the answer that carries the checklist it is left out: they are the checklist's lines less checklist.no_row_needed); present only while one does, and the run is in_progress until none does. A practice is covered by a row, or, where its detection doesn't read code, by a fixed read that settled it (pass, fail or not_applicable). A person's answer no longer covers one (T29-P1-C670 item 3).",
           "type": "array",
           "minItems": 1,
           "maxItems": 200,
