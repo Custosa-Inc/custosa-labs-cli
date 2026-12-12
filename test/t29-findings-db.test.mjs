@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { findingsText, toolsListResult } from "../lib/inspector/server.mjs";
-import { ANSWER_NAME, QUERY_NAME, READ_NAME, findingsArgs, wrongToolProblem } from "../lib/inspector/tool.mjs";
+import { ANSWER_NAME, QUERY_NAME, READ_NAME, SECOND_LOOK_SENT_REASON, findingsArgs, wrongToolProblem } from "../lib/inspector/tool.mjs";
 import { validateResponse } from "../lib/inspector/schema.mjs";
 
 const LEDGER = { records: 1482, answered: 0, unanswered: 1482, problems: 1400, ok: 0, not_applicable: 0, open: 82, done: false };
@@ -62,4 +62,13 @@ test("a refused answer says what to do", () => {
     refused: [{ i: 0, reason: "detail_not_read", do: 'Call read_findings with {"detail": "rls-enabled@public.patients"}, then answer again.' }] };
   assert.equal(validateResponse(answer), null, JSON.stringify(validateResponse(answer)));
   assert.match(findingsText(answer), /refused answers\[0\]: detail_not_read\. Call read_findings with \{"detail": "rls-enabled@public\.patients"\}/);
+});
+
+// T29 I-2: a second look's agreement goes to core; its reason never leaves this computer.
+test("a second look sends whether it agrees and a fixed reason, never the model's words", () => {
+  const sent = findingsArgs(ANSWER_NAME, { session: BASE.session, answers: [{ id: "rls-enabled@public.patients",
+    outcome: "ok", reason_code: "control_at", refs: ["public.patients"],
+    second_look: { agree: true, reason: "`public.patients` has RLS on with a policy per role." } }] });
+  assert.deepEqual(sent.answer[0].second_look, { agree: true, reason: SECOND_LOOK_SENT_REASON });
+  assert.doesNotMatch(JSON.stringify(sent), /policy per role/);
 });
