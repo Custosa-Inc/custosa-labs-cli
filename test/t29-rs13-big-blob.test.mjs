@@ -3,7 +3,9 @@
 // was never found. The size check also ran before the binary check, so a large image or archive anywhere in history did
 // the same, though a binary file is skipped either way. Now a large text blob is skipped and the read goes on, ending
 // truncated size_limit (history still not read in full, so the scan never reads clean); a large binary blob is skipped
-// as a small one is; a large binary blob named like a key file still holds the scan (binary_key_file).
+// as a small one is when it is a media file (an image, font, audio, video or PDF), and any other large binary blob
+// (a database file, UTF-16 text, an archive) is skipped with the read ending size_limit, as a large text one is
+// (T29-P3-C1150 low 1); a large binary blob named like a key file still holds the scan (binary_key_file).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -105,4 +107,25 @@ test("the per-blob limit is the one that applies: under a higher limit the same 
   const h = await readHistory(await locateGitdir(root), { limits: { ...HISTORY_LIMITS, blobBytes: 4 * 1024 * 1024 } });
   assert.equal(h.status, "ok");
   assert.ok(h.blobs.some((b) => b.path === "data/dump.sql"));
+});
+
+test("a large binary that isn't a media file (a database file, UTF-16 text) still ends the read size_limit, as before, but the walk goes on (T29-P3-C1150 low 1)", async () => {
+  for (const path of ["data/app.sqlite", "notes/keys.txt"]) {
+    const data = path.endsWith(".txt")
+      ? Buffer.from(`\ufeff${"export const KEY = 'x';\n".repeat(30_000)}`, "utf16le") // UTF-16: a zero in every other byte
+      : bigBinary();
+    const root = withLarge({ path, data });
+    const h = await readHistory(await locateGitdir(root));
+    assert.equal(h.status, "truncated", path);
+    assert.equal(h.reason, "size_limit", path);
+    assert.equal(h.commits, 3, `${path}: every commit is walked`);
+    assert.ok(h.blobs.some((b) => b.text.toString().includes("postgresql://app:")), `${path}: c0's version was read`);
+  }
+});
+
+test("large media files are skipped clean: images, fonts, audio, video and PDF", async () => {
+  for (const path of ["public/a.jpg", "fonts/b.woff2", "media/c.mp4", "docs/d.pdf"]) {
+    const h = await readHistory(await locateGitdir(withLarge({ path, data: bigBinary() })));
+    assert.equal(h.status, "ok", `${path}: ${h.reason}`);
+  }
 });
