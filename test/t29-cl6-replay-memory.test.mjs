@@ -79,3 +79,22 @@ test("a small replay stays under the limit and reads ok", { timeout: 120_000 }, 
   assert.equal(r.status, "ok");
   assert.equal(r.replay.applied, 1);
 });
+
+// T29-P1-C705 (P3's C1146): the tests above pass an RSS reader, so they never read the process's own RSS. This one
+// passes only a small riseMb through replayCatalog and keeps the default reader (process.memoryUsage.rss), so it
+// pins the real path on any OS. Starting PGlite alone takes the process well past 16 MB (C1067: 0.6 to 1.2 GB of
+// WebAssembly memory), so the replay is cut by memory, long before its clock: before PGlite is ready it reads as a
+// start that failed, after it as failed memory_limit. Never ok. The test above it shows the same replay reads ok under
+// the default limit.
+test("a small riseMb through replayCatalog, read with the process's real RSS, cuts a real replay: never ok", { timeout: 120_000 }, async () => {
+  // its own migration text: an identical set is served from the replay cache, which never starts a worker
+  const root = repo({ "migrations/0001_m.sql": "CREATE TABLE rise_pin (id int primary key, note text);\n" });
+  const started = Date.now();
+  const r = await replayCatalog(root, QUERIES, { timeMs: 60_000, riseMb: 16 });
+  const took = Date.now() - started;
+  assert.notEqual(r.status, "ok");
+  assert.ok((r.status === "failed" && r.reason === "memory_limit") || (r.status === "not_run" && r.reason === "postgres_unusable"),
+    `${r.status} ${r.reason}`);
+  assert.ok(took < 30_000, `cut by memory, not by the 60 s clock (${took} ms)`);
+  assert.ok(r.queries.every((q) => q.status === "not_run"), "no query ran on a replay cut short");
+});
