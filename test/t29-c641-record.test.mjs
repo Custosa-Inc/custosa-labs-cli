@@ -50,7 +50,7 @@ const ROWS = [
 ];
 
 test("record is a fourth tool: its input is the session and the rows, both required, and the rows go unchecked per row", () => {
-  assert.deepEqual(TOOLS.map((t) => t.name), ["check_schema", "schema_guidance", "get_result", RECORD_NAME]);
+  assert.deepEqual(TOOLS.map((t) => t.name).slice(0, 4), ["check_schema", "schema_guidance", "get_result", RECORD_NAME]);  // T29 findings DB: the three findings tools follow
   assert.equal(RECORD_TOOL.annotations.readOnlyHint, false);
   const validate = new Ajv({ strict: true }).compile(RECORD_INPUT_SCHEMA);
   assert.ok(validate({ session: SESSION, rows: ROWS }), JSON.stringify(validate.errors));
@@ -210,11 +210,15 @@ test("the server sends a record call to the check as {goal check, session, rows}
   await done;
 });
 
-test("the summary names the checklist, the rows recorded and refused, and the practices still owed a row", async () => {
+// T29 findings DB: the checklist is the named list checklist (its next step names it), never inline, so the summary
+// no longer counts an inline checklist; it gives the records' ledger instead
+test("the summary names the records' ledger, the rows recorded and refused, and the practices still owed a row", async () => {
   const { textFor } = await import("../lib/inspector/server.mjs");
-  const text = textFor({ ...EVALUATE_OK, checklist: { where: "x", practices: ["a (high, open): A", "b (low, open): B"] },
-    rows_recorded: 2, rows_refused: [{ i: 1, reason: "bad_place" }], rows_total: 5, rows_missing: ["b"] }, { full: false });
-  assert.match(text, /Checklist: 2 practices to check in the code \(checklist\); record what you find with record\./);
+  const records = { records: 3, answered: 1, unanswered: 2, problems: 1, ok: 0, not_applicable: 0, open: 2, done: false };
+  const text = textFor({ ...EVALUATE_OK, records, rows_recorded: 2, rows_refused: [{ i: 1, reason: "bad_place" }],
+    rows_total: 5, rows_missing: ["b"] }, { full: false });
+  assert.doesNotMatch(text, /Checklist:/);
+  assert.match(text, /Records: 3 \(fails and open items\), 2 unanswered, 1 problems, 0 ok, 0 not applicable, 2 open\. Done only when every record has an answer/);
   assert.match(text, /Rows: 2 recorded, 1 refused \(rows_refused, by index and reason\), 5 in the session\./);
   assert.match(text, /1 practice still has no row \(rows_missing\): the run isn't done\./);
 });
