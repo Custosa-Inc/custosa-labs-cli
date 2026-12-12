@@ -208,3 +208,44 @@ rule:
             kind: attribute
             regex: '^asyncpg\.(connect|create_pool)$'
 min_engine: 0.39.0
+---
+# T29 FP1 half b (T29-P1-C723): a Postgres client built from a value the check can't read (an environment read, a
+# settings attribute, a variable), with no TLS option beside it (no sslmode, sslrootcert, ssl or connect_args keyword).
+# Its TLS mode is whatever the deployed URL or PGSSLMODE says, which is never read, so the practice asks (unknown,
+# assistant_answer_needed), as for tls-from-env. A client given only a string literal is read by the rules above.
+id: db-tls-enforced.python-generic.tls-unread-client
+practice_id: db-tls-enforced
+language: python
+frameworks:
+- generic
+kind: evidence
+rule:
+  kind: call
+  all:
+  - has:
+      field: function
+      any:
+      - kind: attribute
+        regex: '^(psycopg2?|psycopg\.AsyncConnection|asyncpg|sqlalchemy)\.(connect|create_pool|create_engine|create_async_engine)$'
+      - kind: identifier
+        regex: '^(create_engine|create_async_engine)$'
+  - has:
+      field: arguments
+      kind: argument_list
+      has:
+        any:
+        - kind: subscript
+        - kind: attribute
+        - kind: identifier
+        - kind: call
+  - not:
+      has:
+        field: arguments
+        kind: argument_list
+        has:
+          kind: keyword_argument
+          has:
+            field: name
+            kind: identifier
+            regex: '^(sslmode|sslrootcert|ssl|connect_args)$'
+min_engine: 0.39.0

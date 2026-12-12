@@ -391,3 +391,82 @@ rule:
             - kind: member_expression
               regex: '^pg\.(Pool|Client)$'
 min_engine: 0.39.0
+---
+# T29 FP1 half b (T29-P1-C723): a node-postgres Pool or Client, or a postgres.js client, built from a value the check
+# can't read (an environment URL, a variable, or nothing, so libpq-style PG* variables decide), with no ssl option in
+# its options. Its TLS mode is whatever the deployed URL says, which is never read, so the practice asks (unknown,
+# assistant_answer_needed), as for tls-from-env. A client given a string literal URL is read by the rules above.
+id: db-tls-enforced.typescript-generic.tls-unread-client
+practice_id: db-tls-enforced
+language: typescript
+frameworks:
+- generic
+kind: evidence
+rule:
+  any:
+  - kind: new_expression
+    all:
+    - has:
+        field: constructor
+        any:
+        - kind: identifier
+          regex: '^(Pool|Client)$'
+        - kind: member_expression
+          regex: '^pg\.(Pool|Client)$'
+    - not:
+        has:
+          field: arguments
+          has:
+            kind: string
+    - not:
+        has:
+          field: arguments
+          has:
+            kind: object
+            has:
+              kind: pair
+              any:
+              - has:
+                  field: key
+                  any:
+                  - kind: property_identifier
+                    regex: '^ssl$'
+                  - kind: string
+                    regex: '^["''`]ssl["''`]$'
+              - all:
+                - has:
+                    field: key
+                    kind: property_identifier
+                    regex: '^connectionString$'
+                - has:
+                    field: value
+                    kind: string
+  - kind: call_expression
+    all:
+    - has:
+        field: function
+        kind: identifier
+        regex: '^postgres$'
+    - has:
+        field: arguments
+        has:
+          any:
+          - kind: member_expression
+          - kind: identifier
+          - kind: subscript_expression
+          - kind: call_expression
+    - not:
+        has:
+          field: arguments
+          has:
+            kind: object
+            has:
+              kind: pair
+              has:
+                field: key
+                any:
+                - kind: property_identifier
+                  regex: '^ssl$'
+                - kind: string
+                  regex: '^["''`]ssl["''`]$'
+min_engine: 0.39.0
