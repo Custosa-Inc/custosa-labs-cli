@@ -69,7 +69,10 @@ function alternatives(source) {
 }
 
 test("every inspectorOnly provider rule names literals, and each alternative of its secret group requires one", () => {
-  const providers = DEFAULT_SECRET_PATTERNS.filter((p) => p.inspectorOnly && p.regex.flags === "g");
+  // A provider rule: inspectorOnly, a case-sensitive regex, and nothing beyond the plain keys (no validate or context).
+  const PLAIN = ["rule_id", "regex", "placeholders", "inspectorOnly", "literals"];
+  const providers = DEFAULT_SECRET_PATTERNS.filter((p) => p.inspectorOnly && p.regex.flags === "g"
+    && Object.keys(p).every((k) => PLAIN.includes(k)));
   assert.ok(providers.length >= 43, `${providers.length} provider rules`);
   for (const p of providers) {
     assert.ok(Array.isArray(p.literals) && p.literals.length > 0, `${p.rule_id} names no literals`);
