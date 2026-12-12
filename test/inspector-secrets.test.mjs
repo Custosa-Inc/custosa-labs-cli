@@ -294,7 +294,8 @@ test("(e) each added provider pattern finds its secret and ignores key names and
     "GOOGLE_API_KEY=", "TWILIO_API_KEY=", "SENDGRID_API_KEY=", "SUPABASE_JWT_SECRET=",
     "AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY", "SUPABASE_JWT_SECRET=${JWT_SECRET}",
     "SUPABASE_JWT_SECRET=your-super-secret-jwt-token-with-at-least-32-characters-long",
-    `SECRET=${rand(40, ALNUM)}`, // 40 characters without the AWS context
+    // 40 characters without the AWS context, under a name no secret rule reads (SECRET= is generic-named-secret's, T29 FP2)
+    `VALUE=${rand(40, ALNUM)}`,
     "SLACK_BOT_TOKEN=xoxb-your-token", "sb\x5fsecret_" + "x".repeat(30), `X${fakeAws()}`,
   ];
   const text = [...positives.map(([, l]) => l), ...negatives].join("\n");
@@ -471,8 +472,10 @@ test("(5) Twilio auth token and file-level SK, Slack webhooks, xapp and xoxe tok
   const text = ["// uses twilio", ...found.map(([, l]) => l), ...notFound].join("\n");
   const result = scan([{ path: "app.js", text }], { configDir });
   assert.deepEqual(result.map((s) => [s.line, s.rule_id]), found.map(([r], i) => [i + 2, r]));
-  // authToken without Twilio anywhere in the file is not a finding; STRIPE_SECRET_KEY gives only the Stripe rule.
-  assert.deepEqual(scan([{ path: "x.js", text: `authToken: "${hex(32)}"\n` }], { configDir }), []);
+  // authToken without Twilio anywhere in the file is not Twilio's token: since T29 FP2 it is an unknown provider's
+  // token (generic-named-secret). STRIPE_SECRET_KEY gives only the Stripe rule.
+  assert.deepEqual(scan([{ path: "x.js", text: `authToken: "${hex(32)}"\n` }], { configDir }).map((s) => s.rule_id),
+    ["generic-named-secret"]);
   assert.deepEqual(scan([{ path: "s.cfg", text: `STRIPE_SECRET_KEY=${fakeStripe()}\n` }], { configDir })
     .map((s) => s.rule_id), ["stripe-secret-key"]);
 });
