@@ -78,3 +78,8 @@ test("near-misses of the new shapes give no finding", () => {
   ];
   for (const path of ["src/client.ts", "config/app.txt"]) assert.deepEqual(scan(path, negatives.join("\n") + "\n"), [], path);
 });
+
+test("a base64 run holding a Facebook or Artifactory prefix gives no finding", () => {
+  const blob = c(rand(40, ALNUM), "/", "EAA", "G", rand(150, ALNUM), "+", "AKCp", rand(69, ALNUM), "/", "cmVmd", rand(59, ALNUM), "==");
+  for (const path of ["src/logo.ts", "config/app.txt"]) assert.deepEqual(scan(path, `const logo = "data:image/png;base64,${blob}";\n`), [], path);
+});
