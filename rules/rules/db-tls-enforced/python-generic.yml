@@ -238,14 +238,46 @@ rule:
         - kind: attribute
         - kind: identifier
         - kind: call
+        # C1204 med 1: the URL or a connection part given by keyword, from a value the check can't read
+        - kind: keyword_argument
+          all:
+          - has:
+              field: name
+              kind: identifier
+              regex: '^(dsn|conninfo|url|host|hostaddr|service)$'
+          - has:
+              field: value
+              any:
+              - kind: subscript
+              - kind: attribute
+              - kind: identifier
+              - kind: call
+  # sslmode or ssl by keyword is read by the rules above (a literal) or tls-from-env (a value from elsewhere).
+  # sslrootcert alone doesn't verify: with no verifying sslmode, libpq's default (prefer) never checks the
+  # certificate (C1204). connect_args counts only when its dict names sslmode or ssl.
   - not:
       has:
         field: arguments
         kind: argument_list
         has:
           kind: keyword_argument
-          has:
-            field: name
-            kind: identifier
-            regex: '^(sslmode|sslrootcert|ssl|connect_args)$'
+          any:
+          - has:
+              field: name
+              kind: identifier
+              regex: '^(sslmode|ssl)$'
+          - all:
+            - has:
+                field: name
+                kind: identifier
+                regex: '^connect_args$'
+            - has:
+                field: value
+                kind: dictionary
+                has:
+                  kind: pair
+                  has:
+                    field: key
+                    kind: string
+                    regex: '^["'']?(sslmode|ssl)["'']?$'
 min_engine: 0.39.0

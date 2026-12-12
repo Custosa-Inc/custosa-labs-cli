@@ -455,6 +455,8 @@ rule:
           - kind: identifier
           - kind: subscript_expression
           - kind: call_expression
+          - kind: non_null_expression
+          - kind: as_expression
     - not:
         has:
           field: arguments
