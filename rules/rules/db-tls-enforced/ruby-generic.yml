@@ -78,3 +78,39 @@ rule:
             - kind: simple_symbol
               regex: '^:sslrootcert$'
 min_engine: 0.39.0
+---
+# T29 FP1 half b slice 2 (T29-P1-C723): a Ruby pg client built from a value the check can't read, with no TLS
+# option in the call. PG.connect, PG::Connection.new, open or connect given an environment read, a variable or a
+# call, or options with no sslmode (or nothing, so the PG variables decide). Its TLS mode is set where it is deployed,
+# so db-tls-enforced stays unknown and asks, as tls-from-env does, never a pass. A literal URL is left to the rules
+# above. A call naming an sslmode or sslrootcert key, or a string naming one, is read.
+id: db-tls-enforced.ruby-generic.tls-unread-client
+practice_id: db-tls-enforced
+language: ruby
+frameworks:
+- generic
+kind: evidence
+rule:
+  kind: call
+  regex: '^PG(::Connection)?\.(connect|new|open)\b'
+  all:
+  - not:
+      has:
+        field: arguments
+        kind: argument_list
+        has:
+          kind: string
+  - not:
+      has:
+        field: arguments
+        kind: argument_list
+        has:
+          stopBy: end
+          any:
+          - kind: hash_key_symbol
+            regex: '^(sslmode|sslrootcert)$'
+          - kind: simple_symbol
+            regex: '^:(sslmode|sslrootcert)$'
+          - kind: string
+            regex: '(?i)(sslmode=(disable|allow|prefer|require|verify-ca|verify-full)\b|sslrootcert=|^["'']sslmode["'']$)'
+min_engine: 0.39.0
