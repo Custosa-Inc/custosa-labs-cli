@@ -20,10 +20,13 @@ test("app.current_user reads as app.current_user_id does, in policy fields and b
   for (const [a, b] of [["app.current_user", "app.current_user_id"], ["current_user", "current_user_id"]]) {
     const as = shapes(setting(a)), bs = shapes(setting(b));
     for (let i = 0; i < as.length; i++) {
-      for (const command of ["SELECT", "INSERT", "UPDATE", "ALL"]) {
-        const using = command === "INSERT" ? null : as[i], check = command === "SELECT" ? null : as[i];
-        const usingB = command === "INSERT" ? null : bs[i], checkB = command === "SELECT" ? null : bs[i];
-        assert.deepEqual(policyFields({ command, using, check }), policyFields({ command, using: usingB, check: checkB }), `${a} ${command} ${as[i]}`);
+      for (const command of ["select", "insert", "update", "all"]) {
+        const using = command === "insert" ? null : as[i], check = command === "select" ? null : as[i];
+        const usingB = command === "insert" ? null : bs[i], checkB = command === "select" ? null : bs[i];
+        const got = policyFields({ command, using, check });
+        assert.deepEqual(got, policyFields({ command, using: usingB, check: checkB }), `${a} ${command} ${as[i]}`);
+        // read, not two not_reads (an upper-case command reads nothing; T29 RS10)
+        if (a === "app.current_user") assert.notEqual(got.owner_comparison, "not_read", `${a} ${command} ${as[i]}`);
       }
       assert.deepEqual(usingBranches(as[i], "patients"), usingBranches(bs[i], "patients"), as[i]);
     }
