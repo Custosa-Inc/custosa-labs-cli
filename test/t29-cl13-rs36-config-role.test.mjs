@@ -191,3 +191,17 @@ test("the sent document carries the compose role and nothing else from compose.y
   for (const planted of [PASSWORD, DBNAME]) assert.ok(!sent.includes(planted), planted);
   assert.ok(readFileSync(join(configDir, "install.key")).length > 0);
 });
+
+// P3 C1096 low 1: other Postgres images are the database container too, so their settings name nothing.
+test("bitnami, -ha and postgresql images are the database, and their user keys name nothing", () => {
+  for (const image of ["bitnami/postgresql:16", "postgresql:16", "timescale/timescaledb-ha:pg16", "docker.io/library/postgres:16",
+    "ghcr.io/cloudnative-pg/postgresql:16.4", "postgres", "pgvector/pgvector:pg16", "postgis/postgis:16-3.4"]) {
+    const text = `services:\n  db:\n    image: ${image}\n    environment:\n      DB_USER: postgres\n      DATABASE_URL: postgres://postgres:${PASSWORD}@localhost/${DBNAME}\n`;
+    assert.equal(read([["compose.yaml", text]]), null, image);
+  }
+  // an app image whose name only contains the letters is still the app
+  for (const image of ["node:22", "acme/postgres-sync-worker:1", "mypostgresql-client:1", "ghcr.io/acme/api:latest"]) {
+    const text = `services:\n  app:\n    image: ${image}\n    environment:\n      DATABASE_URL: postgres://ehr_app:${PASSWORD}@db/${DBNAME}\n`;
+    assert.deepEqual(read([["compose.yaml", text]]), at("ehr_app", "compose.yaml:5"), image);
+  }
+});
