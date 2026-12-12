@@ -56,7 +56,7 @@ rule:
   - has:
       field: function
       kind: selector_expression
-      regex: '^(sql\.Open|pgx\.Connect|pgx\.ParseConfig|pgxpool\.New|pgxpool\.Connect|pgxpool\.ParseConfig)$'
+      regex: '^(sql\.Open|sqlx\.Open|sqlx\.Connect|sqlx\.MustOpen|sqlx\.MustConnect|pgx\.Connect|pgx\.ParseConfig|pgxpool\.New|pgxpool\.Connect|pgxpool\.ParseConfig)$'
   - any:
     - has:
         field: function
@@ -86,7 +86,7 @@ rule:
           stopBy: end
           any:
           - kind: interpreted_string_literal
-            regex: '(?i)(sslmode=(disable|allow|prefer|require|verify-ca|verify-full)\b)'
+            regex: '(?i)(sslmode=verify-(ca|full)\b)'
           - kind: raw_string_literal
-            regex: '(?i)(sslmode=(disable|allow|prefer|require|verify-ca|verify-full)\b)'
+            regex: '(?i)(sslmode=verify-(ca|full)\b)'
 min_engine: 0.39.0

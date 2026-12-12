@@ -59,11 +59,20 @@ rule:
         - kind: method_invocation
           regex: '^String\.format\(\s*"jdbc:postgresql:'
   - not:
-      has:
-        field: arguments
-        kind: argument_list
-        has:
-          stopBy: end
-          kind: string_literal
-          regex: '(?i)(sslmode=(disable|allow|prefer|require|verify-ca|verify-full)\b|\bssl=(true|false)\b|sslfactory=)'
+      all:
+      - has:
+          field: arguments
+          kind: argument_list
+          has:
+            stopBy: end
+            kind: string_literal
+            regex: '(?i)(sslmode=verify-(ca|full)\b|\bssl=true\b)'
+      - not:
+          has:
+            field: arguments
+            kind: argument_list
+            has:
+              stopBy: end
+              kind: string_literal
+              regex: '(?i)(NonValidatingFactory|sslmode=(disable|allow|prefer|require)\b)'
 min_engine: 0.39.0

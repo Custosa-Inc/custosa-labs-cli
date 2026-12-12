@@ -82,9 +82,10 @@ rule:
           any:
           - has:
               kind: string
+              regex: '(?i)^["''](pgsql:|[^"'']*=)'
           - has:
               kind: encapsed_string
-              regex: '^"[^$]*"$'
+              regex: '(?i)^"(pgsql:|[^"$]*=)[^$]*"$'
   - not:
       has:
         kind: arguments
@@ -92,7 +93,7 @@ rule:
           stopBy: end
           any:
           - kind: string
-            regex: '(?i)(sslmode=(disable|allow|prefer|require|verify-ca|verify-full)\b)'
+            regex: '(?i)(sslmode=verify-(ca|full)\b)'
           - kind: encapsed_string
-            regex: '(?i)(sslmode=(disable|allow|prefer|require|verify-ca|verify-full)\b)'
+            regex: '(?i)(sslmode=verify-(ca|full)\b)'
 min_engine: 0.39.0
