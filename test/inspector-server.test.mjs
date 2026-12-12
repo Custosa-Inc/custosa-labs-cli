@@ -3,7 +3,7 @@
  * each check_schema call (entry by entry, never falling back to the working directory when the host named roots),
  * refuses check_schema without a root, and keeps stdout for the protocol. These drive the 2025 handshake;
  * test/mcp-conformance.test.mjs drives both protocol revisions. */
-import { test } from "node:test";
+import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
@@ -69,9 +69,15 @@ function client(input, output, box = { roots: null }) {
   return { send, request, initialize, handshake, call, callTool, seen, box };
 }
 
+/* Every spawned child is killed once the file's tests are done: a test that fails before it ends a child's stdin
+ * would otherwise leave the inspector waiting on its stdin and the test file hanging at 0% CPU. */
+const children = new Set();
+const track = (child) => { children.add(child); child.on("exit", () => children.delete(child)); return child; };
+after(() => { for (const child of children) child.kill(); });
+
 /* The bin, spawned. */
 function spawned(cwd, box) {
-  const child = spawn(process.execPath, [BIN, "inspect", "--stdio"], { cwd, stdio: ["pipe", "pipe", "pipe"], env: CHILD_ENV() });
+  const child = track(spawn(process.execPath, [BIN, "inspect", "--stdio"], { cwd, stdio: ["pipe", "pipe", "pipe"], env: CHILD_ENV() }));
   let err = "";
   child.stderr.on("data", (d) => { err += d; });
   const exited = new Promise((ok) => child.on("exit", (code) => ok(code)));
@@ -103,7 +109,7 @@ test("inspect --stdio: handshake, exactly check_schema, the sign-in message, the
   assert.equal(list.result.tools[0].outputSchema.type, "object");
   const props = Object.keys(list.result.tools[0].inputSchema.properties);
   for (const key of ["goal", "session", "answers", "decisions"]) assert.ok(props.includes(key), key); // decisions: the person's
-  assert.deepEqual(Object.keys(list.result.tools[2].inputSchema.properties), ["goal", "session", "select", "part"]); // T29 o2: get_result reads one selector and one part
+  assert.deepEqual(Object.keys(list.result.tools[2].inputSchema.properties), ["goal", "session", "select", "part", "from"]); // T29 o2: get_result reads one selector and one part; findings DB: from follows next_from
   for (const key of ["tables", "fields", "json_schema", "verified", "verified_file", "changed_files", "app"]) assert.ok(!props.includes(key), key);
 
   const ok = await s.call({ goal: "check", session: "ps_abcdefghijklmnopqrstuv", answers: [
@@ -219,7 +225,7 @@ setTimeout(() => { process.stdout.write("stray write\\n"); console.log("stray lo
 await startServer({ stdin: process.stdin, stdout: process.stdout, root: process.cwd() });
 process.stdout.write("after close");
 `);
-  const child = spawn(process.execPath, [script], { cwd: dir, stdio: ["pipe", "pipe", "pipe"], env: CHILD_ENV() });
+  const child = track(spawn(process.execPath, [script], { cwd: dir, stdio: ["pipe", "pipe", "pipe"], env: CHILD_ENV() }));
   let err = "", out = "";
   child.stderr.on("data", (d) => { err += d; });
   child.stdout.on("data", (d) => { out += d; });
@@ -236,7 +242,7 @@ process.stdout.write("after close");
 });
 
 test("inspect without --stdio prints usage and exits 2", async () => {
-  const child = spawn(process.execPath, [BIN, "inspect"], { stdio: ["ignore", "pipe", "pipe"] });
+  const child = track(spawn(process.execPath, [BIN, "inspect"], { stdio: ["ignore", "pipe", "pipe"] }));
   let out = "", err = "";
   child.stdout.on("data", (d) => { out += d; });
   child.stderr.on("data", (d) => { err += d; });
