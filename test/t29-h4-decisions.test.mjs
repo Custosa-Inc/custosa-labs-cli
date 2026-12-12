@@ -92,3 +92,17 @@ test("the summary says how to send a decision the CLI refused for decided_by or 
   assert.match(text, /Never send decided_by/);
   assert.match(text, /not taken while a CI variable is set/);
 });
+
+// P2 C1072 low 1: when core refuses the whole call, the items the CLI refused itself are still named in the error, so
+// a second bad item doesn't wait for the next try.
+test("an error answer still names the items the CLI refused itself", async () => {
+  const { splitItems, errorResult } = await import("../lib/inspector/server.mjs");
+  const { TOOLS } = await import("../lib/inspector/tool.mjs");
+  const split = splitItems(TOOLS[0].name, { goal: "check", session: EVALUATE_OK.session,
+    verdicts: [{ practice_id: "rls-enabled", state: "maybe", reason_code: "control_at" }],
+    decisions: [{ object_id: "a-b", decision: "accepted", decided_by: "person" }] });
+  const out = errorResult({ error: "invalid_fact_document", next_step: "Fix it.", at: "/fact_document" }, split);
+  assert.equal(out.isError, true);
+  assert.match(out.content[0].text, /Also refused on this computer, never sent: decisions\[0\]\.decided_by \(bad_decided_by\), verdicts\[0\]\.state \(bad_state\)\./);
+  assert.doesNotMatch(errorResult({ error: "x", next_step: "Fix it." }, splitItems(TOOLS[0].name, { goal: "check" })).content[0].text, /Also refused/);
+});
