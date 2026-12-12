@@ -324,9 +324,10 @@ test("the tool accepts exactly what the evaluator's next steps say (final review
     decisions: [{ object_id: "phi-columns@public.patients:dob", decision: "accepted" }] })).isError, undefined);
   const decided = await s.call({ goal: "check", session: "ps_abcdefghijklmnopqrstuv",
     decisions: [{ object_id: "phi-columns@public.patients:dob", decision: "accepted", decided_by: "person" }] });
-  assert.equal(decided.isError, true);
-  assert.match(decided.content[0].text, /check_schema: decisions\[0\]\.decided_by: don.t send decided_by/);
-  assert.equal(s.checks.length, 3); // the refused calls never reach the handler
+  // T29 H4 CLI slice 4: that decision is refused alone and never sent; the call goes on without it
+  assert.equal(decided.isError, undefined, decided.content?.[0]?.text);
+  assert.deepEqual(decided.structuredContent.decisions_refused, [{ i: 0, reason: "bad_decided_by", at: "/decisions/0/decided_by" }]);
+  assert.equal(s.checks.length, 4); // the refused get_result never reaches the handler
   await s.end();
 });
 
