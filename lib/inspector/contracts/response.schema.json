@@ -795,7 +795,7 @@
       ]
     },
     "evidence": {
-      "description": "What a result rests on: a rule id (rule, secret), a query id (catalog), a setting name (platform), a question id (answer) or a collector (collector), with the location where there is one.",
+      "description": "What a result rests on: a rule id (rule, secret), a query id (catalog), a setting name (platform), a question id (answer) or a collector (collector), with the location where there is one. commit (secret only): the git commit that holds a secret found only in history, so its location is a place in that commit, not in the working tree (T29-P1-C702).",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -834,6 +834,9 @@
               "type": "null"
             }
           ]
+        },
+        "commit": {
+          "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/commit"
         }
       }
     },
