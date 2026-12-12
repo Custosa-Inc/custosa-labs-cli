@@ -6196,6 +6196,14 @@
           "items": {
             "$ref": "#/$defs/qualified_name"
           }
+        },
+        "owns_schemas": {
+          "description": "The schemas outside the platform's that the role owns, itself or through a role it is a member of (pg_database_owner included; a superuser's own only). T29 FP15: owning one gives DDL rights, so app-role-least-privilege reads it. Absent (an older inspector) is not read, never none.",
+          "type": "array",
+          "maxItems": 2000,
+          "items": {
+            "$ref": "#/$defs/pg_name"
+          }
         }
       }
     },

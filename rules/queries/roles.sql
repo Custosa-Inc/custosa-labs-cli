@@ -6,7 +6,12 @@ SELECT r.rolname::text AS role_name, (r.rolsuper OR EXISTS (SELECT 1 FROM pg_rol
                    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
                   WHERE c.relkind IN ('r', 'p') AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast', 'auth', 'storage', 'extensions', 'graphql', 'graphql_public', 'realtime', '_realtime', 'vault', 'pgsodium', 'pgsodium_masks', 'supabase_functions', 'supabase_migrations', 'net', 'cron', 'pgbouncer', '_analytics', 'pgmq') AND n.nspname !~ '^pg_'
                     AND (c.relowner = r.oid
-                         OR (NOT r.rolsuper AND pg_has_role(r.oid, c.relowner, 'MEMBER')))), '{}') AS owns
+                         OR (NOT r.rolsuper AND pg_has_role(r.oid, c.relowner, 'MEMBER')))), '{}') AS owns,
+       coalesce((SELECT array_agg(n.nspname::text ORDER BY n.nspname)
+                   FROM pg_namespace n
+                  WHERE n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast', 'auth', 'storage', 'extensions', 'graphql', 'graphql_public', 'realtime', '_realtime', 'vault', 'pgsodium', 'pgsodium_masks', 'supabase_functions', 'supabase_migrations', 'net', 'cron', 'pgbouncer', '_analytics', 'pgmq') AND n.nspname !~ '^pg_'
+                    AND (n.nspowner = r.oid
+                         OR (NOT r.rolsuper AND pg_has_role(r.oid, n.nspowner, 'MEMBER')))), '{}') AS owns_schemas
   FROM pg_roles r
  WHERE r.rolcanlogin AND r.rolname !~ '^pg_'
  ORDER BY 1
