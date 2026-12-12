@@ -163,7 +163,7 @@ const PREFLIGHT = judgePreflight({
   write_default_privileges: 0, write_createdb: 0, write_foreign_servers: 0, write_fdw: 0, user_casts: 0,
   user_casts_implicit: 0, user_operators: 0,
 });
-const role = (name, kw = {}) => ({ role_name: name, superuser: false, bypass_rls: false, create_role: false, create_db: false, owns: [], ...kw });
+const role = (name, kw = {}) => ({ role_name: name, superuser: false, bypass_rls: false, create_role: false, create_db: false, owns: [], owns_schemas: [], ...kw });
 const catalog = (roles) => async () => ({ status: "ok", count: 0, reason: null, preflight: PREFLIGHT, queries: [
   { query_id: "roles", status: "ok", reason: null, rows: roles }] });
 
