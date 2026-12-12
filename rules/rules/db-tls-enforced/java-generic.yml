@@ -28,11 +28,11 @@ rule:
     regex: '(?i)sslrootcert='
 min_engine: 0.39.0
 ---
-# T29 FP1 half b slice 2 (T29-P1-C723): a pgjdbc URL joined from a value the check can't read, with no TLS option in
-# it, given to DriverManager.getConnection or a pool's setJdbcUrl or setUrl. Its TLS mode is set where it is
-# deployed, so db-tls-enforced stays unknown and asks, as tls-from-env does, never a pass. A literal URL is left to
-# the rules above. A URL wholly from elsewhere names no database, so it is left too. A URL naming sslmode,
-# sslrootcert or ssl (pgjdbc's ssl=true verifies the certificate) is read.
+# T29 FP1 half b slice 2 (T29-P1-C723): a pgjdbc URL joined, or built by String.format, from a value the check can't
+# read, with no TLS option in it, given to DriverManager.getConnection or a pool's setJdbcUrl, setUrl or setURL. Its
+# TLS mode is set where it is deployed, so db-tls-enforced stays unknown and asks, as tls-from-env does, never a pass.
+# A literal URL is left to the rules above. A URL wholly from elsewhere names no database, so it is left too. A URL
+# naming sslmode, sslrootcert or ssl (pgjdbc's ssl=true verifies the certificate) is read.
 id: db-tls-enforced.java-generic.tls-unread-client
 practice_id: db-tls-enforced
 language: java
@@ -50,11 +50,14 @@ rule:
       field: arguments
       kind: argument_list
       has:
-        kind: binary_expression
-        has:
-          stopBy: end
-          kind: string_literal
-          regex: '^"jdbc:postgresql:'
+        any:
+        - kind: binary_expression
+          has:
+            stopBy: end
+            kind: string_literal
+            regex: '^"jdbc:postgresql:'
+        - kind: method_invocation
+          regex: '^String\.format\(\s*"jdbc:postgresql:'
   - not:
       has:
         field: arguments

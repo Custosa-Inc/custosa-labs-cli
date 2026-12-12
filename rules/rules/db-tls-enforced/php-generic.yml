@@ -39,10 +39,10 @@ rule:
 min_engine: 0.39.0
 ---
 # T29 FP1 half b slice 2 (T29-P1-C723): a PHP Postgres client built from a value the check can't read, with no TLS
-# option in it. pg_connect or pg_pconnect given an environment read, a variable or a call, and a PDO pgsql: DSN
-# joined or interpolated from such values. Its TLS mode is set where it is deployed, so db-tls-enforced stays unknown
-# and asks, as tls-from-env does, never a pass. A literal DSN is left to the rules above. A PDO whose DSN is wholly
-# unread may not be Postgres, so it is left too. A DSN naming an sslmode or sslrootcert is read.
+# option in it. pg_connect or pg_pconnect given an environment read, a variable or a call, and a PDO (or \PDO)
+# pgsql: DSN joined or interpolated from such values. Its TLS mode is set where it is deployed, so db-tls-enforced
+# stays unknown and asks, as tls-from-env does, never a pass. A literal DSN is left to the rules above. A PDO
+# whose DSN is wholly unread may not be Postgres, so it is left too. A DSN naming an sslmode or sslrootcert is read.
 id: db-tls-enforced.php-generic.tls-unread-client
 practice_id: db-tls-enforced
 language: php
@@ -60,8 +60,11 @@ rule:
     - kind: object_creation_expression
       all:
       - has:
-          kind: name
-          regex: '^PDO$'
+          any:
+          - kind: name
+            regex: '^PDO$'
+          - kind: qualified_name
+            regex: '^\\PDO$'
       - has:
           kind: arguments
           has:

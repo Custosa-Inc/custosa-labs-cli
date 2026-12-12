@@ -80,10 +80,11 @@ rule:
 min_engine: 0.39.0
 ---
 # T29 FP1 half b slice 2 (T29-P1-C723): a Ruby pg client built from a value the check can't read, with no TLS
-# option in the call. PG.connect, PG::Connection.new, open or connect given an environment read, a variable or a
-# call, or options with no sslmode (or nothing, so the PG variables decide). Its TLS mode is set where it is deployed,
-# so db-tls-enforced stays unknown and asks, as tls-from-env does, never a pass. A literal URL is left to the rules
-# above. A call naming an sslmode or sslrootcert key, or a string naming one, is read.
+# option in the call. PG.connect, PG::Connection.new, open, connect or connect_start given an environment read, a
+# variable or a call, or options with no sslmode (or nothing, so the PG variables decide). Its TLS mode is set where
+# it is deployed, so db-tls-enforced stays unknown and asks, as tls-from-env does, never a pass. A literal URL is left
+# to the rules above (an interpolated string is not literal). A call is read when it names an sslrootcert key, an
+# sslmode key with a literal value, or a string naming either; an sslmode from ENV stays unread.
 id: db-tls-enforced.ruby-generic.tls-unread-client
 practice_id: db-tls-enforced
 language: ruby
@@ -92,7 +93,7 @@ frameworks:
 kind: evidence
 rule:
   kind: call
-  regex: '^PG(::Connection)?\.(connect|new|open)\b'
+  regex: '^PG(::Connection)?\.(connect|new|open|connect_start)\b'
   all:
   - not:
       has:
@@ -100,6 +101,9 @@ rule:
         kind: argument_list
         has:
           kind: string
+          not:
+            has:
+              kind: interpolation
   - not:
       has:
         field: arguments
@@ -107,10 +111,36 @@ rule:
         has:
           stopBy: end
           any:
-          - kind: hash_key_symbol
-            regex: '^(sslmode|sslrootcert)$'
-          - kind: simple_symbol
-            regex: '^:(sslmode|sslrootcert)$'
+          - kind: pair
+            all:
+            - has:
+                field: key
+                any:
+                - kind: hash_key_symbol
+                  regex: '^sslmode$'
+                - kind: simple_symbol
+                  regex: '^:sslmode$'
+                - kind: string
+                  regex: '^["'']sslmode["'']$'
+            - has:
+                field: value
+                any:
+                - kind: string
+                  not:
+                    has:
+                      kind: interpolation
+                - kind: simple_symbol
+                - kind: delimited_symbol
+          - kind: pair
+            has:
+              field: key
+              any:
+              - kind: hash_key_symbol
+                regex: '^sslrootcert$'
+              - kind: simple_symbol
+                regex: '^:sslrootcert$'
+              - kind: string
+                regex: '^["'']sslrootcert["'']$'
           - kind: string
-            regex: '(?i)(sslmode=(disable|allow|prefer|require|verify-ca|verify-full)\b|sslrootcert=|^["'']sslmode["'']$)'
+            regex: '(?i)(sslmode=(disable|allow|prefer|require|verify-ca|verify-full)\b|sslrootcert=)'
 min_engine: 0.39.0
