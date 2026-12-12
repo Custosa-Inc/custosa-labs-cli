@@ -49,3 +49,66 @@ rule:
       kind: call
       regex: \.filter\(\s*(id|pk)\s*=\s*[^,()]+\)
 min_engine: 0.39.0
+---
+id: purge-deleted-rows.python-generic.schedule-call
+practice_id: purge-deleted-rows
+language: python
+frameworks:
+- generic
+kind: evidence
+rule:
+  any:
+  - kind: decorator
+    regex: ^@([\w.]+\.)?(periodic_task|scheduled_job|repeat_every)\(
+  - kind: call
+    regex: ^[\w.]*\badd_job\([\s\S]*(['"](cron|interval)['"]|CronTrigger\(|IntervalTrigger\()
+  - kind: call
+    regex: ^schedule\.every\(
+  - kind: call
+    regex: ^([\w.]+\.)?crontab\(
+min_engine: 0.39.0
+---
+id: purge-deleted-rows.python-generic.schedule-pg-cron
+practice_id: purge-deleted-rows
+language: python
+frameworks:
+- generic
+kind: evidence
+rule:
+  kind: string
+  regex: (?i)\bcron\.schedule\s*\(
+min_engine: 0.39.0
+---
+id: purge-deleted-rows.python-generic.hard-delete
+practice_id: purge-deleted-rows
+language: python
+frameworks:
+- generic
+kind: evidence
+rule:
+  any:
+  - all:
+    - kind: call
+      regex: ^[\w.]*\bsession\.delete\(
+    - not:
+        kind: call
+        regex: (?i)audit|deleted_at
+  - all:
+    - kind: call
+      regex: \.objects\.filter\([^)]*\)\.delete\(\)$
+    - not:
+        kind: call
+        regex: (?i)audit|deleted_at
+  - all:
+    - kind: call
+      regex: ^([\w.]+\.)?delete\(\s*\w+\s*\)\.where\(
+    - not:
+        kind: call
+        regex: (?i)audit|deleted_at
+  - all:
+    - kind: string
+      regex: (?i)^[rbuf]*['"]{1,3}\s*delete\s+from\s+[\w."]+\s+where\b
+    - not:
+        kind: string
+        regex: (?i)audit|deleted_at
+min_engine: 0.39.0

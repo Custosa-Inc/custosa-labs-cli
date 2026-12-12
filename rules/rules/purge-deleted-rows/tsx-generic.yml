@@ -158,3 +158,101 @@ rule:
         kind: template_string
         regex: (?i)(?-u:\b)where\s+[\w.\"]*(?-u:\b)id\"?\s*=\s*[^\s\'\"`]+\s*[\'\"`]$
 min_engine: 0.39.0
+---
+id: purge-deleted-rows.tsx-generic.schedule-call
+practice_id: purge-deleted-rows
+language: tsx
+frameworks:
+- generic
+kind: evidence
+rule:
+  any:
+  - kind: call_expression
+    regex: ^(await\s+)?[\w.]*\b(cron|nodeCron|schedule|nodeSchedule|scheduler)\.(schedule|scheduleJob)\(
+  - kind: new_expression
+    regex: ^new\s+([\w.]+\.)?CronJob\(
+  - kind: call_expression
+    regex: ^(await\s+)?Deno\.cron\(
+  - kind: call_expression
+    regex: ^(await\s+)?([\w.]+\.)?onSchedule\(
+  - kind: call_expression
+    regex: ^(await\s+)?[\w.]*\bpubsub\s*\.\s*schedule\(\s*['"`]
+  - kind: call_expression
+    regex: ^(await\s+)?schedules\.task\(
+min_engine: 0.39.0
+---
+id: purge-deleted-rows.tsx-generic.schedule-decorator
+practice_id: purge-deleted-rows
+language: tsx
+frameworks:
+- generic
+kind: evidence
+rule:
+  kind: decorator
+  regex: ^@(Cron|Interval)\(
+min_engine: 0.39.0
+---
+id: purge-deleted-rows.tsx-generic.schedule-pg-cron
+practice_id: purge-deleted-rows
+language: tsx
+frameworks:
+- generic
+kind: evidence
+rule:
+  any:
+  - kind: string
+    regex: (?i)\bcron\.schedule\s*\(
+  - kind: template_string
+    regex: (?i)\bcron\.schedule\s*\(
+min_engine: 0.39.0
+---
+id: purge-deleted-rows.tsx-generic.schedule-config
+practice_id: purge-deleted-rows
+language: tsx
+frameworks:
+- generic
+kind: evidence
+rule:
+  kind: pair
+  regex: ^['"]?(cron|schedule)['"]?\s*:\s*['"`](@(yearly|annually|monthly|weekly|daily|hourly)|[\d*/,?LW#-]+(\s+[\d*/,?LW#A-Za-z-]+){4,5})['"`]$
+min_engine: 0.39.0
+---
+id: purge-deleted-rows.tsx-generic.hard-delete
+practice_id: purge-deleted-rows
+language: tsx
+frameworks:
+- generic
+kind: evidence
+rule:
+  any:
+  - all:
+    - kind: call_expression
+      regex: '^(await\s+)?[\w.]+\.\w+\.(delete|deleteMany)\(\s*\{\s*where\s*:'
+    - not:
+        kind: call_expression
+        regex: (?i)audit|deleted_?at
+  - all:
+    - kind: call_expression
+      regex: ^(await\s+)?[\w.]+\.delete\(\s*\w+(\.\w+)?\s*\)\.where\(
+    - not:
+        kind: call_expression
+        regex: (?i)audit|deleted_?at
+  - all:
+    - kind: call_expression
+      regex: ^(await\s+)?[\w.]+\.from\(\s*['"`][\w.]+['"`]\s*\)\.delete\(\s*\)$
+    - not:
+        kind: call_expression
+        regex: (?i)audit|deleted_?at
+  - all:
+    - kind: string
+      regex: (?i)^['"]\s*delete\s+from\s+[\w."]+\s+where\b
+    - not:
+        kind: string
+        regex: (?i)audit|deleted_?at
+  - all:
+    - kind: template_string
+      regex: (?i)^`\s*delete\s+from\s+[\w."]+\s+where\b
+    - not:
+        kind: template_string
+        regex: (?i)audit|deleted_?at
+min_engine: 0.39.0
