@@ -3851,7 +3851,7 @@
           "maximum": 500
         },
         "rows_refused": {
-          "description": "T29-P1-C641 item 2: on a call that sent rows, each row not kept: its index i in the sent list and why. bad_row: not an object of the row's keys; unknown_practice: no such practice; not_applicable: this check doesn't apply that practice (not on its checklist); bad_place: neither or both of at and object, or a place of the wrong shape (a path from the root, lines from 1, start before end); values_in_place: the place reads as a value; bad_outcome: not problem, ok, nothing_found or not_applicable; duplicate_in_call: the same practice and place as an earlier row of the call; bad_reason (T29-P1-C670 item 2): a not_applicable row without a reason_code it takes (not_used, or a practice code that means it), or another row with one; unbound_place: a not_applicable row at a place this call's facts don't name.",
+          "description": "T29-P1-C641 item 2: on a call that sent rows, each row not kept: its index i in the sent list and why. bad_row: not an object of the row's keys; unknown_practice: no such practice; not_applicable: this check doesn't apply that practice (not on its checklist); bad_place: neither or both of at and object, or a place of the wrong shape (a path from the root, lines from 1, start before end); values_in_place: the place reads as a value; bad_outcome: not problem, ok, nothing_found or not_applicable; duplicate_in_call: the same practice and place as an earlier row of the call; bad_reason (T29-P1-C670 item 2): a not_applicable row without a reason_code it takes (not_used, or a practice code that means it), or another row with one; unbound_place: a not_applicable row at a place this call's facts don't name; conflicts_with_fail (T29 round 1 MS1, MS3, MS6): an ok, nothing_found or not_applicable row on a place this run's tool failed on the same practice (a fail that names no place, or a fixed read's fail on the whole practice, meets every place of it; an overlap meets), with fail, the id of the fail it conflicts with. Only a kept pass that clears the exact fail (a code rule's fail, a control_at code, refs naming its id or every location it rests on) lets an ok row there stand.",
           "type": "array",
           "maxItems": 500,
           "items": {
@@ -3878,14 +3878,20 @@
                   "bad_outcome",
                   "duplicate_in_call",
                   "bad_reason",
-                  "unbound_place"
+                  "unbound_place",
+                  "conflicts_with_fail"
                 ]
+              },
+              "fail": {
+                "type": "string",
+                "maxLength": 600,
+                "pattern": "^[a-z0-9][a-z0-9-]{0,63}(?:@[A-Za-z0-9_.@:+$\\[\\]()~/-]{1,512})?$"
               }
             }
           }
         },
         "verdicts_refused": {
-          "description": "T29 H4: on a call that sent verdicts, each one refused alone: its index i in the sent list and why, and at, the field it was refused at; the call still ran and kept the others. bad_item: not an object of the verdict's keys; unknown_practice: no such practice, or not one this check gave out; duplicate_in_call: the same practice as an earlier verdict of the call; bad_<field>: that field holds something it doesn't take (allowed: the values it takes, for a field the assistant writes); ref_unknown, ref_line_uncited: a ref the run doesn't name, or a line of a named file it doesn't cite; verdict_reason_values: a reason that holds values. Present only when one was refused.",
+          "description": "T29 H4: on a call that sent verdicts, each one refused alone: its index i in the sent list and why, and at, the field it was refused at; the call still ran and kept the others. bad_item: not an object of the verdict's keys; unknown_practice: no such practice, or not one this check gave out; duplicate_in_call: the same practice as an earlier verdict of the call; bad_<field>: that field holds something it doesn't take (allowed: the values it takes, for a field the assistant writes); ref_unknown, ref_line_uncited: a ref the run doesn't name, or a line of a named file it doesn't cite; verdict_reason_values: a reason that holds values; conflicts_with_fail (T29 round 1 MS1, MS3, MS6): a pass or not_applicable on a practice this run's tool failed, with at its state and fail the id of the fail it conflicts with. A pass is kept over a fail only when it clears that exact fail: a code rule's fail, a reason_code of the practice's meaning control_at, and refs naming the fail's id or every location it rests on; a fixed read's fail (catalog, platform, secrets, history) is never cleared. Present only when one was refused.",
           "type": "array",
           "minItems": 1,
           "maxItems": 1000,
@@ -3921,7 +3927,8 @@
                   "bad_category",
                   "bad_area",
                   "bad_file_kind",
-                  "bad_proposed_severity"
+                  "bad_proposed_severity",
+                  "conflicts_with_fail"
                 ]
               },
               "at": {
@@ -3936,6 +3943,11 @@
                   "type": "string",
                   "maxLength": 64
                 }
+              },
+              "fail": {
+                "type": "string",
+                "maxLength": 600,
+                "pattern": "^[a-z0-9][a-z0-9-]{0,63}(?:@[A-Za-z0-9_.@:+$\\[\\]()~/-]{1,512})?$"
               }
             }
           }
