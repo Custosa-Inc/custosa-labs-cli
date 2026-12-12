@@ -60,3 +60,35 @@ test("a decision core refused alone gets no decider_ref note; a taken one still 
     assert.deepEqual(out.local_notes, [DECISION_NOTES.decider_ref_needed.replace("{ids}", "c-d")]);
   } finally { await s.close(); }
 });
+
+// CLI slice 4: the CLI's own checks of one decision (decided_by sent, an option with no person at the machine in CI,
+// the item schema) refuse that decision alone, never sent; the rest go on, and core's indexes map back to the call's.
+test("splitItems takes out each decision the CLI refuses, by index, field and reason, and maps core's back", async () => {
+  const { splitItems } = await import("../lib/inspector/server.mjs");
+  const { TOOLS, withItemsRefused } = await import("../lib/inspector/tool.mjs");
+  const good = { object_id: "rls-enabled", decision: "declined" };
+  const decisions = [{ object_id: "a-b", decision: "accepted", decided_by: "person" }, good, { object_id: "c-d", decision: "maybe" },
+    "not a decision", { object_id: "e-f", option: "pass" }, { object_id: "g-h", decision: "accepted" }];
+  const ci = process.env.CI;
+  process.env.CI = "true";
+  let split;
+  try { split = splitItems(TOOLS[0].name, { goal: "check", session: EVALUATE_OK.session, decisions }); } finally {
+    if (ci === undefined) delete process.env.CI; else process.env.CI = ci;
+  }
+  assert.deepEqual(split.args.decisions, [good, { object_id: "g-h", decision: "accepted" }]);
+  assert.deepEqual(split.refused.decisions, [{ i: 0, reason: "bad_decided_by", at: "/decisions/0/decided_by" },
+    { i: 2, reason: "bad_decision", at: "/decisions/2/decision" }, { i: 3, reason: "bad_item", at: "/decisions/3" },
+    { i: 4, reason: "no_person_in_ci", at: "/decisions/4/option" }]);
+  const answer = withItemsRefused({ ...EVALUATE_OK, decisions_refused: [{ i: 1, reason: "unknown_object", at: "/decisions/1/object_id" }] }, split);
+  assert.deepEqual(answer.decisions_refused.map((r) => [r.i, r.reason, r.at]), [[0, "bad_decided_by", "/decisions/0/decided_by"],
+    [2, "bad_decision", "/decisions/2/decision"], [3, "bad_item", "/decisions/3"], [4, "no_person_in_ci", "/decisions/4/option"],
+    [5, "unknown_object", "/decisions/5/object_id"]]);
+});
+
+test("the summary says how to send a decision the CLI refused for decided_by or for CI", async () => {
+  const { textFor } = await import("../lib/inspector/server.mjs");
+  const text = textFor({ ...EVALUATE_OK, decisions_refused: [{ i: 0, reason: "bad_decided_by", at: "/decisions/0/decided_by" },
+    { i: 1, reason: "no_person_in_ci", at: "/decisions/1/option" }] }, { full: false });
+  assert.match(text, /Never send decided_by/);
+  assert.match(text, /not taken while a CI variable is set/);
+});
