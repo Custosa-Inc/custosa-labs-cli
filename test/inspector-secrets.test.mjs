@@ -651,7 +651,8 @@ test("(B) a local default counts as local only when every host is loopback", () 
     ["postgres-url-password", "postgres://postgres:postgres@localhost/app?sslmode=require&hostaddr=10.0.0.5"],
     ["postgres-url-password", "postgres://postgres:postgres@localhost@prod.example.com/app"],
     ["postgres-url-password", "jdbc:postgresql://localhost:5432/app?password=postgres&host=prod.example.com"],
-    ["postgres-url-password", "jdbc:postgresql://localhost,db.prod.net:5432/app?user=u&password=postgres"],
+    // db.prod.net is a remote host, so the URL has its own rule (T29-P1-C677); the example.com hosts above are not.
+    ["postgres-url-remote-password", "jdbc:postgresql://localhost,db.prod.net:5432/app?user=u&password=postgres"],
     ["postgres-keyword-password", "host=localhost,prod.example.com user=u password=postgres dbname=d"],
     ["mysql-url-password", "mysql://root:root@127.0.0.1,10.1.2.3/app"],
   ];
