@@ -77,5 +77,11 @@ test("near-misses of the new shapes give no finding", () => {
     "AccountKey=${AZURE_STORAGE_KEY};",
     `AccountKey=${"x".repeat(86)}==;`,
   ];
-  for (const path of ["src/client.ts", "config/app.txt"]) assert.deepEqual(scan(path, negatives.join("\n") + "\n"), [], path);
+  // T29 FP2: a random value under a secret-shaped name that misses the provider's shape is generic-named-secret's
+  // finding (an unknown key reads as a secret, never a pass). The provider rules still give none.
+  for (const path of ["src/client.ts", "config/app.txt"]) {
+    const found = scan(path, negatives.join("\n") + "\n");
+    assert.deepEqual(found.filter(([, r]) => r !== "generic-named-secret"), [], path);
+    assert.deepEqual(found.filter(([, r]) => r === "generic-named-secret").map(([l]) => l), [9], path);
+  }
 });

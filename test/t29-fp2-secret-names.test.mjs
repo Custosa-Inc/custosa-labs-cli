@@ -92,6 +92,7 @@ test("FP2: values read at run time, placeholders, short values and public keys s
     ["src/stripe.ts", `const STRIPE_PUBLISHABLE_KEY = "${SECRET()}";`],
     ["src/supabase.ts", `const SUPABASE_ANON_KEY = "${SECRET()}";`],
     ["src/supabase.ts", `const anonKey = "${SECRET()}";`],
+    ["src/mail.ts", `const MAILGUN_API_KEY = "${["pubkey", rand(32, HEX)].join("-")}";`], // Mailgun's public validation key
     ["src/env.ts", `export const VITE_ACME_API_KEY = "${SECRET()}";`],
     ["src/env.ts", `export const REACT_APP_ACME_API_KEY = "${SECRET()}";`],
     ["src/aws.ts", `const awsSessionToken = "${SECRET()}";`],

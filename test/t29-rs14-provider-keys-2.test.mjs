@@ -68,7 +68,13 @@ test("near-misses give no finding", () => {
     `AUTH0_CLIENT_SECRET=${auth0().slice(0, 40)}`, // too short
     `AUTH0_CLIENT_SECRET=${"x".repeat(64)}`,
   ];
-  for (const path of ["src/client.ts", "config/app.txt"]) assert.deepEqual(scan(path, negatives.join("\n") + "\n"), [], path);
+  // T29 FP2: a random value under a secret-shaped name that misses the provider's shape is generic-named-secret's
+  // finding (an unknown key reads as a secret, never a pass). The provider rules still give none.
+  for (const path of ["src/client.ts", "config/app.txt"]) {
+    const found = scan(path, negatives.join("\n") + "\n");
+    assert.deepEqual(found.filter(([, r]) => r !== "generic-named-secret"), [], path);
+    assert.deepEqual(found.filter(([, r]) => r === "generic-named-secret").map(([l]) => l), [2, 4, 10], path);
+  }
 });
 
 test("without the provider named in the file, the bare value shapes give no finding", () => {
@@ -79,5 +85,11 @@ test("without the provider named in the file, the bare value shapes give no find
     `const token = "${resend()}";`,
     `clientSecret: "${auth0()}",`,
   ];
-  for (const path of ["src/client.ts", "config/app.txt"]) assert.deepEqual(scan(path, lines.join("\n") + "\n"), [], path);
+  // T29 FP2: a random value under a secret-shaped name that misses the provider's shape is generic-named-secret's
+  // finding (an unknown key reads as a secret, never a pass). The provider rules still give none.
+  for (const path of ["src/client.ts", "config/app.txt"]) {
+    const found = scan(path, lines.join("\n") + "\n");
+    assert.deepEqual(found.filter(([, r]) => r !== "generic-named-secret"), [], path);
+    assert.deepEqual(found.filter(([, r]) => r === "generic-named-secret").map(([l]) => l), [5], path);
+  }
 });
