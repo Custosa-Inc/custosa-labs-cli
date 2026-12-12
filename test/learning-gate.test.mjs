@@ -36,7 +36,7 @@ const NOTE = "`src/db.ts` logs the whole row because it calls console.log on it.
 const ID = "cn_00000000000000a1";
 // o1b 3d-3: the concerns are lines of the answer's index (core sends no top-level concerns since 3d-1).
 const INDEX = (concerns) => ({ result_counts: { by_state: { pass: 0, fail: 0, not_applicable: 0, needs_review: 0, unknown: 0, error: 0 },
-  by_severity: {}, by_state_and_severity: [] }, practices: [], fails: [], open: [], questions: [], concerns, fixes: [], lists: [] });
+  by_severity: {}, by_state_and_severity: [] }, practices: [], questions: [], concerns, fixes: [], lists: [] });
 const RAISED = { ...EVALUATE_OK, index: INDEX([{ concern_id: ID, ...META, severity: "high", status: "unconfirmed", label: "waits for a confirm",
   raised_now: true, next: { awaiting: "confirm", options: [{ id: "real_problem" }, { id: "not_a_problem" }, { id: "not_sure" }] } }]),
   concern_options: { real_problem: "It's a real problem", not_a_problem: "It isn't a problem", not_sure: "Not sure" } };
