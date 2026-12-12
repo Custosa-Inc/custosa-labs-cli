@@ -104,23 +104,25 @@ test("refsRefused names each file ref the document never names, and says whether
   ]);
 });
 
-test("a file ref the check never read, or at a line it never cites, is refused locally: nothing is sent", async () => {
+test("a file ref the check never read, or at a line it never cites, refuses its verdict or concern alone (T29 H4): the rest is sent", async () => {
   const root = repo();
   const { s, runCheck } = await setup();
   try {
     await runCheck({ goal: "check" }, { roots: [root] });
     const ids = snapshotIds(s.calls[0].body.fact_document);
     assert.ok(ids.has("src/lib/db.ts") && !ids.has("src/lib/db.ts:33"));
-    const out = await runCheck({ goal: "check", session: SESSION, verdicts: [verdict(["src/lib/db.ts:33"])],
+    const good = { ...verdict(["src/lib/db.ts"]), practice_id: "audit-log-reads" };
+    const out = await runCheck({ goal: "check", session: SESSION, verdicts: [verdict(["src/lib/db.ts:33"]), good],
       concerns: [concern(["src/lib/nope.ts:4"])] }, { roots: [root] });
-    assert.equal(s.calls.length, 1);
-    assert.equal(out.error, "refs_refused");
-    assert.ok(out.next_step.startsWith(REFS_REFUSED.split("{")[0]));
-    assert.match(out.next_step, /verdicts\[0\]\.refs\[0\] \(line_uncited\)/);
-    assert.match(out.next_step, /concerns\[0\]\.refs\[0\] \(not_read\)/);
-    assert.ok(!out.next_step.includes("db.ts:33") && !out.next_step.includes("nope.ts"));
-    assert.match(out.next_step, /without the line/);
-    assert.match(out.next_step, /refs are optional/i);
+    assert.equal(out.error, undefined, JSON.stringify(out));
+    assert.equal(s.calls.length, 2);
+    const sent = s.calls[1].body;
+    assert.deepEqual(sent.verdicts.map((v) => v.practice_id), ["audit-log-reads"]);
+    assert.equal(sent.concerns, undefined);
+    assert.deepEqual(out.verdicts_refused, [{ i: 0, reason: "ref_line_uncited", at: "/verdicts/0/refs/0" }]);
+    assert.deepEqual(out.concerns_refused, [{ i: 0, reason: "ref_unknown", at: "/concerns/0/refs/0" }]);
+    const text = JSON.stringify(sent) + JSON.stringify(out.verdicts_refused) + JSON.stringify(out.concerns_refused);
+    assert.ok(!text.includes("db.ts:33") && !text.includes("nope.ts"));
   } finally { await s.close(); }
 });
 
