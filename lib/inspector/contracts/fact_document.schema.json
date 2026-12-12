@@ -694,6 +694,111 @@
             }
           }
         },
+        "dependency_versions": {
+          "description": "Optional (T29 NC2, work-map I-7). The versions a lockfile or manifest resolves for the packages the evaluator's auth-bypass CVE table lists, one entry per file read. Only those package names are sent (an enum), never another dependency. Absent when no lockfile was read: the versions are unknown. Docs, examples, fixtures, tests and vendored folders are listed too; the evaluator decides which count.",
+          "type": "array",
+          "maxItems": 2000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "ecosystem",
+              "source",
+              "status",
+              "reason",
+              "packages"
+            ],
+            "properties": {
+              "path": {
+                "$ref": "#/$defs/path"
+              },
+              "ecosystem": {
+                "type": "string",
+                "enum": [
+                  "npm"
+                ]
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "lockfile",
+                  "manifest"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "not_read"
+                ]
+              },
+              "reason": {
+                "description": "null when status is ok.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "too_large",
+                  "unreadable",
+                  "parse_error",
+                  "unsupported_format",
+                  null
+                ]
+              },
+              "packages": {
+                "description": "Each listed package the file names. A listed package absent from an ok lockfile is not in that tree.",
+                "type": "array",
+                "maxItems": 50,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "name",
+                    "versions",
+                    "declared",
+                    "non_registry"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "enum": [
+                        "fastify",
+                        "hono",
+                        "next",
+                        "nuxt"
+                      ]
+                    },
+                    "versions": {
+                      "description": "Exact resolved versions.",
+                      "type": "array",
+                      "maxItems": 50,
+                      "items": {
+                        "type": "string",
+                        "maxLength": 64,
+                        "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$"
+                      }
+                    },
+                    "declared": {
+                      "description": "A manifest's range when no lockfile resolves it, else null. Range characters only.",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "maxLength": 64,
+                      "pattern": "^[0-9A-Za-z.*^~<>=| -]*$"
+                    },
+                    "non_registry": {
+                      "description": "true for a git, file, link, workspace or URL spec; its text is never sent.",
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "env_files": {
           "description": ".env* files by name and git standing. A tracked one is scanned for secrets locally by the inspector, like any other file, and sends only what the secrets array carries, never a value. An untracked or ignored one is never opened. A not_checked one is never opened either, and makes the secrets collector truncated (unreadable), so a clean scan can't be claimed.",
           "type": "array",
