@@ -2495,7 +2495,7 @@
       }
     },
     "secrets": {
-      "description": "Secrets found in memory; never the value. fingerprint: HMAC-SHA256 keyed with the per-install key over the UTF-8 bytes of \"custosa-secret-fingerprint-v1\\0\" (the text then a NUL byte; enums.SECRET_FINGERPRINT_PREFIX) followed by the secret, 64 lowercase hex. For a PEM key, the secret is the first 4,096 characters (enums.PEM_FINGERPRINT_CHARS) of the normalised base64 body: armour headers (the BEGIN and END lines and any Key: value header lines), comment prefixes and whitespace removed. For secrets.config-password, secrets.supabase-service-role-config and secrets.url-userinfo-password (enums.SECRET_LOCATION_RULES) the fingerprint is of the location instead, never the value: HMAC-SHA256 with the same key over the UTF-8 bytes of \"custosa-secret-location-v1\\0\" (enums.SECRET_LOCATION_PREFIX) followed by the rule name (rule_id without secrets.), a NUL byte, the path as sent, a NUL byte and the line in decimal. in_history: whether the same secret is in committed history (not_checked when history wasn't read).",
+      "description": "Secrets found in memory; never the value. fingerprint: HMAC-SHA256 keyed with the per-install key over the UTF-8 bytes of \"custosa-secret-fingerprint-v1\\0\" (the text then a NUL byte; enums.SECRET_FINGERPRINT_PREFIX) followed by the secret, 64 lowercase hex. For a PEM key, the secret is the first 4,096 characters (enums.PEM_FINGERPRINT_CHARS) of the normalised base64 body: armour headers (the BEGIN and END lines and any Key: value header lines), comment prefixes and whitespace removed. For secrets.config-password, secrets.supabase-service-role-config and secrets.url-userinfo-password (enums.SECRET_LOCATION_RULES) the fingerprint is of the location instead, never the value: HMAC-SHA256 with the same key over the UTF-8 bytes of \"custosa-secret-location-v1\\0\" (enums.SECRET_LOCATION_PREFIX) followed by the rule name (rule_id without secrets.), a NUL byte, the path as sent, a NUL byte and the line in decimal. in_history: whether the same secret is in committed history (not_checked when history wasn't read). commit: for a secret found only in history (in_history yes), a commit that holds the blob it was read from; never sent with any other in_history (T29-P1-C702).",
       "type": "array",
       "maxItems": 1000,
       "items": {
@@ -2529,6 +2529,21 @@
               "no",
               "not_checked"
             ]
+          },
+          "commit": {
+            "$ref": "#/$defs/commit"
+          }
+        },
+        "if": {
+          "required": [
+            "commit"
+          ]
+        },
+        "then": {
+          "properties": {
+            "in_history": {
+              "const": "yes"
+            }
           }
         }
       }
@@ -8693,6 +8708,11 @@
           ]
         }
       }
+    },
+    "commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}(?:[0-9a-f]{24})?$",
+      "description": "A git commit's full object id: 40 lowercase hex (SHA-1) or 64 (SHA-256)."
     }
   }
 }
