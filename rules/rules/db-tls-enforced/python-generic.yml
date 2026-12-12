@@ -53,7 +53,8 @@ min_engine: 0.39.0
 # T29 FP1 (T29-P1-C707): sslmode=require in a libpq client (psycopg, psycopg2, SQLAlchemy over them) encrypts but never
 # checks the server's certificate, so anyone on the path can stand in for the database. The practice asks for a client
 # that verifies it (verify-ca or verify-full). A connection string literal with sslmode=require, or sslmode="require" as
-# a keyword.
+# a keyword. One that also names sslrootcert (in the string, or as a keyword beside it) is left alone: libpq then
+# verifies the chain, as verify-ca does.
 id: db-tls-enforced.python-generic.tls-no-verify
 practice_id: db-tls-enforced
 language: python
@@ -64,6 +65,9 @@ rule:
   any:
   - kind: string
     regex: '(?i)^[rbuf]*["'']{1,3}postgres(ql)?(\+\w+)?://[^"'']*[?&]sslmode=require\b'
+    not:
+      kind: string
+      regex: '(?i)sslrootcert='
   - kind: keyword_argument
     all:
     - has:
@@ -74,6 +78,15 @@ rule:
         field: value
         kind: string
         regex: '(?i)^[rbu]*["'']require["'']$'
+    not:
+      inside:
+        kind: argument_list
+        has:
+          kind: keyword_argument
+          has:
+            field: name
+            kind: identifier
+            regex: '^sslrootcert$'
 min_engine: 0.39.0
 ---
 # T29-P1-C6: the client's TLS mode taken from a value the check can't read: sslmode= whose value is not a plain string
