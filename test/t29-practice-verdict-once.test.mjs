@@ -16,7 +16,7 @@ const OWN = [PRACTICE("phi-responses-not-cached", 32), PRACTICE("rls-enabled", 5
 const COUNTS = (extra = {}) => ({
   by_state: { pass: 0, fail: 50, not_applicable: 0, needs_review: 0, unknown: 0, error: 0 }, by_severity: { high: 50 },
   by_state_and_severity: [{ state: "fail", severity: "high", count: 50 }], ...extra });
-const INDEX = (counts, practices = OWN) => ({ result_counts: counts, practices, fails: [], open: [], questions: [],
+const INDEX = (counts, practices = OWN) => ({ result_counts: counts, practices, questions: [],
   concerns: [], fixes: [], lists: [] });
 const NAMED = [{ practice_id: "phi-responses-not-cached", count: 32 }, { practice_id: "rls-enabled", count: 5 }];
 
@@ -24,7 +24,7 @@ test("the failing count counts each verdict once, and the text names each one an
   const text = textFor({ ...EVALUATE_OK, index: INDEX(COUNTS({ fail_by_practice_verdict: NAMED,
     fail_counting_verdicts_once: 15 })) }, { full: false });
   assert.match(text, /15 failing \(50 lines\)/);
-  assert.match(text, /^Failing counts each assistant verdict once: 32 lines are one verdict on phi-responses-not-cached, 5 one verdict on rls-enabled \(fail_by_practice_verdict\)\. All 50 failing lines are listed\.$/m);
+  assert.match(text, /^Failing counts each assistant verdict once: 32 lines are one verdict on phi-responses-not-cached, 5 one verdict on rls-enabled \(fail_by_practice_verdict\)\. All 50 failing lines are in records \(read_findings\)\.$/m);
 });
 
 test("an older index without the counted-once total keeps the per-line count", () => {
@@ -67,13 +67,11 @@ test("a counted-once total with no verdict named keeps the per-line count", () =
   assert.match(text, /doesn't match its lines/);
 });
 
-// T29-P1-C299 item 10: with the fails grouped, the text says where the lines are and how to read them.
-test("grouped fails say the lines are in fails_grouped, read by each group's selector", () => {
-  const index = { ...INDEX(COUNTS({ fail_by_practice_verdict: NAMED, fail_counting_verdicts_once: 15 })),
-    fails_grouped: [{ practice_id: "phi-responses-not-cached", count: 32, select: { practice_id: "phi-responses-not-cached", state: "fail" } }] };
-  const text = textFor({ ...EVALUATE_OK, index }, { full: false });
-  assert.doesNotMatch(text, /All 50 failing lines are listed\./);
-  assert.match(text, /All 50 failing lines are listed by practice in fails_grouped: read each group's lines with get_result and its select\./);
+// T29 findings DB: the index no longer groups fails (fails_grouped is deleted); every failing line is in a record.
+test("the failing lines are in records, read with read_findings", () => {
+  const text = textFor({ ...EVALUATE_OK, index: INDEX(COUNTS({ fail_by_practice_verdict: NAMED, fail_counting_verdicts_once: 15 })) }, { full: false });
+  assert.match(text, /All 50 failing lines are in records \(read_findings\)\./);
+  assert.doesNotMatch(text, /fails_grouped/);
 });
 
 // T29-P1-C310 item 7: the total is taken only when each named practice's count is its own fail lines, and no practice is
