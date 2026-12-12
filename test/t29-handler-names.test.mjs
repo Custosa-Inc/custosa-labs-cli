@@ -28,7 +28,7 @@ const MATCH = { finding: OBJ, practice_id: "audit-patient-recorded", object: H, 
 
 const STATE = { state_version: 1, sent: { decisions: 0, suppressions: 0, grants: 0 }, by_outcome: {}, to_commit_total: 0 };
 const INDEX = { result_counts: { by_state: { pass: 0, fail: 0, not_applicable: 0, needs_review: 1, unknown: 0, error: 0 },
-  by_severity: {}, by_state_and_severity: [] }, practices: [], fails: [], open: [],
+  by_severity: {}, by_state_and_severity: [] }, practices: [], 
   questions: [], concerns: [], fixes: [], lists: [] };
 const read = (body, results) => ({ goal: body.goal, session: SESSION, select: body.select, part: body.part ?? "detail",
   matched: results.length, results, is_fetch_only: true, charged_units: 0, correlation_id: "corr_12345678" });

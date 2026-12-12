@@ -24,7 +24,7 @@ const issued = (object_id) => ({ kind: "decision", object_id, option: "not_used"
   practice_id: object_id.split("@")[0], reasons: ["person_must_decide"], f4_class: "coverage_gap",
   why_asked: "assistant_could_not_decide", ...MADE });
 const INDEX = (more = {}) => ({ result_counts: { by_state: { pass: 0, fail: 0, not_applicable: 0, needs_review: 0, unknown: 0, error: 0 },
-  by_severity: {}, by_state_and_severity: [] }, practices: [], fails: [], open: [], questions: [], concerns: [], fixes: [], lists: [], ...more });
+  by_severity: {}, by_state_and_severity: [] }, practices: [], questions: [], concerns: [], fixes: [], lists: [], ...more });
 const read = (body, results) => ({ goal: body.goal, session: SESSION, select: body.select, part: "detail", matched: results.length,
   results, is_fetch_only: true, charged_units: 0, correlation_id: "corr_12345678" });
 
