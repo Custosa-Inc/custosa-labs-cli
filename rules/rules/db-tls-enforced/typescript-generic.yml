@@ -176,6 +176,48 @@ rule:
     not:
       kind: template_string
       regex: '(?i)sslrootcert='
+  # T29 FP1 r3 (T29-P3-C1194 med 1): the same modes joined onto a URL from elsewhere, as tls-off-url's joined arms read
+  # them (`${process.env.DATABASE_URL}?sslmode=no-verify`, DATABASE_URL + "?sslmode=no-verify", url += ..., a string in
+  # one pair of parentheses a + joins); a mysql or mariadb template is not a Postgres client
+  - kind: template_string
+    regex: '(?i)\}[^\s"''`]*[?&]sslmode=no-verify\b'
+    not:
+      kind: template_string
+      regex: '(?i)^`(mysql|mariadb)(\+\w+)?://'
+  - kind: template_string
+    regex: '(?i)\}[^\s"''`]*[?&](sslmode=require\b[^\s"''`]*[?&]uselibpqcompat=true|uselibpqcompat=true\b[^\s"''`]*[?&]sslmode=require)\b'
+    all:
+    - not:
+        kind: template_string
+        regex: '(?i)^`(mysql|mariadb)(\+\w+)?://'
+    - not:
+        kind: template_string
+        regex: '(?i)sslrootcert='
+  - kind: string
+    regex: '(?i)^["''][^\s"'']*[?&]sslmode=no-verify\b'
+    any:
+    - inside:
+        pattern: $L + $R
+    - inside:
+        pattern: $L += $R
+    - inside:
+        kind: parenthesized_expression
+        inside:
+          pattern: $L + $R
+  - kind: string
+    regex: '(?i)^["''][^\s"'']*[?&](sslmode=require\b[^\s"'']*[?&]uselibpqcompat=true|uselibpqcompat=true\b[^\s"'']*[?&]sslmode=require)\b'
+    not:
+      kind: string
+      regex: '(?i)sslrootcert='
+    any:
+    - inside:
+        pattern: $L + $R
+    - inside:
+        pattern: $L += $R
+    - inside:
+        kind: parenthesized_expression
+        inside:
+          pattern: $L + $R
 min_engine: 0.39.0
 ---
 # T29-P1-C6: the client's TLS mode taken from a value the check can't read: an ssl option whose value is not a
