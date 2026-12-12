@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac, randomInt } from "node:crypto";
-import { chmodSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 
@@ -13,6 +13,7 @@ process.env.CUSTOSA_CONFIG_DIR = temp("custosa-secrets-default-");
 
 const { scanSecrets, loadInstallKey, InstallKeyError, BadInputError } = await import("../lib/inspector/secrets.mjs");
 const { isEnvFile: isEnvName } = await import("../lib/inspector/files.mjs");
+const { SUPABASE_DEMO_SECRETS, demoSecretsFrom } = await import("../lib/inspector/secret-patterns.mjs");
 const isEnvFile = (path) => isEnvName(basename(path)); // scanSecrets tests a file path's base name
 
 const UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -594,6 +595,22 @@ test("(6b) a Supabase demo service-role key (iss supabase-demo, a published secr
     assert.deepEqual(rows("a.ts", `const k = \`${h}.\n${p}.\n${s}\`;\n`), []);
     assert.deepEqual(rows("a.ts", `const k = \`${h}.\${p}.${s}\`;\n`.replace("${p}", `\${"${p}"}`)), []);
   }
+});
+
+test("(6c) the Supabase demo signing secrets come from the rule set's dated list, not the CLI's code (T29 RS15)", () => {
+  const list = JSON.parse(readFileSync(new URL("../rules/supabase_demo_secrets.json", import.meta.url), "utf8"));
+  assert.ok(list.secrets.length > 0);
+  for (const e of list.secrets) assert.match(e.checked, /^\d{4}-\d{2}-\d{2}$/, "each value is dated");
+  assert.deepEqual([...SUPABASE_DEMO_SECRETS], list.secrets.map((e) => e.value));
+  assert.ok(Object.isFrozen(SUPABASE_DEMO_SECRETS));
+  // The code holds no value of its own: the list is the one place, and a value it drops is a finding again.
+  const code = readFileSync(new URL("../lib/inspector/secret-patterns.mjs", import.meta.url), "utf8");
+  assert.ok(!/characters-long|least-32|super-secret-jwt/.test(code));
+  // A list that isn't a list of long string values is refused when it loads, never read as "no demo secrets".
+  for (const bad of ['{}', '{"secrets": []}', '{"secrets": [{"value": "short"}]}', '{"secrets": [{"value": 7}]}', "not json"]) {
+    assert.throws(() => demoSecretsFrom(bad), /supabase_demo_secrets/, bad);
+  }
+  assert.deepEqual(demoSecretsFrom(JSON.stringify(list)), list.secrets.map((e) => e.value));
 });
 
 /* Round 4. */
