@@ -965,7 +965,9 @@ test("T29 o2: result_missing replaces page_missing, and no shipped text names pa
   assert.ok(!Object.hasOwn(ERROR_STATUS, "page_missing"));
   const { readdirSync, readFileSync } = await import("node:fs");
   const lib = fileURLToPath(new URL("../lib/", import.meta.url));
-  const files = readdirSync(lib, { recursive: true }).filter((f) => /\.(mjs|json)$/.test(f) && !f.startsWith(`inspector${"/"}contracts`));
+  // secret-patterns.mjs is a regex table, never shown as text: its Resend rule (T29 RS14, C1034) names the provider.
+  const files = readdirSync(lib, { recursive: true }).filter((f) => /\.(mjs|json)$/.test(f) && !f.startsWith(`inspector${"/"}contracts`)
+    && f !== `inspector${"/"}secret-patterns.mjs`);
   const PAGING = /get_result_page|page_missing|later page|page 1\b|page\.next|page\.of|\bresend\b/i;
   const hits = files.filter((f) => PAGING.test(readFileSync(join(lib, f), "utf8")));
   hits.push(...["../README.md"].filter((f) => PAGING.test(readFileSync(fileURLToPath(new URL(f, import.meta.url)), "utf8"))));

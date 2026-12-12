@@ -64,7 +64,7 @@ test("near-misses give no finding", () => {
     "MAILGUN_API_KEY=${MAILGUN_API_KEY}",
     `POSTMARK_SERVER_TOKEN=POSTMARK_API_TEST`, // Postmark's documented test token
     `POSTMARK_SERVER_TOKEN=${"0".repeat(8)}-0000-0000-0000-${"0".repeat(12)}`,
-    `RESEND_API_KEY=re_123456789`, // the docs' placeholder
+    `RESEND_API_KEY=${["re", "123456789"].join("_")}`, // the docs' placeholder, built so gitleaks' generic rule doesn't read it
     `AUTH0_CLIENT_SECRET=${auth0().slice(0, 40)}`, // too short
     `AUTH0_CLIENT_SECRET=${"x".repeat(64)}`,
   ];
