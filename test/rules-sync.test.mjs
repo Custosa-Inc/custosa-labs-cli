@@ -48,10 +48,12 @@ test("the copy in rules is exactly the files its manifest lists, each matching i
   for (const q of [...QUERY_IDS, "preflight"]) assert.ok(listed.includes(`queries/${q}.sql`), q);
   assert.ok(listed.includes("queries/secrets.yml"));
   assert.ok(!listed.includes("queries/hba_rules.sql"));
-  // Only runtime files ship: no fixtures, no README (they stay in the hosted repo, which runs the fixtures). The one
-  // data file is the value screen's word list (S3-2, core build_ruleset DATA_FILES).
-  for (const p of listed) assert.ok(/^(rules\/[^/]+\/[a-z0-9_]+-[a-z0-9_]+\.yml|queries\/[a-z_]+\.(sql|yml)|value_screen_words\.json)$/.test(p) && !p.includes(".fixtures."), p);
+  // Only runtime files ship: no fixtures, no README (they stay in the hosted repo, which runs the fixtures). The two
+  // data files (core build_ruleset DATA_FILES) are the value screen's word list (S3-2) and the Supabase demo signing
+  // secrets (T29 RS15).
+  for (const p of listed) assert.ok(/^(rules\/[^/]+\/[a-z0-9_]+-[a-z0-9_]+\.yml|queries\/[a-z_]+\.(sql|yml)|value_screen_words\.json|supabase_demo_secrets\.json)$/.test(p) && !p.includes(".fixtures."), p);
   assert.ok(listed.includes("value_screen_words.json"));
+  assert.ok(listed.includes("supabase_demo_secrets.json"));
 });
 
 test("a copy that differs from its manifest is caught: a changed byte, a missing file, a wrong id", () => {

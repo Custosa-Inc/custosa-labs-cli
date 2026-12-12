@@ -1,5 +1,5 @@
 {
-  "ruleset_id": "2026-12-11.40aa4ce7",
+  "ruleset_id": "2026-12-12.d4fb587b",
   "min_engine": "0.45.3",
   "files": [
     {
@@ -1623,6 +1623,10 @@
       "sha256": "157ceb7beaf12f0eca71b5c5f0cfd18c492d33681bad4896c7aea5322ce3381e"
     },
     {
+      "path": "supabase_demo_secrets.json",
+      "sha256": "3dd661a22e2c0f9b9e329bc87be9082ed4fcaf126136258b30e5b943178825fb"
+    },
+    {
       "path": "value_screen_words.json",
       "sha256": "dc65fd7de56cc346dcd6058e4e843e62a283af4780d9fdeec31cd81c9326fefc"
     }
@@ -1650,7 +1654,7 @@
     },
     {
       "path": "contracts/response.schema.json",
-      "sha256": "a86dbfe62e28a56d21d04c22a27a9bf3d0f5b2902c9eac196c06ffea4cc51566"
+      "sha256": "15741fc0855c580761fcf92742bb2c6d49fd43b573f393693a9679903b285e3b"
     },
     {
       "path": "contracts/safe_words.txt",
