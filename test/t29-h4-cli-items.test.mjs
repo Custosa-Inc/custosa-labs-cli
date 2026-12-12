@@ -15,7 +15,8 @@ const temp = (prefix) => realpathSync(mkdtempSync(join(tmpdir(), prefix)));
 const GOOD = { practice_id: "rls-enabled", state: "pass", reason_code: "control_at" };
 
 test("splitItems takes out each verdict or concern that fails its item schema or the CLI's checks, by index, field and reason", async () => {
-  const { splitItems, withItemsRefused } = await import("../lib/inspector/server.mjs");
+  const { splitItems } = await import("../lib/inspector/server.mjs");
+  const { withItemsRefused } = await import("../lib/inspector/tool.mjs");
   const verdicts = [GOOD, { ...GOOD, practice_id: "audit-log-reads", state: "maybe" }, "not a verdict",
     { ...GOOD, practice_id: "tls-in-transit", note: "Patient 4155550123 is a test row." }, { ...GOOD, practice_id: "x-y" }];
   const split = splitItems(TOOLS[0].name, { goal: "check", session: SESSION, verdicts, concerns: [{ category: "nope" }] });
