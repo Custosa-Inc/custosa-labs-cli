@@ -23,7 +23,7 @@ test("a not_applicable row names a reason it takes, and no other row names one (
     { practice_id: "p-one", at: "a.ts:1", outcome: "not_applicable" },
     { practice_id: "p-one", at: "a.ts:2", outcome: "problem", reason_code: "not_used" },
     { practice_id: "p-one", at: "a.ts:3", outcome: "not_applicable", reason_code: "control_at" },
-    { practice_id: "p-one", at: "a.ts:4", outcome: "not_applicable", reason_code: "sk_live_0123456789abcdef" },
+    { practice_id: "p-one", at: "a.ts:4", outcome: "not_applicable", reason_code: "made_up_reason" },
   ]);
   assert.deepEqual(out.rows, []);
   assert.deepEqual(out.refused, [0, 1, 2, 3].map((i) => ({ i, reason: "bad_reason" })));
