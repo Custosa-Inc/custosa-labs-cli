@@ -53,7 +53,7 @@ const listed = (id, meta, extra = {}) => ({ concern_id: id, ...meta, severity: m
 const INDEX = (concerns, grouped) => ({
   result_counts: { by_state: { pass: 0, fail: 0, not_applicable: 0, needs_review: 0, unknown: 0, error: 0 }, by_severity: {},
     by_state_and_severity: [] },
-  practices: [], fails: [], open: [], questions: [], concerns, fixes: [], lists: [],
+  practices: [], questions: [], concerns, fixes: [], lists: [],
   ...(grouped ? { concerns_grouped: grouped } : {}),
 });
 const RESULT = (select, results) => ({ goal: "check", session: EVALUATE_OK.session, select, part: "detail",

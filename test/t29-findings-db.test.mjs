@@ -1,0 +1,65 @@
+/* T29 findings DB (owner design): query_findings, read_findings and answer_findings. Their arguments make core's
+ * query, read and answer requests; their results are one text block for the model, never structuredContent (a client
+ * that gets both may show only one): per practice its guidance and answer codes once, one JSON line per record, the
+ * count line first and the batch's unanswered ids last, then the ledger and the next step. */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { findingsText, toolsListResult } from "../lib/inspector/server.mjs";
+import { ANSWER_NAME, QUERY_NAME, READ_NAME, findingsArgs, wrongToolProblem } from "../lib/inspector/tool.mjs";
+import { validateResponse } from "../lib/inspector/schema.mjs";
+
+const LEDGER = { records: 1482, answered: 0, unanswered: 1482, problems: 1400, ok: 0, not_applicable: 0, open: 82, done: false };
+const BASE = { goal: "check", session: "ps_" + "a".repeat(22), ledger: LEDGER, charged_units: 0,
+  next_step: "1,482 of 1,482 records have no answer.", correlation_id: "corr_12345678" };
+
+test("the three tools are listed, with no output schema", () => {
+  const tools = toolsListResult().tools.filter((t) => [QUERY_NAME, READ_NAME, ANSWER_NAME].includes(t.name));
+  assert.deepEqual(tools.map((t) => t.name), [QUERY_NAME, READ_NAME, ANSWER_NAME]);
+  assert.ok(tools.every((t) => t.outputSchema === undefined));
+  assert.equal(tools.find((t) => t.name === ANSWER_NAME).annotations.readOnlyHint, false);
+});
+
+test("arguments make core's requests", () => {
+  const session = BASE.session;
+  assert.deepEqual(findingsArgs(QUERY_NAME, { session, state: "fail", unanswered: true, offset: 200 }),
+    { goal: "check", session, query: { state: "fail", unanswered: true }, offset: 200 });
+  assert.deepEqual(findingsArgs(READ_NAME, { session, unanswered: 25 }), { goal: "check", session, read: { unanswered: 25 } });
+  assert.deepEqual(findingsArgs(READ_NAME, { session, detail: "rls-enabled@public.patients" }),
+    { goal: "check", session, read: { detail: "rls-enabled@public.patients" } });
+  assert.deepEqual(findingsArgs(ANSWER_NAME, { goal: "verify", session, answers: [{ id: "rls-enabled@public.patients", outcome: "problem" }] }),
+    { goal: "verify", session, answer: [{ id: "rls-enabled@public.patients", outcome: "problem" }] });
+});
+
+test("read_findings takes exactly one of ids, unanswered or detail", () => {
+  assert.match(wrongToolProblem(READ_NAME, { session: BASE.session }), /exactly one of ids, unanswered or detail/);
+  assert.match(wrongToolProblem(READ_NAME, { session: BASE.session, unanswered: 25, detail: "x" }), /exactly one/);
+  assert.equal(wrongToolProblem(READ_NAME, { session: BASE.session, unanswered: 25 }), null);
+});
+
+test("a read is one text block: guidance once per practice, one JSON line per record, count first, unanswered ids last", () => {
+  const rec = (id) => ({ id, place: id.split("@")[1], state: "fail", findings: 1, evidence: "1 evidence items: rule r at a.ts:1" });
+  const read = { ...BASE, op: "read", is_fetch_only: true, records: "3 of 1,482",
+    practices: [
+      { practice_id: "rls-enabled", title: "RLS on", guidance: { why: "w" }, reference: null,
+        answer_codes: { problem: ["control_missing"], ok: ["control_at"], not_applicable: ["not_used"] },
+        records: [rec("rls-enabled@public.patients"), rec("rls-enabled@public.notes")] },
+      { practice_id: "audit-log", title: "Audit", guidance: null, reference: null,
+        answer_codes: { problem: [], ok: [], not_applicable: [] }, records: [rec("audit-log@app/a.ts")] }],
+    unanswered_ids: ["rls-enabled@public.patients", "rls-enabled@public.notes", "audit-log@app/a.ts"] };
+  assert.equal(validateResponse(read), null, JSON.stringify(validateResponse(read)));
+  const lines = findingsText(read).split("\n");
+  assert.equal(lines[0], "records: 3 of 1,482");
+  assert.equal(lines.filter((l) => l.startsWith("practice rls-enabled:")).length, 1);
+  assert.ok(lines.includes(JSON.stringify(rec("rls-enabled@public.patients"))));
+  const last = lines.findIndex((l) => l.startsWith("unanswered_ids: "));
+  assert.ok(last > lines.findIndex((l) => l.includes("audit-log@app/a.ts\"")));
+  assert.equal(lines[last], `unanswered_ids: ${JSON.stringify(read.unanswered_ids)}`);
+  assert.ok(lines.some((l) => l === `ledger: ${JSON.stringify(LEDGER)}`));
+});
+
+test("a refused answer says what to do", () => {
+  const answer = { ...BASE, op: "answer", is_fetch_only: false, answered: 0,
+    refused: [{ i: 0, reason: "detail_not_read", do: 'Call read_findings with {"detail": "rls-enabled@public.patients"}, then answer again.' }] };
+  assert.equal(validateResponse(answer), null, JSON.stringify(validateResponse(answer)));
+  assert.match(findingsText(answer), /refused answers\[0\]: detail_not_read\. Call read_findings with \{"detail": "rls-enabled@public\.patients"\}/);
+});

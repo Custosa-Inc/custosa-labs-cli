@@ -60,7 +60,7 @@ const FINDINGS = [
   { finding: "rls-not-forced@public.patients", practice_id: "rls-not-forced", object: "public.patients", kind: "migration", sql: FORCE_SQL },
 ];
 const INDEX = (fixes = []) => ({ result_counts: { by_state: { pass: 0, fail: 2, not_applicable: 0, needs_review: 0, unknown: 0, error: 0 },
-  by_severity: {}, by_state_and_severity: [] }, practices: [], fails: [], open: [], questions: [], concerns: [], fixes, lists: [] });
+  by_severity: {}, by_state_and_severity: [] }, practices: [], questions: [], concerns: [], fixes, lists: [] });
 const proofRead = (body) => {
   const hits = FINDINGS.filter((f) => f.practice_id === body.select.practice);
   return { goal: body.goal, session: body.session, select: body.select, part: body.part ?? "detail", matched: hits.length,

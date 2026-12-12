@@ -48,7 +48,7 @@ before(async () => {
     headline: 'black-box', index: {
       result_counts: { by_state: { pass: 0, fail: 0, not_applicable: 0, needs_review: 0, unknown: 0, error: 0 }, by_severity: {},
         by_state_and_severity: [] },
-      practices: [], fails: [], open: [], questions: ids.map(question), concerns: [], fixes: [], lists: [],
+      practices: [], questions: ids.map(question), concerns: [], fixes: [], lists: [],
     }, is_fetch_only: false, charged_units: 10,
     next_step: 'Answer the questions.', notice: 'black-box stub', correlation_id: 'bbcorrelation01',
   };

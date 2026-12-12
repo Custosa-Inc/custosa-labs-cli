@@ -97,7 +97,7 @@ test("decider_ref: one shaped like a secret or a record value is not a role, so 
 /* T29 o2 (T29-P1-C116 (a)): the lines are in the call's store. The CLI reads the line of each decision that may need
  * a decider_ref through get_result ({finding}, part detail) in the same call, so the note comes with the check. */
 const INDEX = { result_counts: { by_state: { pass: 0, fail: 0, not_applicable: 0, needs_review: 1, unknown: 0, error: 0 },
-  by_severity: {}, by_state_and_severity: [] }, practices: [], fails: [], open: [], questions: [], concerns: [], fixes: [], lists: [] };
+  by_severity: {}, by_state_and_severity: [] }, practices: [], questions: [], concerns: [], fixes: [], lists: [] };
 const lineRead = (body, detail) => ({ goal: body.goal, session: body.session, select: body.select, part: "detail", matched: 1,
   results: [{ finding: detail.object_id, practice_id: detail.practice_id, object: detail.object_id, state: detail.state,
     severity: detail.severity, detail }], is_fetch_only: true, charged_units: 0, correlation_id: "corr_12345678" });
