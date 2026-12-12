@@ -218,3 +218,15 @@ test("the summary names the checklist, the rows recorded and refused, and the pr
   assert.match(text, /Rows: 2 recorded, 1 refused \(rows_refused, by index and reason\), 5 in the session\./);
   assert.match(text, /1 practice still has no row \(rows_missing\): the run isn't done\./);
 });
+
+test("on the checklist answer the summary counts the owed rows from the checklist: its lines less no_row_needed (tracker EV10)", async () => {
+  const { textFor } = await import("../lib/inspector/server.mjs");
+  const practices = ["a (high, open): A", "b (low, pass): B", "c (low, open): C"];
+  const owing = textFor({ ...EVALUATE_OK, status: "in_progress", checklist: { where: "x", practices, no_row_needed: ["b"] } },
+    { full: false });
+  assert.match(owing, /2 practices still have no row \(the checklist's lines less checklist\.no_row_needed\): the run isn't done\./);
+  const all = textFor({ ...EVALUATE_OK, status: "in_progress", checklist: { where: "x", practices } }, { full: false });
+  assert.match(all, /3 practices still have no row/);
+  const none = textFor({ ...EVALUATE_OK, checklist: { where: "x", practices, no_row_needed: ["a", "b", "c"] } }, { full: false });
+  assert.doesNotMatch(none, /no row/);
+});
