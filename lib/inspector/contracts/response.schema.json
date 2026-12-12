@@ -11,6 +11,9 @@
       "$ref": "#/$defs/get_result_response"
     },
     {
+      "$ref": "#/$defs/findings_response"
+    },
+    {
       "$ref": "#/$defs/advice_response"
     },
     {
@@ -133,7 +136,7 @@
         },
         "objects": {
           "type": "array",
-          "maxItems": 100,
+          "maxItems": 20000,
           "items": {
             "anyOf": [
               {
@@ -147,7 +150,7 @@
         },
         "evidence": {
           "type": "array",
-          "maxItems": 50,
+          "maxItems": 20000,
           "items": {
             "$ref": "#/$defs/evidence"
           }
@@ -409,7 +412,7 @@
             },
             "evidence": {
               "type": "array",
-              "maxItems": 5,
+              "maxItems": 20000,
               "items": {
                 "type": "object",
                 "additionalProperties": false,
@@ -578,8 +581,8 @@
                   "fact_missing",
                   "cited_pass_held",
                   "read_from_migrations",
-                "assistant_review_needed",
-                "assistant_reviewed"
+                  "assistant_review_needed",
+                  "assistant_reviewed"
                 ]
               }
             }
@@ -976,8 +979,8 @@
             "fact_missing",
             "cited_pass_held",
             "read_from_migrations",
-          "assistant_review_needed",
-          "assistant_reviewed"
+            "assistant_review_needed",
+            "assistant_reviewed"
           ]
         },
         "look_for": {
@@ -1181,8 +1184,8 @@
             "fact_missing",
             "cited_pass_held",
             "read_from_migrations",
-          "assistant_review_needed",
-          "assistant_reviewed"
+            "assistant_review_needed",
+            "assistant_reviewed"
           ]
         },
         "look_for": {
@@ -3332,8 +3335,8 @@
                     "fact_missing",
                     "cited_pass_held",
                     "read_from_migrations",
-                  "assistant_review_needed",
-                  "assistant_reviewed"
+                    "assistant_review_needed",
+                    "assistant_reviewed"
                   ]
                 }
               },
@@ -3555,7 +3558,7 @@
           }
         },
         "to_commit": {
-          "description": "Entries the CLI writes to the state file (contract 2.3 §5.2): only for this body's person choices the core accepted whose token still equals the one the person was asked on. Empty until B28 brings options.",
+          "description": "Entries the CLI writes to the state file (contract 2.3 \u00a75.2): only for this body's person choices the core accepted whose token still equals the one the person was asked on. Empty until B28 brings options.",
           "type": "array",
           "maxItems": 1000,
           "items": {
@@ -3814,35 +3817,6 @@
         "headline": {
           "type": "string",
           "maxLength": 500
-        },
-        "checklist": {
-          "description": "T29-P1-C641 item 1: on a session's first check or verify answer only, the whole applicable checklist inline, one line per practice the readiness block applies (its by_practice lines), in id order. where says to check every place in the repository, mounted or not. Each line is '<practice id> (<severity>, <state>[: <open reasons>]): <plain line>' (the state a practice line's, from the check's own reads; an open practice's reasons as index.open has them on a later answer, which says what wasn't read and why, T29-P1-C648), then ' Look for: ' and what to look for (the guidance's any items, then those of each stack this run saw) joined by '; '. Past the client's limit the stack items go first, then whole look_for lists, settled lines and lowest severity first, each line then ending in ' [look_for not shown]' (one that lost only its stack items ends in ' [stack items not shown]'), and cut says how to fetch them; the practice lines are never cut.",
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "where",
-            "practices"
-          ],
-          "properties": {
-            "where": {
-              "type": "string",
-              "maxLength": 1000
-            },
-            "practices": {
-              "type": "array",
-              "maxItems": 200,
-              "items": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 8000,
-                "pattern": "^[a-z0-9][a-z0-9-]{0,63} \\((critical|high|medium|low), (fail|open|unread|pass|not_applicable)(: [a-z_]+(, [a-z_]+)*)?\\): "
-              }
-            },
-            "cut": {
-              "type": "string",
-              "maxLength": 500
-            }
-          }
         },
         "rows_recorded": {
           "description": "T29-P1-C641 item 2: on a call that sent rows, how many of them were kept.",
@@ -4178,6 +4152,9 @@
         },
         "index": {
           "$ref": "#/$defs/result_index"
+        },
+        "findings": {
+          "$ref": "#/$defs/findings_overview"
         }
       },
       "allOf": [
@@ -5310,12 +5287,11 @@
       }
     },
     "result_index": {
-      "description": "T29 (o), contract C: the whole result of this call, never cut. result_counts count every result; one line per practice (worst wins: fail, then open, then pass, then not_applicable); every fail on one line, or, when those lines alone would pass the client's tool-output limit, the fails grouped by practice with fails_grouped; the open results grouped by practice; every question in full; one line per concern and per fix; and the named lists. Each group names the get_result selector that lists it. T29-P1-C641 item 1: on an answer that carries checklist, practices and open are left out, since each checklist line has its practice's state and severity.",
+      "description": "T29 (o), contract C: the whole result of this call, never cut. result_counts count every result; one line per practice (worst wins: fail, then open, then pass, then not_applicable); show_person; every question in full and one line per concern (each grouped with its selector past the client's tool-output limit); one line per fix; and the named lists. T29 findings DB: fails and open items are records, counted in the response's findings block and reached by query_findings and read_findings.",
       "type": "object",
       "additionalProperties": false,
       "required": [
         "result_counts",
-        "fails",
         "questions",
         "concerns",
         "fixes",
@@ -5630,91 +5606,6 @@
             }
           }
         },
-        "fails": {
-          "type": "array",
-          "maxItems": 20000,
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "finding",
-              "practice_id",
-              "object"
-            ],
-            "properties": {
-              "finding": {
-                "type": "string",
-                "maxLength": 1000
-              },
-              "practice_id": {
-                "type": "string",
-                "maxLength": 1000
-              },
-              "object": {
-                "type": "string",
-                "maxLength": 1000
-              }
-            }
-          }
-        },
-        "fails_grouped": {
-          "type": "array",
-          "maxItems": 20000,
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "practice_id",
-              "count",
-              "select"
-            ],
-            "properties": {
-              "practice_id": {
-                "type": "string",
-                "maxLength": 1000
-              },
-              "count": {
-                "type": "integer",
-                "minimum": 1
-              },
-              "select": {
-                "$ref": "#/$defs/result_selector"
-              }
-            }
-          }
-        },
-        "open": {
-          "type": "array",
-          "maxItems": 20000,
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "practice_id",
-              "count",
-              "reasons"
-            ],
-            "properties": {
-              "practice_id": {
-                "type": "string",
-                "maxLength": 1000
-              },
-              "count": {
-                "type": "integer",
-                "minimum": 1
-              },
-              "reasons": {
-                "type": "array",
-                "maxItems": 20000,
-                "items": {
-                  "type": "string",
-                  "maxLength": 1000
-                }
-              }
-            },
-            "description": "T29-P1-C255 (c): one line per practice with open results; its selector is the practice id, {\"practice\": practice_id}."
-          }
-        },
         "questions": {
           "type": "array",
           "maxItems": 20000,
@@ -5850,7 +5741,7 @@
       }
     },
     "get_result_response": {
-      "description": "T29 (o): a get_result answer. matched is the full count; results hold every match with the part asked for, or, when they would pass the client's tool-output limit, sub_index holds one line per match with its own selector. A single match is always whole. A selector that matches nothing answers matched 0 with the values that would match (values). is_fetch_only, charged 0.",
+      "description": "T29 (o): a get_result answer. matched is the full count; results hold the matches with the part asked for from from, as many as fit the client's tool-output limit, and next_from names the next while more remain; a list past the limit answers sub_index, one line per page of entries. A single match is always whole. A selector that matches nothing answers matched 0 with the values that would match (values). is_fetch_only, charged 0.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -6298,6 +6189,14 @@
           "description": "T29-P1-C95 (A): on part proof of a check or verify, which builds no fixes: says that a fix call builds the proofs.",
           "type": "string",
           "maxLength": 1000
+        },
+        "from": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "next_from": {
+          "type": "integer",
+          "minimum": 1
         }
       }
     },
@@ -6369,6 +6268,610 @@
         "decided_by_facts",
         "held_for_person"
       ]
+    },
+    "findings_ledger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "records",
+        "answered",
+        "unanswered",
+        "problems",
+        "ok",
+        "not_applicable",
+        "open",
+        "done"
+      ],
+      "properties": {
+        "records": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "answered": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unanswered": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "problems": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ok": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "not_applicable": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "open": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "done": {
+          "type": "boolean"
+        }
+      },
+      "description": "T29 findings DB: the server's ledger over the call's records. problems counts answered problems and every unanswered fail; open counts unanswered open items, which stay open; done is true only when every record has an answer."
+    },
+    "findings_overview": {
+      "description": "T29 findings DB: on every check, verify and fix answer. Every fail and open item is a record, id practice@place; this is the ledger, the records by state and by practice, and how to read and answer them. A check or verify is in_progress while any record has no answer.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "records",
+        "answered",
+        "unanswered",
+        "problems",
+        "ok",
+        "not_applicable",
+        "open",
+        "done",
+        "by_state",
+        "by_practice",
+        "how"
+      ],
+      "properties": {
+        "records": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "answered": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unanswered": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "problems": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ok": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "not_applicable": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "open": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "done": {
+          "type": "boolean"
+        },
+        "by_state": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "fail": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "error": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "unknown": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "needs_review": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "by_practice": {
+          "type": "array",
+          "maxItems": 500,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "practice_id",
+              "records",
+              "unanswered"
+            ],
+            "properties": {
+              "practice_id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+              },
+              "records": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "unanswered": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "how": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      }
+    },
+    "findings_response": {
+      "description": "T29 findings DB: a query, read or answer on the session's last check, verify or fix. query: every record matched, a page of record lines from offset (next_offset while more remain) and counts by group, always with the totals. read: short lines for the records asked for (id, place, state, findings count, evidence summary), or with detail one record's every finding in full, grouped by practice, each practice's guidance and answer codes once; records says how many of how many, unanswered_ids lists this batch's unanswered ids. answer: how many were taken and each refused one by index with its reason. Every answer carries the ledger. Query and read are fetch-only; none is charged.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "op",
+        "goal",
+        "session",
+        "ledger",
+        "is_fetch_only",
+        "charged_units",
+        "next_step",
+        "correlation_id"
+      ],
+      "properties": {
+        "op": {
+          "enum": [
+            "query",
+            "read",
+            "answer"
+          ]
+        },
+        "goal": {
+          "enum": [
+            "check",
+            "fix",
+            "verify"
+          ]
+        },
+        "session": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "ledger": {
+          "$ref": "#/$defs/findings_ledger"
+        },
+        "is_fetch_only": {
+          "type": "boolean"
+        },
+        "charged_units": {
+          "const": 0
+        },
+        "next_step": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "correlation_id": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "records": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "filters": {
+          "type": "object"
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "matched": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "next_offset": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "counts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "by_practice",
+            "by_state",
+            "by_severity",
+            "by_area"
+          ],
+          "properties": {
+            "by_practice": {
+              "type": "object",
+              "maxProperties": 200,
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "by_state": {
+              "type": "object",
+              "maxProperties": 200,
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "by_severity": {
+              "type": "object",
+              "maxProperties": 200,
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "by_area": {
+              "type": "object",
+              "maxProperties": 200,
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "items": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "state",
+              "severity",
+              "findings",
+              "answer"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 600,
+                "pattern": "^[a-z0-9][a-z0-9-]{0,63}(?:@[A-Za-z0-9_.@:+$\\[\\]()~/-]{1,512})?$"
+              },
+              "state": {
+                "enum": [
+                  "fail",
+                  "error",
+                  "unknown",
+                  "needs_review"
+                ]
+              },
+              "severity": {
+                "enum": [
+                  "critical",
+                  "high",
+                  "medium",
+                  "low"
+                ]
+              },
+              "findings": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "answer": {
+                "enum": [
+                  "problem",
+                  "ok",
+                  "not_applicable",
+                  "unanswered"
+                ]
+              }
+            }
+          }
+        },
+        "practices": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "practice_id",
+              "title",
+              "guidance",
+              "reference",
+              "answer_codes",
+              "records"
+            ],
+            "properties": {
+              "practice_id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+              },
+              "title": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 200
+              },
+              "guidance": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "reference": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "answer_codes": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "problem",
+                  "ok",
+                  "not_applicable"
+                ],
+                "properties": {
+                  "problem": {
+                    "type": "array",
+                    "maxItems": 40,
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                    }
+                  },
+                  "ok": {
+                    "type": "array",
+                    "maxItems": 40,
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                    }
+                  },
+                  "not_applicable": {
+                    "type": "array",
+                    "maxItems": 40,
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                    }
+                  }
+                }
+              },
+              "records": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 40,
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "place",
+                        "state",
+                        "findings",
+                        "evidence"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "maxLength": 600,
+                          "pattern": "^[a-z0-9][a-z0-9-]{0,63}(?:@[A-Za-z0-9_.@:+$\\[\\]()~/-]{1,512})?$"
+                        },
+                        "place": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "maxLength": 1000
+                        },
+                        "state": {
+                          "enum": [
+                            "fail",
+                            "error",
+                            "unknown",
+                            "needs_review"
+                          ]
+                        },
+                        "findings": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "evidence": {
+                          "type": "string",
+                          "maxLength": 2000
+                        },
+                        "answer": {
+                          "enum": [
+                            "problem",
+                            "ok",
+                            "not_applicable"
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "place",
+                        "state",
+                        "severity",
+                        "finding_ids",
+                        "findings"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "maxLength": 600,
+                          "pattern": "^[a-z0-9][a-z0-9-]{0,63}(?:@[A-Za-z0-9_.@:+$\\[\\]()~/-]{1,512})?$"
+                        },
+                        "place": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "maxLength": 1000
+                        },
+                        "state": {
+                          "enum": [
+                            "fail",
+                            "error",
+                            "unknown",
+                            "needs_review"
+                          ]
+                        },
+                        "severity": {
+                          "enum": [
+                            "critical",
+                            "high",
+                            "medium",
+                            "low"
+                          ]
+                        },
+                        "finding_ids": {
+                          "type": "array",
+                          "minItems": 1,
+                          "maxItems": 20000,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000
+                          }
+                        },
+                        "findings": {
+                          "type": "array",
+                          "minItems": 1,
+                          "maxItems": 20000,
+                          "items": {
+                            "type": "object",
+                            "description": "A findings line verbatim (the result definition less practice_id, title, area and severity, which the practice block and record carry)."
+                          }
+                        },
+                        "answer": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "outcome"
+                          ],
+                          "properties": {
+                            "outcome": {
+                              "enum": [
+                                "problem",
+                                "ok",
+                                "not_applicable"
+                              ]
+                            },
+                            "reason_code": {
+                              "type": "string",
+                              "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                            },
+                            "refs": {
+                              "type": "array",
+                              "maxItems": 10,
+                              "items": {
+                                "type": "string",
+                                "maxLength": 600
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "unanswered_ids": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "type": "string",
+            "maxLength": 600
+          }
+        },
+        "not_read": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "type": "string",
+            "maxLength": 600
+          }
+        },
+        "unknown": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "type": "string",
+            "maxLength": 600
+          }
+        },
+        "answered": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "refused": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "i",
+              "reason"
+            ],
+            "properties": {
+              "i": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "reason": {
+                "enum": [
+                  "unknown_record",
+                  "bad_reason",
+                  "needs_reason_and_refs",
+                  "ref_unknown",
+                  "fail_observed",
+                  "not_cleared",
+                  "not_at_place",
+                  "detail_not_read"
+                ]
+              },
+              "do": {
+                "type": "string",
+                "maxLength": 2000
+              }
+            }
+          }
+        }
+      }
     }
   }
 }
