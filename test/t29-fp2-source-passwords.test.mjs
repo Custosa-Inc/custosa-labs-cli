@@ -49,6 +49,7 @@ test("FP2 slice 2: messages, reads, placeholders, local defaults on loopback and
     ["app/db.py", `conn = psycopg2.connect(host=os.environ["DB_HOST"], password=os.getenv("DB_PASSWORD"))`],
     ["src/db.ts", `const pool = new Pool({ host: "db", password: \`\${process.env.PGPASSWORD}\` });`],
     ["src/db.ts", `const pool = new Pool({ host: "db", password: config.db.password });`],
+    ["src/url.ts", `const pool = new Pool({ host: "db", password: "PGPASSWORD" });`],
     // placeholders and local defaults on loopback
     ["src/db.ts", `const pool = new Pool({ host: "localhost", user: "postgres", password: "postgres" });`],
     ["app/db.py", `conn = psycopg2.connect(host="127.0.0.1", password="password")`],
