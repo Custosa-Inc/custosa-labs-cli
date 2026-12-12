@@ -4343,7 +4343,7 @@
       ]
     },
     "error_response": {
-      "description": "Any refusal or failure. Never charged. at: the JSON pointer of the first refused field of the fact document (keys and indexes only, never a value;  for the whole body). current_ruleset_id: with update_inspector. balance, currency, top_up_url: with insufficient_balance. retry_after_seconds: with rate_limited, balance_reserved and unavailable.",
+      "description": "Any refusal or failure. Never charged. at: the JSON pointer of the first refused field of the fact document (keys and indexes only, never a value;  for the whole body). current_ruleset_id: with update_inspector. retry_after_seconds: with rate_limited and unavailable.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -4361,8 +4361,6 @@
             "sign_in_required",
             "token_expired",
             "account_required",
-            "insufficient_balance",
-            "balance_reserved",
             "rate_limited",
             "result_missing",
             "session_unknown",
@@ -4415,18 +4413,6 @@
         "current_ruleset_id": {
           "type": "string",
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}\\.[0-9a-f]{8}$"
-        },
-        "balance": {
-          "type": "string",
-          "pattern": "^-?[0-9]{1,9}\\.[0-9]{2}$"
-        },
-        "currency": {
-          "type": "string",
-          "pattern": "^[A-Z]{3}$"
-        },
-        "top_up_url": {
-          "type": "string",
-          "maxLength": 512
         },
         "retry_after_seconds": {
           "type": "integer",
@@ -4519,102 +4505,6 @@
         {
           "if": {
             "required": [
-              "balance"
-            ]
-          },
-          "then": {
-            "properties": {
-              "error": {
-                "enum": [
-                  "insufficient_balance"
-                ]
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "error": {
-                "enum": [
-                  "insufficient_balance"
-                ]
-              }
-            }
-          },
-          "then": {
-            "required": [
-              "balance"
-            ]
-          }
-        },
-        {
-          "if": {
-            "required": [
-              "currency"
-            ]
-          },
-          "then": {
-            "properties": {
-              "error": {
-                "enum": [
-                  "insufficient_balance"
-                ]
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "error": {
-                "enum": [
-                  "insufficient_balance"
-                ]
-              }
-            }
-          },
-          "then": {
-            "required": [
-              "currency"
-            ]
-          }
-        },
-        {
-          "if": {
-            "required": [
-              "top_up_url"
-            ]
-          },
-          "then": {
-            "properties": {
-              "error": {
-                "enum": [
-                  "insufficient_balance"
-                ]
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "error": {
-                "enum": [
-                  "insufficient_balance"
-                ]
-              }
-            }
-          },
-          "then": {
-            "required": [
-              "top_up_url"
-            ]
-          }
-        },
-        {
-          "if": {
-            "required": [
               "retry_after_seconds"
             ]
           },
@@ -4623,7 +4513,6 @@
               "error": {
                 "enum": [
                   "rate_limited",
-                  "balance_reserved",
                   "unavailable"
                 ]
               }
@@ -4636,7 +4525,6 @@
               "error": {
                 "enum": [
                   "rate_limited",
-                  "balance_reserved",
                   "unavailable"
                 ]
               }
