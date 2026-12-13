@@ -142,6 +142,20 @@ test("inspect --stdio: with no root, check_schema is refused with the message; t
   assert.ok(s.stderr().includes(NO_ROOT_MESSAGE), s.stderr());
 });
 
+test("inspect --stdio: each findings tool passes the wrong-tool check and reaches the sign-in step (answer_findings takes answers)", async () => {
+  const s = spawned(repo());
+  await s.handshake();
+  const session = "ps_abcdefghijklmnopqrstuv";
+  const id = "rls-enabled@public.patients";
+  isNotSignedIn(await s.callTool("query_findings", { session, state: "fail" }));
+  isNotSignedIn(await s.callTool("read_findings", { session, unanswered: 25 }));
+  isNotSignedIn(await s.callTool("answer_findings", { session, answers: [{ id, outcome: "problem" }] }));
+  const wrong = await s.callTool("read_findings", { session, unanswered: 25, answers: [{ id, outcome: "ok" }] });
+  assert.match(wrong.content[0].text, /answers belongs to check_schema, not read_findings/);
+  s.child.stdin.end();
+  assert.equal(await s.exited, 0);
+});
+
 test("inspect --stdio: the host's roots are used even outside a git folder", async (t) => {
   const cwd = temp("custosa-inspect-noroot-");
   if (findGitRoot(cwd)) return t.skip("the temp folder is inside a git repository");
