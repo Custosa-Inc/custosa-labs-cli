@@ -40,14 +40,13 @@ for (const t of CORE_TESTS) {
   });
 }
 
-test("the guard finds every core-contract test, the 7 known today among them", () => {
+test("the guard finds every core-contract test, the 6 known today among them", () => {
   const names = new Set(CORE_TESTS.map(([f, n]) => `${f} ${n}`));
   for (const known of [
     "test/free-text-probes.test.mjs the copy is byte-equal to core's table",
     "test/check-ruleset.test.mjs rules matches the hosted rule set the evaluator runs (release gate)",
     "test/inspector-rules.test.mjs CUSTOSA_NO_PREFILTER=1: the shipped rules give identical matches on every hosted fixture, prefilter on or off",
     "test/inspector-factor.test.mjs factoring on and off: identical output for the shipped rules on every hosted fixture",
-    "test/reference-skill.test.mjs the file equals what scripts/sync-reference.mjs makes from core's pack",
     "test/t29-report.test.mjs each read the report sends fits core's request.schema.json",
     "test/verdict-contract.test.mjs each verdict, concern and decision the tool sends fits core's request.schema.json",
   ]) assert.ok(names.has(known), `not found: ${known}`);

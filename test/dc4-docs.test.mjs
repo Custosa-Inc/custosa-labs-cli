@@ -46,7 +46,7 @@ test("the docs' Node.js floor is lib/version.mjs's MIN_NODE", () => {
   assert.equal(JSON.parse(read("package.json")).engines.node, `>=${floor}`);
 });
 
-test("no reference skill ships: nothing installs or reads it, and check_schema's reference part carries the links", () => {
+test("no reference skill ships: nothing installs or reads it, and a result's reference part carries each practice's dated sources", () => {
   const pkg = JSON.parse(read("package.json"));
   assert.ok(!pkg.files.includes("skills"), "package.json files lists skills");
   assert.ok(!existsSync(top("skills")), "skills/ is still in the tree");
