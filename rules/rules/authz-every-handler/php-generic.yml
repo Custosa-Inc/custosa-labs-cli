@@ -91,6 +91,10 @@ min_engine: 0.39.0
 # as a call or as #[IsGranted('ROLE_...', subject: ...)]: Symfony's role voter ignores the subject (T29-P1-C441). The
 # ROLE_ name may come first or as attribute: in any place, so subject: named first is still a role check (T29-P1-C444),
 # also when the subject holds a closing paren, as new Expression('...') does (T29-P1-C454).
+# T29 RS22: a voter check counts only when it tests the record: a subject beside the attribute, in the method's own
+# flow (not inside a closure), and for isGranted an answer tested in an if's condition (denyAccessUnlessGranted throws
+# on its own). IS_AUTHENTICATED_* and PUBLIC_ACCESS say who may call (any signed-in caller, or anyone), never which
+# record, so they never count, as ROLE_ never does. A voter call that tests no record is held by auth-unobserved-symfony.
 # No control: the practice asks for it (assistant_answer_needed), never a pass, unless auth-unobserved-symfony holds it.
 id: authz-every-handler.php-generic.symfony-route
 practice_id: authz-every-handler
@@ -136,10 +140,35 @@ control:
         - kind: member_call_expression
           regex: ^\$(this\s*->\s*)?(tokenStorage|security)\s*->\s*getToken\s*\(
         - kind: member_call_expression
-          regex: ^\$(this\s*->\s*)?(this|security|authorizationChecker|authChecker)\s*->\s*(denyAccessUnlessGranted|isGranted)\s*\(
-          not:
-            kind: member_call_expression
-            regex: ->\s*(denyAccessUnlessGranted|isGranted)\s*\(\s*['"]ROLE_
+          all:
+          - kind: member_call_expression
+            regex: ^\$(this\s*->\s*)?(this|security|authorizationChecker|authChecker)\s*->\s*(denyAccessUnlessGranted|isGranted)\s*\(
+          - not:
+              kind: member_call_expression
+              regex: ->\s*(denyAccessUnlessGranted|isGranted)\s*\(\s*['"](ROLE_|IS_AUTHENTICATED|PUBLIC_ACCESS)
+          - has:
+              field: arguments
+              kind: arguments
+              regex: ^\(\s*[^,()\s][^,()]*,\s*\S
+          - any:
+            - kind: member_call_expression
+              regex: ->\s*denyAccessUnlessGranted\s*\(
+            - inside:
+                stopBy:
+                  any:
+                  - kind: compound_statement
+                  - kind: expression_statement
+                  - kind: return_statement
+                kind: parenthesized_expression
+                inside:
+                  kind: if_statement
+          - not:
+              inside:
+                stopBy:
+                  kind: method_declaration
+                any:
+                - kind: anonymous_function
+                - kind: arrow_function
   - has:
       field: parameters
       kind: formal_parameters
@@ -156,7 +185,7 @@ control:
         regex: '^\\?(\w+\\)*IsGranted\s*\([^)]*\bsubject\s*:'
         not:
           kind: attribute
-          regex: '^\\?(\w+\\)*IsGranted\s*\((\s*|[\s\S]*\battribute\s*:\s*)[''"]ROLE_'
+          regex: '^\\?(\w+\\)*IsGranted\s*\((\s*|[\s\S]*\battribute\s*:\s*)[''"](ROLE_|IS_AUTHENTICATED|PUBLIC_ACCESS)'
 min_engine: 0.39.0
 ---
 # T29 (T29-P1-C436): a Symfony route method (as symfony-route) guarded by something this file can't see into: a call
@@ -164,6 +193,7 @@ min_engine: 0.39.0
 # authorize, enforce or getCurrent joined to owner, access, permission, user, caller, principal, identity, policy,
 # tenant, member, client, patient, account or profile: $this->checkPatientAccess($id), $this->getCurrentClient()). It
 # holds the item for a person (needs_review), never a pass. security.yaml access_control is out of view.
+# T29 RS22: so does a voter call that tests no record (no subject, or an isGranted answer never tested).
 id: authz-every-handler.php-generic.auth-unobserved-symfony
 practice_id: authz-every-handler
 language: php
@@ -216,4 +246,32 @@ rule:
             field: name
             kind: name
             regex: '(?i)^(check|verify|ensure|require|assert|authori[sz]e|enforce|getCurrent|get_current|current)_?\w*(owner|access|permission|user|caller|principal|identity|polic(y|ies)|tenant|member|canView|can_view|client|patient|account|profile)\w*$'
+        # T29 RS22: a voter call on a voter attribute (not ROLE_, IS_AUTHENTICATED_* or PUBLIC_ACCESS) that tests no
+        # record: no subject, or an isGranted answer never tested in an if. The voter may read the request.
+        - kind: member_call_expression
+          all:
+          - kind: member_call_expression
+            regex: ^\$(this\s*->\s*)?(this|security|authorizationChecker|authChecker)\s*->\s*(denyAccessUnlessGranted|isGranted)\s*\(
+          - not:
+              kind: member_call_expression
+              regex: ->\s*(denyAccessUnlessGranted|isGranted)\s*\(\s*['"](ROLE_|IS_AUTHENTICATED|PUBLIC_ACCESS)
+          - any:
+            - not:
+                has:
+                  field: arguments
+                  kind: arguments
+                  regex: ^\(\s*[^,()\s][^,()]*,\s*\S
+            - all:
+              - kind: member_call_expression
+                regex: ->\s*isGranted\s*\(
+              - not:
+                  inside:
+                    stopBy:
+                      any:
+                      - kind: compound_statement
+                      - kind: expression_statement
+                      - kind: return_statement
+                    kind: parenthesized_expression
+                    inside:
+                      kind: if_statement
 min_engine: 0.39.0
