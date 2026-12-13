@@ -425,14 +425,16 @@ rule:
               all:
               - {kind: string, regex: '(?i)^["''`]postgres(ql)?(\+\w+)?://'}
               - not: {kind: string, regex: '(?i)[?&]sslmode=(disable|allow|prefer|require|no-verify|verify-ca|verify-full)\b'}
-    # FP17 r2 (C1182 med 2): a template literal naming an sslmode is read by the rules above, or tls-from-env's when
-    # the mode is interpolated; one naming none stays unread, as a string does.
+    # FP17 r2 (C1182 med 2): a template literal Postgres URL naming a verifying sslmode (or no-verify, which
+    # tls-no-verify fails) is read by the rules above, or tls-from-env's when the mode is interpolated; one naming none
+    # stays unread, as a string does. A weak mode (disable, allow, prefer) keeps the unread match beside the fail, and a
+    # template starting from a URL read elsewhere (${...}?sslmode=...) stays unread.
     - not:
         has:
           field: arguments
           has:
             kind: template_string
-            regex: '(?i)[?&]sslmode=(\$\{|disable|allow|prefer|require|no-verify|verify-ca|verify-full\b)'
+            regex: '(?i)^`postgres(ql)?(\+\w+)?://[^`]*[?&]sslmode=(\$\{|(require|no-verify|verify-ca|verify-full)\b)'
     - not:
         has:
           field: arguments
@@ -462,7 +464,7 @@ rule:
                         - {kind: string, regex: '(?i)^["''`]postgres(ql)?(\+\w+)?://'}
                         - not: {kind: string, regex: '(?i)[?&]sslmode=(disable|allow|prefer|require|no-verify|verify-ca|verify-full)\b'}
                     - kind: template_string
-                      regex: '(?i)[?&]sslmode=(\$\{|disable|allow|prefer|require|no-verify|verify-ca|verify-full\b)'
+                      regex: '(?i)^`postgres(ql)?(\+\w+)?://[^`]*[?&]sslmode=(\$\{|(require|no-verify|verify-ca|verify-full)\b)'
   - kind: call_expression
     all:
     - has:
@@ -481,7 +483,7 @@ rule:
           # sslmode is tls-from-env's.
           - kind: template_string
             regex: '(?i)^`postgres(ql)?(\+\w+)?://'
-            not: {kind: template_string, regex: '(?i)[?&]sslmode=(\$\{|disable|allow|prefer|require|no-verify|verify-ca|verify-full\b)'}
+            not: {kind: template_string, regex: '(?i)[?&]sslmode=(\$\{|(disable|allow|prefer|require|no-verify|verify-ca|verify-full)\b)'}
           - kind: member_expression
           - kind: identifier
           - kind: subscript_expression
