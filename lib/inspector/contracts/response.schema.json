@@ -11,6 +11,9 @@
       "$ref": "#/$defs/get_result_response"
     },
     {
+      "$ref": "#/$defs/findings_response"
+    },
+    {
       "$ref": "#/$defs/advice_response"
     },
     {
@@ -133,7 +136,7 @@
         },
         "objects": {
           "type": "array",
-          "maxItems": 100,
+          "maxItems": 20000,
           "items": {
             "anyOf": [
               {
@@ -147,7 +150,7 @@
         },
         "evidence": {
           "type": "array",
-          "maxItems": 50,
+          "maxItems": 20000,
           "items": {
             "$ref": "#/$defs/evidence"
           }
@@ -409,7 +412,7 @@
             },
             "evidence": {
               "type": "array",
-              "maxItems": 5,
+              "maxItems": 20000,
               "items": {
                 "type": "object",
                 "additionalProperties": false,
@@ -578,8 +581,8 @@
                   "fact_missing",
                   "cited_pass_held",
                   "read_from_migrations",
-                "assistant_review_needed",
-                "assistant_reviewed"
+                  "assistant_review_needed",
+                  "assistant_reviewed"
                 ]
               }
             }
@@ -979,8 +982,8 @@
             "fact_missing",
             "cited_pass_held",
             "read_from_migrations",
-          "assistant_review_needed",
-          "assistant_reviewed"
+            "assistant_review_needed",
+            "assistant_reviewed"
           ]
         },
         "look_for": {
@@ -1184,8 +1187,8 @@
             "fact_missing",
             "cited_pass_held",
             "read_from_migrations",
-          "assistant_review_needed",
-          "assistant_reviewed"
+            "assistant_review_needed",
+            "assistant_reviewed"
           ]
         },
         "look_for": {
@@ -3335,8 +3338,8 @@
                     "fact_missing",
                     "cited_pass_held",
                     "read_from_migrations",
-                  "assistant_review_needed",
-                  "assistant_reviewed"
+                    "assistant_review_needed",
+                    "assistant_reviewed"
                   ]
                 }
               },
@@ -3818,46 +3821,6 @@
           "type": "string",
           "maxLength": 500
         },
-        "checklist": {
-          "description": "T29-P1-C641 item 1: on a session's first check or verify answer only, the whole applicable checklist inline, one line per practice the readiness block applies (its by_practice lines), in id order. where says to check every place in the repository, mounted or not. Each line is '<practice id> (<severity>, <state>[: <open reasons>]): <plain line>' (the state a practice line's, from the check's own reads; an open practice's reasons as index.open has them on a later answer, which says what wasn't read and why, T29-P1-C648), then ' Look for: ' and what to look for (the guidance's any items, then those of each stack this run saw) joined by '; '. Past the client's limit the stack items go first, then whole look_for lists, settled lines and lowest severity first, each line then ending in ' [look_for not shown]' (one that lost only its stack items ends in ' [stack items not shown]'), and cut says how to fetch them; the practice lines are never cut. On this answer rows_missing is left out (tracker EV10): the practices still owed a row are its lines less no_row_needed.",
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "where",
-            "practices"
-          ],
-          "properties": {
-            "where": {
-              "type": "string",
-              "maxLength": 1000
-            },
-            "practices": {
-              "type": "array",
-              "maxItems": 200,
-              "items": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 8000,
-                "pattern": "^[a-z0-9][a-z0-9-]{0,63} \\((critical|high|medium|low), (fail|open|unread|pass|not_applicable)(: [a-z_]+(, [a-z_]+)*)?\\): "
-              }
-            },
-            "cut": {
-              "type": "string",
-              "maxLength": 500
-            },
-            "no_row_needed": {
-              "description": "Tracker EV10: the checklist's practices that owe no row (a fixed read settled them where code can't hold the flaw, or a row of this call covers them), by id, present when there is one. Every other line still needs a row.",
-              "type": "array",
-              "minItems": 1,
-              "maxItems": 200,
-              "uniqueItems": true,
-              "items": {
-                "type": "string",
-                "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
-              }
-            }
-          }
-        },
         "rows_recorded": {
           "description": "T29-P1-C641 item 2: on a call that sent rows, how many of them were kept.",
           "type": "integer",
@@ -4056,7 +4019,7 @@
           "minimum": 0
         },
         "rows_missing": {
-          "description": "T29-P1-C641 items 3 and 4, tracker EV10: on a check or verify, from the session's first answer, the applicable practices that still need a row, by id (on the answer that carries the checklist it is left out: they are the checklist's lines less checklist.no_row_needed); present only while one does, and the run is in_progress until none does. A practice is covered by a row, or, where its detection doesn't read code, by a fixed read that settled it (pass, fail or not_applicable). A person's answer no longer covers one (T29-P1-C670 item 3).",
+          "description": "T29-P1-C641 items 3 and 4, tracker EV10: on a check or verify, from the session's first answer, the applicable practices that still need a row, by id; present only while one does, and the run is in_progress until none does. A practice is covered by a row, or, where its detection doesn't read code, by a fixed read that settled it (pass, fail or not_applicable). A person's answer no longer covers one (T29-P1-C670 item 3).",
           "type": "array",
           "minItems": 1,
           "maxItems": 200,
@@ -4232,6 +4195,9 @@
         },
         "index": {
           "$ref": "#/$defs/result_index"
+        },
+        "records": {
+          "$ref": "#/$defs/findings_overview"
         }
       },
       "allOf": [
@@ -5364,12 +5330,11 @@
       }
     },
     "result_index": {
-      "description": "T29 (o), contract C: the whole result of this call, never cut. result_counts count every result; one line per practice (worst wins: fail, then open, then pass, then not_applicable); every fail on one line, or, when those lines alone would pass the client's tool-output limit, the fails grouped by practice with fails_grouped; the open results grouped by practice; every question in full; one line per concern and per fix; and the named lists. Each group names the get_result selector that lists it. T29-P1-C641 item 1: on an answer that carries checklist, practices and open are left out, since each checklist line has its practice's state and severity.",
+      "description": "T29 (o), contract C: the whole result of this call, never cut. result_counts count every result; one line per practice (worst wins: fail, then open, then pass, then not_applicable); show_person; every question in full and one line per concern (each grouped with its selector past the client's tool-output limit); one line per fix; and the named lists. T29 findings DB: fails and open items are records, counted in the response's findings block and reached by query_findings and read_findings.",
       "type": "object",
       "additionalProperties": false,
       "required": [
         "result_counts",
-        "fails",
         "questions",
         "concerns",
         "fixes",
@@ -5684,91 +5649,6 @@
             }
           }
         },
-        "fails": {
-          "type": "array",
-          "maxItems": 20000,
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "finding",
-              "practice_id",
-              "object"
-            ],
-            "properties": {
-              "finding": {
-                "type": "string",
-                "maxLength": 1000
-              },
-              "practice_id": {
-                "type": "string",
-                "maxLength": 1000
-              },
-              "object": {
-                "type": "string",
-                "maxLength": 1000
-              }
-            }
-          }
-        },
-        "fails_grouped": {
-          "type": "array",
-          "maxItems": 20000,
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "practice_id",
-              "count",
-              "select"
-            ],
-            "properties": {
-              "practice_id": {
-                "type": "string",
-                "maxLength": 1000
-              },
-              "count": {
-                "type": "integer",
-                "minimum": 1
-              },
-              "select": {
-                "$ref": "#/$defs/result_selector"
-              }
-            }
-          }
-        },
-        "open": {
-          "type": "array",
-          "maxItems": 20000,
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "practice_id",
-              "count",
-              "reasons"
-            ],
-            "properties": {
-              "practice_id": {
-                "type": "string",
-                "maxLength": 1000
-              },
-              "count": {
-                "type": "integer",
-                "minimum": 1
-              },
-              "reasons": {
-                "type": "array",
-                "maxItems": 20000,
-                "items": {
-                  "type": "string",
-                  "maxLength": 1000
-                }
-              }
-            },
-            "description": "T29-P1-C255 (c): one line per practice with open results; its selector is the practice id, {\"practice\": practice_id}."
-          }
-        },
         "questions": {
           "type": "array",
           "maxItems": 20000,
@@ -5904,7 +5784,7 @@
       }
     },
     "get_result_response": {
-      "description": "T29 (o): a get_result answer. matched is the full count; results hold every match with the part asked for, or, when they would pass the client's tool-output limit, sub_index holds one line per match with its own selector. A single match is always whole. A selector that matches nothing answers matched 0 with the values that would match (values). is_fetch_only, charged 0.",
+      "description": "T29 (o): a get_result answer. matched is the full count; results hold the matches with the part asked for from from, as many as fit the client's tool-output limit, and next_from names the next while more remain; a list past the limit answers sub_index, one line per range of entries. A single match is always whole. A selector that matches nothing answers matched 0 with the values that would match (values). is_fetch_only, charged 0.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -6352,6 +6232,14 @@
           "description": "T29-P1-C95 (A): on part proof of a check or verify, which builds no fixes: says that a fix call builds the proofs.",
           "type": "string",
           "maxLength": 1000
+        },
+        "from": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "next_from": {
+          "type": "integer",
+          "minimum": 1
         }
       }
     },
@@ -6423,6 +6311,1525 @@
         "decided_by_facts",
         "held_for_person"
       ]
+    },
+    "findings_ledger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "records",
+        "answered",
+        "unanswered",
+        "problems",
+        "ok",
+        "not_applicable",
+        "open",
+        "done"
+      ],
+      "properties": {
+        "records": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "answered": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unanswered": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "problems": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ok": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "not_applicable": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "open": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "done": {
+          "type": "boolean"
+        }
+      },
+      "description": "T29 findings DB: the server's ledger over the call's records. problems counts answered problems and every unanswered fail; open counts unanswered open items, which stay open; done is true only when every record has an answer."
+    },
+    "findings_overview": {
+      "description": "T29 findings DB: on every check, verify and fix answer. Every fail and open item is a record, id practice@place; this is the ledger, the records by state and by practice, and how to read and answer them. A check or verify is in_progress while any record has no answer.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "records",
+        "answered",
+        "unanswered",
+        "problems",
+        "ok",
+        "not_applicable",
+        "open",
+        "done",
+        "by_state",
+        "by_practice",
+        "how"
+      ],
+      "properties": {
+        "records": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "answered": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unanswered": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "problems": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ok": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "not_applicable": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "open": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "done": {
+          "type": "boolean"
+        },
+        "by_state": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "fail": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "error": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "unknown": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "needs_review": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "by_practice": {
+          "type": "array",
+          "maxItems": 500,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "practice_id",
+              "records",
+              "unanswered"
+            ],
+            "properties": {
+              "practice_id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+              },
+              "records": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "unanswered": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "how": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      }
+    },
+    "findings_line": {
+      "description": "T29 findings DB: one findings line of a record, verbatim: the result definition less practice_id, title, area and severity, which the practice block and the record carry.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "object_id",
+        "state",
+        "grade",
+        "reason",
+        "objects",
+        "evidence",
+        "how"
+      ],
+      "properties": {
+        "object_id": {
+          "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/object_id"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "not_applicable",
+            "needs_review",
+            "unknown",
+            "error"
+          ]
+        },
+        "grade": {
+          "type": "string",
+          "enum": [
+            "E1",
+            "E2",
+            "E3",
+            "E4",
+            "E5"
+          ]
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "collector_failed",
+            "collector_not_run",
+            "collection_truncated",
+            "not_analyzed",
+            "no_rule_for_stack",
+            "non_runtime_file",
+            "needs_dataflow",
+            "grade_too_low",
+            "assistant_answer_needed",
+            "person_must_decide",
+            "preflight_failed",
+            "preflight_public_write",
+            "evaluator_error",
+            "no_objects_observed",
+            "unclassified_table_exposed",
+            "entrypoints_not_observed",
+            "table_not_resolved",
+            "parse_failed",
+            "catalog_not_deployed",
+            "exposure_suspected",
+            "assistant_located",
+            "code_not_verified",
+            "answer_contradicted",
+            "location_not_confirmed",
+            "assistant_contested",
+            "definer_function_unjudged",
+            "helper_not_reached_from_handlers",
+            "elevated_client_imported",
+            "rules_saw_nothing",
+            "fact_missing",
+            "cited_pass_held",
+            "read_from_migrations",
+            "assistant_review_needed",
+            "assistant_reviewed",
+            null
+          ]
+        },
+        "objects": {
+          "type": "array",
+          "maxItems": 20000,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/identifier"
+              },
+              {
+                "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/path"
+              }
+            ]
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "maxItems": 20000,
+          "items": {
+            "$ref": "#/$defs/evidence"
+          }
+        },
+        "how": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 2000
+        },
+        "settled_by": {
+          "type": "string",
+          "enum": [
+            "assistant",
+            "person"
+          ]
+        },
+        "settled": {
+          "description": "T29 narrow plan build 3 (T29-P1-C590): who settled this line, the key the readiness breakdown's settled_by counts it under (app.core.evaluate.settled_by_of): tool_read (Custosa's own reading), assistant_found (a fail the assistant found with a file and line on a review line), assistant_reviewed (the assistant reviewed a review line and found nothing: never a pass), assistant_decided (the assistant's verdict on any other line), person_decided (a named person) or open (nothing settled it yet). Absent from an older evaluator.",
+          "type": "string",
+          "enum": [
+            "tool_read",
+            "assistant_found",
+            "assistant_reviewed",
+            "assistant_decided",
+            "person_decided",
+            "open"
+          ]
+        },
+        "decider_ref": {
+          "description": "Contract 2.5: an opaque reference to who decided, chosen by the client: a role or local reference, never a name or email. On a line a person's option settled where Custosa's rules saw nothing (reason rules_saw_nothing). Custosa can't check it: it is the accountability, not a proof.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]{1,64}$"
+        },
+        "assistant": {
+          "description": "The assistant's verdict on this line's practice, graded E4. reason is Custosa's words for the reason_code it sent (enums.REASON_WORDS), or for a remembered verdict that it is remembered; never the assistant's own text: shown, never observed. It settles the line only where Custosa's facts don't contradict it, labelled assistant_decided, and never counts in the verified percent.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "reason",
+            "grade"
+          ],
+          "properties": {
+            "state": {
+              "type": "string",
+              "enum": [
+                "pass",
+                "fail",
+                "not_applicable"
+              ]
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "grade": {
+              "type": "string",
+              "enum": [
+                "E4"
+              ]
+            }
+          }
+        },
+        "assurance": {
+          "description": "Who stands behind the result (B28-core): absent means custosa, Custosa's own reading. assistant_decided: the assistant's verdict at E4; assistant_decided_located: a location it named, confirmed by the inspector, at E3; person_decided (person_decided_committed for one replayed from the project's record): the person's option, as relayed by the assistant, at E4; open: an answer or decision moved the result and it stays open. custosa_on_cited_facts (contract 2.6, T29 line item h): a pass Custosa judged by its own rules on facts the assistant cited (fact document cited_facts), at E3, shown as \"Custosa judged on facts the AI cited\". assistant_found (T29 narrow plan build 1, T29-P1-C578): on an assistant review line, a fail the assistant reported with a file and line, at E4. assistant_reviewed: on such a line, the assistant reported nothing found; needs_review at E4, never a pass. Only custosa counts in the verified percent.",
+          "type": "string",
+          "enum": [
+            "custosa",
+            "assistant_decided",
+            "assistant_decided_located",
+            "person_decided",
+            "person_decided_committed",
+            "open",
+            "custosa_on_cited_facts",
+            "custosa_on_migrations",
+            "assistant_found",
+            "assistant_reviewed"
+          ]
+        },
+        "facts_needed": {
+          "description": "Contract 2.6 (T29 line item h): on an authz-every-handler, write-fields-allowlisted or rls-policies-scoped line, the candidates the inspector listed whose deciding facts are still missing, each with those fields (enums.FACT_FIELDS); the next step asks for them. It names a field and its values, never the values that pass. Absent when nothing is needed.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 200,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "rule",
+              "candidate",
+              "fields"
+            ],
+            "properties": {
+              "rule": {
+                "type": "string",
+                "enum": [
+                  "authz",
+                  "write_fields",
+                  "rls"
+                ]
+              },
+              "candidate": {
+                "anyOf": [
+                  {
+                    "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/location"
+                  },
+                  {
+                    "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/qualified_name"
+                  }
+                ]
+              },
+              "fields": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 4,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "handler",
+                    "guard",
+                    "record_id_source",
+                    "owner_value_source",
+                    "data_shape",
+                    "parser",
+                    "owner_source",
+                    "server_fields_source",
+                    "table",
+                    "rls_enabled",
+                    "per_user_columns"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "committed": {
+          "description": "Contract 2.3 (T23 B50): what each committed entry on this object came to, sorted by kind (decision, suppression, grant), then by key: at most one decision, one suppression and three grants. Present only when an entry matched the result (any outcome but seal_mismatch, no_match and other_account). It never changes state, reason or grade until B28; an accepted fail stays a fail.",
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "outcome"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "decision",
+                  "suppression",
+                  "grant"
+                ]
+              },
+              "outcome": {
+                "type": "string",
+                "enum": [
+                  "not_committable_content",
+                  "no_content_key",
+                  "not_applied_on_fix",
+                  "superseded",
+                  "custosa_fail",
+                  "evidence_hold",
+                  "facts_changed",
+                  "recorded",
+                  "contradicted",
+                  "option_not_offered",
+                  "applied",
+                  "left_open",
+                  "expired",
+                  "recheck_needed",
+                  "not_a_fail",
+                  "not_covering",
+                  "accepted"
+                ]
+              },
+              "option": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$"
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "false_positive",
+                  "accepted_risk",
+                  "compensating_control"
+                ]
+              },
+              "expires_on": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "max_age_on": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              "grantee": {
+                "type": "string",
+                "enum": [
+                  "PUBLIC",
+                  "anon",
+                  "authenticated"
+                ]
+              }
+            }
+          }
+        },
+        "observed_problem": {
+          "description": "Custosa observed a problem here (a role or command it saw): an evidence hold that only a fail or leaving it open settles. Present only when true.",
+          "type": "boolean",
+          "const": true
+        },
+        "decision": {
+          "description": "The structured decision this run offers the person on an open line (B28-core, design v3 section 2.1.4): the question, why it is asked, what Custosa read, and the options with the state each settles as (null leaves the item open). An option sent back as decisions {object_id, option} settles the line only when this run offers it.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "object_id",
+            "question",
+            "why_asked",
+            "scope",
+            "evidence",
+            "options"
+          ],
+          "properties": {
+            "object_id": {
+              "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/object_id"
+            },
+            "question": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 600
+            },
+            "why_asked": {
+              "type": "string",
+              "enum": [
+                "custosa_found_failure",
+                "custosa_holds_evidence",
+                "needs_outside_knowledge",
+                "assistant_could_not_decide"
+              ]
+            },
+            "scope": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 600
+            },
+            "evidence": {
+              "type": "array",
+              "maxItems": 20000,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "source",
+                  "says"
+                ],
+                "properties": {
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "rule",
+                      "catalog",
+                      "platform",
+                      "secret",
+                      "answer",
+                      "collector"
+                    ]
+                  },
+                  "says": {
+                    "anyOf": [
+                      {
+                        "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/rule_id"
+                      },
+                      {
+                        "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/identifier"
+                      }
+                    ]
+                  },
+                  "at": {
+                    "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/location"
+                  }
+                }
+              }
+            },
+            "options": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 4,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "label",
+                  "settles_as",
+                  "readiness"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "settles_as": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "pass",
+                      "fail",
+                      "not_applicable",
+                      null
+                    ]
+                  },
+                  "readiness": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  }
+                }
+              }
+            },
+            "saw": {
+              "description": "Contract 2.5 (docs/empty-match-settle.md v2): on a line whose rules saw nothing of the object, counts only, because it rides on every such line. matched: nothing (the rules ran and matched no item or violation of the object, or a scanner found nothing) or not_run (they never ran here); stack_count: the practice's rule stacks whose language this run read (a stack's rule file is practice.stack); files_covered: the files the inspector analysed (null when unknown). What Custosa read and what to look for are in the practice's guidance, get_result part guidance (saw, look_for). A pass or not_applicable here settles only as a person's option sent with decider_ref.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "matched",
+                "stack_count",
+                "files_covered"
+              ],
+              "properties": {
+                "matched": {
+                  "type": "string",
+                  "enum": [
+                    "nothing",
+                    "not_run"
+                  ]
+                },
+                "stack_count": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "files_covered": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "pass",
+                  "fail",
+                  "not_applicable"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "collector_failed",
+                  "collector_not_run",
+                  "collection_truncated",
+                  "not_analyzed",
+                  "no_rule_for_stack",
+                  "non_runtime_file",
+                  "needs_dataflow",
+                  "grade_too_low",
+                  "assistant_answer_needed",
+                  "person_must_decide",
+                  "preflight_failed",
+                  "preflight_public_write",
+                  "evaluator_error",
+                  "no_objects_observed",
+                  "unclassified_table_exposed",
+                  "entrypoints_not_observed",
+                  "table_not_resolved",
+                  "parse_failed",
+                  "catalog_not_deployed",
+                  "exposure_suspected",
+                  "assistant_located",
+                  "code_not_verified",
+                  "answer_contradicted",
+                  "location_not_confirmed",
+                  "assistant_contested",
+                  "definer_function_unjudged",
+                  "helper_not_reached_from_handlers",
+                  "elevated_client_imported",
+                  "rules_saw_nothing",
+                  "fact_missing",
+                  "cited_pass_held",
+                  "read_from_migrations",
+                  "assistant_review_needed",
+                  "assistant_reviewed"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "pass",
+                  "not_applicable"
+                ]
+              }
+            },
+            "not": {
+              "required": [
+                "settled_by"
+              ]
+            }
+          },
+          "then": {
+            "properties": {
+              "grade": {
+                "enum": [
+                  "E1",
+                  "E2",
+                  "E3"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "settled_by"
+            ]
+          },
+          "then": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "pass",
+                  "fail",
+                  "not_applicable"
+                ]
+              },
+              "grade": {
+                "enum": [
+                  "E3",
+                  "E4"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "settled_by"
+            ],
+            "properties": {
+              "settled_by": {
+                "const": "assistant"
+              },
+              "grade": {
+                "enum": [
+                  "E4"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "assistant"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "settled_by"
+            ],
+            "properties": {
+              "settled_by": {
+                "const": "person"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "assurance"
+            ],
+            "properties": {
+              "grade": {
+                "enum": [
+                  "E4"
+                ]
+              },
+              "assurance": {
+                "enum": [
+                  "person_decided",
+                  "person_decided_committed"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "assurance"
+            ],
+            "properties": {
+              "assurance": {
+                "const": "custosa_on_cited_facts"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "settled_by"
+              ]
+            },
+            "properties": {
+              "state": {
+                "const": "pass"
+              },
+              "grade": {
+                "enum": [
+                  "E3"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "assurance"
+            ],
+            "properties": {
+              "assurance": {
+                "const": "custosa_on_migrations"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "settled_by"
+              ]
+            },
+            "properties": {
+              "state": {
+                "enum": [
+                  "pass",
+                  "not_applicable"
+                ]
+              },
+              "grade": {
+                "enum": [
+                  "E3"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "findings_response": {
+      "description": "T29 findings DB: a query, read or answer on the session's last check, verify or fix. query: every record matched, up to 200 record lines from offset (next_offset while more remain) and counts by group, always with the totals. read: short lines for the records asked for (id, place, state, findings count, evidence summary), or with detail one record's every finding in full, grouped by practice, each practice's guidance and answer codes once; records says how many of how many, unanswered_ids lists this batch's unanswered ids. answer: how many were taken and each refused one by index with its reason. Every answer carries the ledger. Query and read are fetch-only; none is charged.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "op",
+        "goal",
+        "session",
+        "ledger",
+        "is_fetch_only",
+        "charged_units",
+        "next_step",
+        "correlation_id"
+      ],
+      "properties": {
+        "op": {
+          "enum": [
+            "query",
+            "read",
+            "answer"
+          ]
+        },
+        "goal": {
+          "enum": [
+            "check",
+            "fix",
+            "verify"
+          ]
+        },
+        "session": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "ledger": {
+          "$ref": "#/$defs/findings_ledger"
+        },
+        "is_fetch_only": {
+          "type": "boolean"
+        },
+        "charged_units": {
+          "const": 0
+        },
+        "next_step": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "correlation_id": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "contract_version": {
+          "description": "The request and response contract the evaluator speaks (contract 2.2, T23 B49; 2.4 since B51); absent from an older evaluator.",
+          "type": "string",
+          "pattern": "^[0-9]{1,3}\\.[0-9]{1,3}$"
+        },
+        "records": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "filters": {
+          "description": "The query's filters as sent (the request's query object).",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "practice": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+            },
+            "area": {
+              "enum": [
+                "access",
+                "encryption",
+                "logging",
+                "secrets",
+                "auth",
+                "ai",
+                "storage",
+                "client",
+                "config",
+                "data-lifecycle",
+                "integrity",
+                "vendors"
+              ]
+            },
+            "state": {
+              "enum": [
+                "fail",
+                "error",
+                "unknown",
+                "needs_review",
+                "open"
+              ]
+            },
+            "severity": {
+              "enum": [
+                "critical",
+                "high",
+                "medium",
+                "low"
+              ]
+            },
+            "unanswered": {
+              "type": "boolean"
+            },
+            "place": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.@:+$\\[\\]()~/-]{1,512}$"
+            },
+            "text": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.@:/-]{1,200}$"
+            }
+          }
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "matched": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "next_offset": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "counts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "by_practice",
+            "by_state",
+            "by_severity",
+            "by_area"
+          ],
+          "properties": {
+            "by_practice": {
+              "type": "object",
+              "maxProperties": 200,
+              "additionalProperties": false,
+              "patternProperties": {
+                "^[a-z0-9][a-z0-9-]{0,63}$": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "by_state": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "fail": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "error": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "unknown": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "needs_review": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "by_severity": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "critical": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "high": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "medium": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "low": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "by_area": {
+              "type": "object",
+              "maxProperties": 200,
+              "additionalProperties": false,
+              "patternProperties": {
+                "^[A-Za-z_][A-Za-z0-9_$.\\-]{0,127}$": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "items": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "state",
+              "severity",
+              "findings",
+              "answer"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 600,
+                "pattern": "^[a-z0-9][a-z0-9-]{0,63}(?:@[A-Za-z0-9_.@:+$\\[\\]()~/-]{1,512})?$"
+              },
+              "state": {
+                "enum": [
+                  "fail",
+                  "error",
+                  "unknown",
+                  "needs_review"
+                ]
+              },
+              "severity": {
+                "enum": [
+                  "critical",
+                  "high",
+                  "medium",
+                  "low"
+                ]
+              },
+              "findings": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "answer": {
+                "enum": [
+                  "problem",
+                  "ok",
+                  "not_applicable",
+                  "unanswered"
+                ]
+              }
+            }
+          }
+        },
+        "practices": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "practice_id",
+              "title",
+              "guidance",
+              "reference",
+              "answer_codes",
+              "records"
+            ],
+            "properties": {
+              "practice_id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+              },
+              "title": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 200
+              },
+              "guidance": {
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/guidance"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "reference": {
+                "oneOf": [
+                  {
+                    "description": "The practice's dated sources and review date, with the registry entries of the vendors this result's evidence names (vendors_unlisted: named, with no entry).",
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [],
+                    "properties": {
+                      "sources": {
+                        "type": "array",
+                        "maxItems": 20000,
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "title",
+                            "url"
+                          ],
+                          "properties": {
+                            "title": {
+                              "type": "string",
+                              "maxLength": 1000
+                            },
+                            "url": {
+                              "type": "string",
+                              "maxLength": 1000
+                            },
+                            "checked": {
+                              "type": "string",
+                              "maxLength": 1000
+                            },
+                            "supports": {
+                              "type": "array",
+                              "maxItems": 20000,
+                              "items": {
+                                "type": "string",
+                                "maxLength": 1000
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "review_by": {
+                        "type": "string",
+                        "maxLength": 1000
+                      },
+                      "vendors": {
+                        "type": "array",
+                        "maxItems": 20000,
+                        "items": {
+                          "description": "A dated BAA registry entry (T29 (l)): reference knowledge, never evidence that this app signed one.",
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "service",
+                            "baa",
+                            "source",
+                            "checked_on"
+                          ],
+                          "properties": {
+                            "service": {
+                              "type": "string",
+                              "maxLength": 1000
+                            },
+                            "plan": {
+                              "type": "string",
+                              "maxLength": 1000
+                            },
+                            "setting": {
+                              "type": "string",
+                              "maxLength": 1000
+                            },
+                            "baa": {
+                              "enum": [
+                                "yes",
+                                "no",
+                                "add_on",
+                                "open"
+                              ]
+                            },
+                            "condition": {
+                              "type": "string",
+                              "maxLength": 1000
+                            },
+                            "source": {
+                              "type": "string",
+                              "maxLength": 1000
+                            },
+                            "checked_on": {
+                              "type": "string",
+                              "maxLength": 1000
+                            }
+                          }
+                        }
+                      },
+                      "vendors_unlisted": {
+                        "type": "array",
+                        "maxItems": 20000,
+                        "items": {
+                          "type": "string",
+                          "maxLength": 1000
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "answer_codes": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "problem",
+                  "ok",
+                  "not_applicable"
+                ],
+                "properties": {
+                  "problem": {
+                    "type": "array",
+                    "maxItems": 40,
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                    }
+                  },
+                  "ok": {
+                    "type": "array",
+                    "maxItems": 40,
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                    }
+                  },
+                  "not_applicable": {
+                    "type": "array",
+                    "maxItems": 40,
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                    }
+                  }
+                }
+              },
+              "records": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 40,
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "place",
+                        "state",
+                        "findings",
+                        "evidence"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "maxLength": 600,
+                          "pattern": "^[a-z0-9][a-z0-9-]{0,63}(?:@[A-Za-z0-9_.@:+$\\[\\]()~/-]{1,512})?$"
+                        },
+                        "place": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "maxLength": 1000
+                        },
+                        "state": {
+                          "enum": [
+                            "fail",
+                            "error",
+                            "unknown",
+                            "needs_review"
+                          ]
+                        },
+                        "findings": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "evidence": {
+                          "type": "string",
+                          "maxLength": 2000
+                        },
+                        "answer": {
+                          "enum": [
+                            "problem",
+                            "ok",
+                            "not_applicable"
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "place",
+                        "state",
+                        "severity",
+                        "finding_ids",
+                        "findings"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "maxLength": 600,
+                          "pattern": "^[a-z0-9][a-z0-9-]{0,63}(?:@[A-Za-z0-9_.@:+$\\[\\]()~/-]{1,512})?$"
+                        },
+                        "place": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "maxLength": 1000
+                        },
+                        "state": {
+                          "enum": [
+                            "fail",
+                            "error",
+                            "unknown",
+                            "needs_review"
+                          ]
+                        },
+                        "severity": {
+                          "enum": [
+                            "critical",
+                            "high",
+                            "medium",
+                            "low"
+                          ]
+                        },
+                        "finding_ids": {
+                          "type": "array",
+                          "minItems": 1,
+                          "maxItems": 20000,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000
+                          }
+                        },
+                        "findings": {
+                          "type": "array",
+                          "minItems": 1,
+                          "maxItems": 20000,
+                          "items": {
+                            "$ref": "#/$defs/findings_line"
+                          }
+                        },
+                        "answer": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "outcome"
+                          ],
+                          "properties": {
+                            "outcome": {
+                              "enum": [
+                                "problem",
+                                "ok",
+                                "not_applicable"
+                              ]
+                            },
+                            "reason_code": {
+                              "type": "string",
+                              "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                            },
+                            "refs": {
+                              "type": "array",
+                              "maxItems": 10,
+                              "items": {
+                                "type": "string",
+                                "maxLength": 600
+                              }
+                            },
+                            "second_look": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "agree"
+                              ],
+                              "description": "T29 I-2: whether a second look (a fresh Claude reading the record) agreed. Its reason text is not kept.",
+                              "properties": {
+                                "agree": {
+                                  "type": "boolean"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "unanswered_ids": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "type": "string",
+            "maxLength": 600
+          }
+        },
+        "not_read": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "type": "string",
+            "maxLength": 600
+          }
+        },
+        "unknown": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "type": "string",
+            "maxLength": 600
+          }
+        },
+        "answered": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "refused": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "i",
+              "reason"
+            ],
+            "properties": {
+              "i": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "reason": {
+                "enum": [
+                  "unknown_record",
+                  "bad_reason",
+                  "needs_reason_and_refs",
+                  "ref_unknown",
+                  "fail_observed",
+                  "not_cleared",
+                  "not_at_place",
+                  "detail_not_read",
+                  "second_look_needed"
+                ]
+              },
+              "do": {
+                "type": "string",
+                "maxLength": 2000
+              }
+            }
+          }
+        }
+      }
     }
   }
 }
