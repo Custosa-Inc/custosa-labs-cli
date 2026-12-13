@@ -25,7 +25,7 @@ changing anything. Then it:
    unknown), saved as `~/.config/custosa/environment.json`, mode 0600, with a fingerprint of the entry's host, port and
    database. The mark is asked at the terminal and production is typed out in full; the evaluator treats it as your
    own statement. When your assistant runs setup for you, with no terminal, it marks the environment only with your
-   own words, which must name it: `--environment production --said "<your words>"`. The words are kept in the mark
+   own words, a plain statement that names it: `--environment production --said "<your words>"`. The words are kept in the mark
    file, on this computer only. A production readiness score needs the entry marked production here; if the entry changes later, or
    there was no entry when it was marked production, the inspector counts the environment as unknown. Only an entry
    marked development runs fix proofs: on verify, the inspector runs the test SQL the last fix call gave, as
@@ -72,7 +72,7 @@ says so and the check never reads the repository as free of secrets.
 ```bash
 npx custosa setup --client cursor,claude-code   # only these
 npx custosa setup --environment staging         # mark the environment (in a terminal)
-npx custosa setup --environment staging --said "it's our staging copy"   # an assistant, with your words
+custosa setup --environment staging --said "it is our staging database"   # an assistant, with your words
 npx custosa setup --dry-run                      # show what would change
 npx custosa remove                               # take it out again
 ```
