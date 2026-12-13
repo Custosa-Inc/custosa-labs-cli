@@ -47,7 +47,7 @@ test("an evaluator on this inspector's contract: no update asked, the call may h
   assert.match(CONTRACT_VERSION, /^[0-9]+\.[0-9]+$/);
   const reply = { status: 200, json: { ...EVALUATE_OK, contract_version: CONTRACT_VERSION, extra: 1 } };
   const body = await call(reply, { goal: "verify", session: SESSION, verdicts: [] });
-  assert.doesNotMatch(body.next_step, /custosa@latest setup|to update the inspector/);
+  assert.doesNotMatch(body.next_step, /custosa@latest|to update the inspector/);
   assert.match(body.next_step, /updating it won't help/);
   assert.match(body.next_step, /may have run and may have been charged/);
   assert.match(body.next_step, /Don't send the same call again/);
@@ -57,13 +57,13 @@ test("an evaluator on this inspector's contract: no update asked, the call may h
   assert.ok(first.next_step.includes(`"session": "${EVALUATE_OK.session}"`), first.next_step);
   const none = await call({ status: 200, json: { ...EVALUATE_OK, contract_version: CONTRACT_VERSION, session: 7 } });
   assert.match(none.next_step, /check their usage on their account page/);
-  assert.doesNotMatch(none.next_step, /custosa@latest setup/);
+  assert.doesNotMatch(none.next_step, /custosa@latest/);
 });
 
 test("a get_result read on this inspector's contract may be made once more, with no update asked", async () => {
   const body = await call({ status: 200, json: { ...EVALUATE_OK, contract_version: CONTRACT_VERSION, extra: 1 } },
     { goal: "check", session: SESSION, select: { state: "fail" } });
-  assert.doesNotMatch(body.next_step, /custosa@latest setup/);
+  assert.doesNotMatch(body.next_step, /custosa@latest/);
   assert.match(body.next_step, /Make the same call once more/);
 });
 
@@ -71,7 +71,7 @@ test("a reply on another contract, or none, keeps the update words", async () =>
   for (const version of ["1.0", undefined]) {
     const json = { ...EVALUATE_OK, extra: 1, ...(version ? { contract_version: version } : {}) };
     const body = await call({ status: 200, json });
-    assert.match(body.next_step, /npx custosa@latest setup/);
+    assert.match(body.next_step, /npm i -g custosa@latest/);
     assert.match(body.next_step, /may have run and may have been charged/);
     assert.equal(body.local_notes.length, 1);
   }

@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { main } from "../lib/setup.mjs";
 import { runDoctor } from "../lib/doctor.mjs";
 import { writeToken } from "../lib/inspector/auth.mjs";
-import { INSPECT, NAME } from "../lib/clients.mjs";
+import { INSPECT, NAME, VERSION } from "../lib/clients.mjs";
 
 const TOKEN = `phisc_${"a".repeat(43)}`;
 const ISSUER = "http://127.0.0.1:9";
@@ -31,11 +31,14 @@ async function setupSays(evaluator) {
   const ctx = {
     home, platform: "darwin", env: { CUSTOSA_EVALUATOR_URL: evaluator, PGSERVICEFILE: "/nonexistent" }, self: ["custosa"],
     interactive: false, dryRun: false, style: { bold: plain, dim: plain, green: plain, red: plain, yellow: plain },
-    which: () => null, run: () => ({ status: 1, stdout: "" }), out: (l = "") => lines.push(l),
+    // the custosa command at this version, which setup needs (T29 CL10)
+    which: (c) => (c === "custosa" ? "/usr/local/bin/custosa" : null),
+    run: (cmd, args) => ([cmd, ...args].join(" ") === "custosa --version" ? { status: 0, stdout: `${VERSION}\n` } : { status: 1, stdout: "" }),
+    out: (l = "") => lines.push(l),
     ask: async () => true, input: async () => "", choose: async (q, c, fallback) => fallback,
   };
   await main("setup", { yes: true }, ctx);
-  return lines.find((l) => /Signed in on this computer already|Sign in {2}Run npx custosa login/.test(l));
+  return lines.find((l) => /Signed in on this computer already|Sign in {2}Run custosa login/.test(l));
 }
 
 async function doctorSays(evaluator) {
@@ -46,10 +49,10 @@ async function doctorSays(evaluator) {
   return lines.find((l) => /^\w+ +Sign-in:/.test(l)).replace(/expires about \S+/, "expires about <date>");
 }
 
-const SIGNED_IN = "Signed in on this computer already. To sign in anew, run npx custosa login.\n";
-const NOT_SIGNED_IN = "Sign in  Run npx custosa login in a terminal, then sign in to Custosa in your browser, or create an account.\n";
+const SIGNED_IN = "Signed in on this computer already. To sign in anew, run custosa login.\n";
+const NOT_SIGNED_IN = "Sign in  Run custosa login in a terminal, then sign in to Custosa in your browser, or create an account.\n";
 const PASS = `PASS  Sign-in: a token is saved for ${ISSUER}, expires about <date> (90 days after sign-in; the token itself carries no date)`;
-const OTHER = (origin) => `FAIL  Sign-in: a token is saved for ${ISSUER}, but the evaluator now configured is ${origin}. Run npx custosa login again.`;
+const OTHER = (origin) => `FAIL  Sign-in: a token is saved for ${ISSUER}, but the evaluator now configured is ${origin}. Run custosa login again.`;
 
 const CASES = [
   // [the evaluator configured, what setup says, what doctor says]
