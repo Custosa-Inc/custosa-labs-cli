@@ -69,7 +69,7 @@ const proofRead = (body) => {
 };
 function handler(call) {
   if (call.body.select) return { status: 200, json: proofRead(call.body) };
-  const fixes = call.body.goal === "fix" ? FINDINGS.map(({ finding, practice_id, object, kind }) => ({ finding, practice_id, object, kind })) : [];
+  const fixes = call.body.goal === "fix" ? FINDINGS.map(({ finding, practice_id, object, kind }) => ({ finding, practice_id, object, kind, cut: [] })) : [];
   return { status: 200, json: { ...EVALUATE_OK, index: INDEX(fixes) } };
 }
 async function setup({ mark = "development", run = null, build = undefined } = {}) {
