@@ -6721,6 +6721,202 @@ rule:
                                                 - kind: this
                                                 - kind: member_expression
                                                   regex: ^(ctx|context|this|this\.ctx)\.response$|^this\.ctx$
+                            - has:
+                                stopBy:
+                                  any:
+                                  - kind: function_declaration
+                                  - kind: method_definition
+                                  - kind: arrow_function
+                                  - kind: function_expression
+                                all:
+                                - any:
+                                  - kind: identifier
+                                    pattern:
+                                      context: $HELD.x;
+                                      selector: identifier
+                                  - kind: shorthand_property_identifier
+                                    pattern:
+                                      context: x = {$HELD}
+                                      selector: shorthand_property_identifier
+                                - inside:
+                                    stopBy:
+                                      any:
+                                      - kind: function_declaration
+                                      - kind: method_definition
+                                      - kind: arrow_function
+                                      - kind: function_expression
+                                    kind: statement_block
+                                    has:
+                                      kind: lexical_declaration
+                                      has:
+                                        kind: variable_declarator
+                                        all:
+                                        - any:
+                                          - has:
+                                              field: name
+                                              pattern:
+                                                context: $HELD.x;
+                                                selector: identifier
+                                          - has:
+                                              field: name
+                                              kind: object_pattern
+                                              has:
+                                                stopBy: end
+                                                any:
+                                                - kind: shorthand_property_identifier_pattern
+                                                  pattern:
+                                                    context: const {$HELD} = x
+                                                    selector: shorthand_property_identifier_pattern
+                                                - kind: pair_pattern
+                                                  has:
+                                                    field: value
+                                                    kind: identifier
+                                                    pattern:
+                                                      context: $HELD.x;
+                                                      selector: identifier
+                                        - has:
+                                            field: value
+                                            any:
+                                            - all:
+                                              - kind: call_expression
+                                                regex: (?i)^(await\s+)?[A-Za-z0-9_$.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_$]*\s*\.\s*(find[A-Za-z]*|get[A-Za-z]*|select|query|first|fetch[A-Za-z]*|load[A-Za-z]*|read[A-Za-z]*|all|where)\(|(?i)^(await\s+)?([A-Za-z0-9_$]+\.)*(get|load|fetch|read|find|select|query)[A-Za-z0-9_]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_]*\(|(?i)^[A-Za-z0-9_$.]*\(\s*['\"`][A-Za-z0-9_.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_]*['\"`]\s*\)|(?i)\.from\(\s*['\"`]?[A-Za-z0-9_.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_]*['\"`]?\s*\)|^(await\s+)?[A-Za-z0-9_$.]*\.(read|search|vread)[A-Za-z]*\(\s*['\"`](Patient|Observation|Encounter|Condition|Procedure|MedicationRequest|MedicationStatement|MedicationAdministration|Medication|AllergyIntolerance|DiagnosticReport|DocumentReference|Immunization|CarePlan|ServiceRequest|Specimen|ImagingStudy|QuestionnaireResponse|Composition|ClinicalImpression|FamilyMemberHistory|RiskAssessment|Coverage|Claim|ExplanationOfBenefit|Communication|Consent|Appointment|EpisodeOfCare|Goal|NutritionOrder|Media|Binary)['\"`/]|(?i)^(await\s+)?(fetch|axios|ky|got|\$fetch|ofetch|[A-Za-z0-9_$]+\.(get|request))\(\s*['\"`][^'\"`]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)|(?is)^[A-Za-z0-9_$.]*(query|execute|queryRaw|\$queryRaw[A-Za-z]*|unsafe|raw|all|get|sql)\s*(\(|`)\s*['\"`]?\s*select\s[\s\S]*\sfrom\s+[\"`]?[A-Za-z0-9_.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)
+                                              - not:
+                                                  kind: call_expression
+                                                  regex: (?i)^[A-Za-z0-9_$.]*\.(create|insert|update|upsert|delete|destroy|remove)[A-Za-z]*\(
+                                            - has:
+                                                stopBy:
+                                                  any:
+                                                  - kind: function_declaration
+                                                  - kind: method_definition
+                                                  - kind: arrow_function
+                                                  - kind: function_expression
+                                                all:
+                                                - kind: call_expression
+                                                  regex: (?i)^(await\s+)?[A-Za-z0-9_$.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_$]*\s*\.\s*(find[A-Za-z]*|get[A-Za-z]*|select|query|first|fetch[A-Za-z]*|load[A-Za-z]*|read[A-Za-z]*|all|where)\(|(?i)^(await\s+)?([A-Za-z0-9_$]+\.)*(get|load|fetch|read|find|select|query)[A-Za-z0-9_]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_]*\(|(?i)^[A-Za-z0-9_$.]*\(\s*['\"`][A-Za-z0-9_.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_]*['\"`]\s*\)|(?i)\.from\(\s*['\"`]?[A-Za-z0-9_.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_]*['\"`]?\s*\)|^(await\s+)?[A-Za-z0-9_$.]*\.(read|search|vread)[A-Za-z]*\(\s*['\"`](Patient|Observation|Encounter|Condition|Procedure|MedicationRequest|MedicationStatement|MedicationAdministration|Medication|AllergyIntolerance|DiagnosticReport|DocumentReference|Immunization|CarePlan|ServiceRequest|Specimen|ImagingStudy|QuestionnaireResponse|Composition|ClinicalImpression|FamilyMemberHistory|RiskAssessment|Coverage|Claim|ExplanationOfBenefit|Communication|Consent|Appointment|EpisodeOfCare|Goal|NutritionOrder|Media|Binary)['\"`/]|(?i)^(await\s+)?(fetch|axios|ky|got|\$fetch|ofetch|[A-Za-z0-9_$]+\.(get|request))\(\s*['\"`][^'\"`]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)|(?is)^[A-Za-z0-9_$.]*(query|execute|queryRaw|\$queryRaw[A-Za-z]*|unsafe|raw|all|get|sql)\s*(\(|`)\s*['\"`]?\s*select\s[\s\S]*\sfrom\s+[\"`]?[A-Za-z0-9_.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)
+                                                - not:
+                                                    kind: call_expression
+                                                    regex: (?i)^[A-Za-z0-9_$.]*\.(create|insert|update|upsert|delete|destroy|remove)[A-Za-z]*\(
+                                            - kind: identifier
+                                              pattern:
+                                                context: $SRC.x;
+                                                selector: identifier
+                                              inside:
+                                                stopBy:
+                                                  any:
+                                                  - kind: function_declaration
+                                                  - kind: method_definition
+                                                  - kind: arrow_function
+                                                  - kind: function_expression
+                                                kind: statement_block
+                                                has:
+                                                  kind: lexical_declaration
+                                                  has:
+                                                    kind: variable_declarator
+                                                    all:
+                                                    - has:
+                                                        field: name
+                                                        pattern:
+                                                          context: $SRC.x;
+                                                          selector: identifier
+                                                    - has:
+                                                        field: value
+                                                        any:
+                                                        - all:
+                                                          - kind: call_expression
+                                                            regex: (?i)^(await\s+)?[A-Za-z0-9_$.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_$]*\s*\.\s*(find[A-Za-z]*|get[A-Za-z]*|select|query|first|fetch[A-Za-z]*|load[A-Za-z]*|read[A-Za-z]*|all|where)\(|(?i)^(await\s+)?([A-Za-z0-9_$]+\.)*(get|load|fetch|read|find|select|query)[A-Za-z0-9_]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_]*\(|(?i)^[A-Za-z0-9_$.]*\(\s*['\"`][A-Za-z0-9_.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_]*['\"`]\s*\)|(?i)\.from\(\s*['\"`]?[A-Za-z0-9_.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_]*['\"`]?\s*\)|^(await\s+)?[A-Za-z0-9_$.]*\.(read|search|vread)[A-Za-z]*\(\s*['\"`](Patient|Observation|Encounter|Condition|Procedure|MedicationRequest|MedicationStatement|MedicationAdministration|Medication|AllergyIntolerance|DiagnosticReport|DocumentReference|Immunization|CarePlan|ServiceRequest|Specimen|ImagingStudy|QuestionnaireResponse|Composition|ClinicalImpression|FamilyMemberHistory|RiskAssessment|Coverage|Claim|ExplanationOfBenefit|Communication|Consent|Appointment|EpisodeOfCare|Goal|NutritionOrder|Media|Binary)['\"`/]|(?i)^(await\s+)?(fetch|axios|ky|got|\$fetch|ofetch|[A-Za-z0-9_$]+\.(get|request))\(\s*['\"`][^'\"`]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)|(?is)^[A-Za-z0-9_$.]*(query|execute|queryRaw|\$queryRaw[A-Za-z]*|unsafe|raw|all|get|sql)\s*(\(|`)\s*['\"`]?\s*select\s[\s\S]*\sfrom\s+[\"`]?[A-Za-z0-9_.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)
+                                                          - not:
+                                                              kind: call_expression
+                                                              regex: (?i)^[A-Za-z0-9_$.]*\.(create|insert|update|upsert|delete|destroy|remove)[A-Za-z]*\(
+                                                        - has:
+                                                            stopBy:
+                                                              any:
+                                                              - kind: function_declaration
+                                                              - kind: method_definition
+                                                              - kind: arrow_function
+                                                              - kind: function_expression
+                                                            all:
+                                                            - kind: call_expression
+                                                              regex: (?i)^(await\s+)?[A-Za-z0-9_$.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_$]*\s*\.\s*(find[A-Za-z]*|get[A-Za-z]*|select|query|first|fetch[A-Za-z]*|load[A-Za-z]*|read[A-Za-z]*|all|where)\(|(?i)^(await\s+)?([A-Za-z0-9_$]+\.)*(get|load|fetch|read|find|select|query)[A-Za-z0-9_]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_]*\(|(?i)^[A-Za-z0-9_$.]*\(\s*['\"`][A-Za-z0-9_.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_]*['\"`]\s*\)|(?i)\.from\(\s*['\"`]?[A-Za-z0-9_.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_]*['\"`]?\s*\)|^(await\s+)?[A-Za-z0-9_$.]*\.(read|search|vread)[A-Za-z]*\(\s*['\"`](Patient|Observation|Encounter|Condition|Procedure|MedicationRequest|MedicationStatement|MedicationAdministration|Medication|AllergyIntolerance|DiagnosticReport|DocumentReference|Immunization|CarePlan|ServiceRequest|Specimen|ImagingStudy|QuestionnaireResponse|Composition|ClinicalImpression|FamilyMemberHistory|RiskAssessment|Coverage|Claim|ExplanationOfBenefit|Communication|Consent|Appointment|EpisodeOfCare|Goal|NutritionOrder|Media|Binary)['\"`/]|(?i)^(await\s+)?(fetch|axios|ky|got|\$fetch|ofetch|[A-Za-z0-9_$]+\.(get|request))\(\s*['\"`][^'\"`]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)|(?is)^[A-Za-z0-9_$.]*(query|execute|queryRaw|\$queryRaw[A-Za-z]*|unsafe|raw|all|get|sql)\s*(\(|`)\s*['\"`]?\s*select\s[\s\S]*\sfrom\s+[\"`]?[A-Za-z0-9_.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)
+                                                            - not:
+                                                                kind: call_expression
+                                                                regex: (?i)^[A-Za-z0-9_$.]*\.(create|insert|update|upsert|delete|destroy|remove)[A-Za-z]*\(
+                                - any:
+                                  - inside:
+                                      stopBy:
+                                        kind: expression_statement
+                                      kind: call_expression
+                                      has:
+                                        field: function
+                                        kind: member_expression
+                                        has:
+                                          field: property
+                                          kind: property_identifier
+                                          regex: ^(json|send|end|write|render)$
+                                  - inside:
+                                      stopBy:
+                                        kind: expression_statement
+                                      kind: assignment_expression
+                                      has:
+                                        field: left
+                                        kind: member_expression
+                                        all:
+                                        - has:
+                                            field: property
+                                            kind: property_identifier
+                                            regex: ^body$
+                                        - has:
+                                            field: object
+                                            any:
+                                            - kind: identifier
+                                              regex: ^(ctx|context)$
+                                            - kind: this
+                                            - kind: member_expression
+                                              regex: ^(ctx|context|this|this\.ctx)\.response$|^this\.ctx$
+                            - has:
+                                stopBy:
+                                  any:
+                                  - kind: function_declaration
+                                  - kind: method_definition
+                                  - kind: arrow_function
+                                  - kind: function_expression
+                                all:
+                                - kind: call_expression
+                                  regex: (?i)^(await\s+)?[A-Za-z0-9_$.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_$]*\s*\.\s*(find[A-Za-z]*|get[A-Za-z]*|select|query|first|fetch[A-Za-z]*|load[A-Za-z]*|read[A-Za-z]*|all|where)\(|(?i)^(await\s+)?([A-Za-z0-9_$]+\.)*(get|load|fetch|read|find|select|query)[A-Za-z0-9_]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_]*\(|(?i)^[A-Za-z0-9_$.]*\(\s*['\"`][A-Za-z0-9_.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_]*['\"`]\s*\)|(?i)\.from\(\s*['\"`]?[A-Za-z0-9_.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_]*['\"`]?\s*\)|^(await\s+)?[A-Za-z0-9_$.]*\.(read|search|vread)[A-Za-z]*\(\s*['\"`](Patient|Observation|Encounter|Condition|Procedure|MedicationRequest|MedicationStatement|MedicationAdministration|Medication|AllergyIntolerance|DiagnosticReport|DocumentReference|Immunization|CarePlan|ServiceRequest|Specimen|ImagingStudy|QuestionnaireResponse|Composition|ClinicalImpression|FamilyMemberHistory|RiskAssessment|Coverage|Claim|ExplanationOfBenefit|Communication|Consent|Appointment|EpisodeOfCare|Goal|NutritionOrder|Media|Binary)['\"`/]|(?i)^(await\s+)?(fetch|axios|ky|got|\$fetch|ofetch|[A-Za-z0-9_$]+\.(get|request))\(\s*['\"`][^'\"`]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)|(?is)^[A-Za-z0-9_$.]*(query|execute|queryRaw|\$queryRaw[A-Za-z]*|unsafe|raw|all|get|sql)\s*(\(|`)\s*['\"`]?\s*select\s[\s\S]*\sfrom\s+[\"`]?[A-Za-z0-9_.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)
+                                - not:
+                                    kind: call_expression
+                                    regex: (?i)^[A-Za-z0-9_$.]*\.(create|insert|update|upsert|delete|destroy|remove)[A-Za-z]*\(
+                                - any:
+                                  - inside:
+                                      stopBy:
+                                        kind: expression_statement
+                                      kind: call_expression
+                                      has:
+                                        field: function
+                                        kind: member_expression
+                                        has:
+                                          field: property
+                                          kind: property_identifier
+                                          regex: ^(json|send|end|write|render)$
+                                  - inside:
+                                      stopBy:
+                                        kind: expression_statement
+                                      kind: assignment_expression
+                                      has:
+                                        field: left
+                                        kind: member_expression
+                                        all:
+                                        - has:
+                                            field: property
+                                            kind: property_identifier
+                                            regex: ^body$
+                                        - has:
+                                            field: object
+                                            any:
+                                            - kind: identifier
+                                              regex: ^(ctx|context)$
+                                            - kind: this
+                                            - kind: member_expression
+                                              regex: ^(ctx|context|this|this\.ctx)\.response$|^this\.ctx$
                           - follows:
                               stopBy: neighbor
                               any:
@@ -7306,6 +7502,206 @@ rule:
                                                                         - kind: for_in_statement
                                                                         - kind: while_statement
                                                                         - kind: do_statement
+            not:
+              has:
+                field: body
+                any:
+                - has:
+                    stopBy:
+                      any:
+                      - kind: function_declaration
+                      - kind: method_definition
+                      - kind: arrow_function
+                      - kind: function_expression
+                    all:
+                    - any:
+                      - kind: identifier
+                        pattern:
+                          context: $HELD.x;
+                          selector: identifier
+                      - kind: shorthand_property_identifier
+                        pattern:
+                          context: x = {$HELD}
+                          selector: shorthand_property_identifier
+                    - inside:
+                        stopBy:
+                          any:
+                          - kind: function_declaration
+                          - kind: method_definition
+                          - kind: arrow_function
+                          - kind: function_expression
+                        kind: statement_block
+                        has:
+                          kind: lexical_declaration
+                          has:
+                            kind: variable_declarator
+                            all:
+                            - any:
+                              - has:
+                                  field: name
+                                  pattern:
+                                    context: $HELD.x;
+                                    selector: identifier
+                              - has:
+                                  field: name
+                                  kind: object_pattern
+                                  has:
+                                    stopBy: end
+                                    any:
+                                    - kind: shorthand_property_identifier_pattern
+                                      pattern:
+                                        context: const {$HELD} = x
+                                        selector: shorthand_property_identifier_pattern
+                                    - kind: pair_pattern
+                                      has:
+                                        field: value
+                                        kind: identifier
+                                        pattern:
+                                          context: $HELD.x;
+                                          selector: identifier
+                            - has:
+                                field: value
+                                any:
+                                - all:
+                                  - kind: call_expression
+                                    regex: (?i)^(await\s+)?[A-Za-z0-9_$.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_$]*\s*\.\s*(find[A-Za-z]*|get[A-Za-z]*|select|query|first|fetch[A-Za-z]*|load[A-Za-z]*|read[A-Za-z]*|all|where)\(|(?i)^(await\s+)?([A-Za-z0-9_$]+\.)*(get|load|fetch|read|find|select|query)[A-Za-z0-9_]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_]*\(|(?i)^[A-Za-z0-9_$.]*\(\s*['\"`][A-Za-z0-9_.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_]*['\"`]\s*\)|(?i)\.from\(\s*['\"`]?[A-Za-z0-9_.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_]*['\"`]?\s*\)|^(await\s+)?[A-Za-z0-9_$.]*\.(read|search|vread)[A-Za-z]*\(\s*['\"`](Patient|Observation|Encounter|Condition|Procedure|MedicationRequest|MedicationStatement|MedicationAdministration|Medication|AllergyIntolerance|DiagnosticReport|DocumentReference|Immunization|CarePlan|ServiceRequest|Specimen|ImagingStudy|QuestionnaireResponse|Composition|ClinicalImpression|FamilyMemberHistory|RiskAssessment|Coverage|Claim|ExplanationOfBenefit|Communication|Consent|Appointment|EpisodeOfCare|Goal|NutritionOrder|Media|Binary)['\"`/]|(?i)^(await\s+)?(fetch|axios|ky|got|\$fetch|ofetch|[A-Za-z0-9_$]+\.(get|request))\(\s*['\"`][^'\"`]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)|(?is)^[A-Za-z0-9_$.]*(query|execute|queryRaw|\$queryRaw[A-Za-z]*|unsafe|raw|all|get|sql)\s*(\(|`)\s*['\"`]?\s*select\s[\s\S]*\sfrom\s+[\"`]?[A-Za-z0-9_.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)
+                                  - not:
+                                      kind: call_expression
+                                      regex: (?i)^[A-Za-z0-9_$.]*\.(create|insert|update|upsert|delete|destroy|remove)[A-Za-z]*\(
+                                - has:
+                                    stopBy:
+                                      any:
+                                      - kind: function_declaration
+                                      - kind: method_definition
+                                      - kind: arrow_function
+                                      - kind: function_expression
+                                    all:
+                                    - kind: call_expression
+                                      regex: (?i)^(await\s+)?[A-Za-z0-9_$.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_$]*\s*\.\s*(find[A-Za-z]*|get[A-Za-z]*|select|query|first|fetch[A-Za-z]*|load[A-Za-z]*|read[A-Za-z]*|all|where)\(|(?i)^(await\s+)?([A-Za-z0-9_$]+\.)*(get|load|fetch|read|find|select|query)[A-Za-z0-9_]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_]*\(|(?i)^[A-Za-z0-9_$.]*\(\s*['\"`][A-Za-z0-9_.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_]*['\"`]\s*\)|(?i)\.from\(\s*['\"`]?[A-Za-z0-9_.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_]*['\"`]?\s*\)|^(await\s+)?[A-Za-z0-9_$.]*\.(read|search|vread)[A-Za-z]*\(\s*['\"`](Patient|Observation|Encounter|Condition|Procedure|MedicationRequest|MedicationStatement|MedicationAdministration|Medication|AllergyIntolerance|DiagnosticReport|DocumentReference|Immunization|CarePlan|ServiceRequest|Specimen|ImagingStudy|QuestionnaireResponse|Composition|ClinicalImpression|FamilyMemberHistory|RiskAssessment|Coverage|Claim|ExplanationOfBenefit|Communication|Consent|Appointment|EpisodeOfCare|Goal|NutritionOrder|Media|Binary)['\"`/]|(?i)^(await\s+)?(fetch|axios|ky|got|\$fetch|ofetch|[A-Za-z0-9_$]+\.(get|request))\(\s*['\"`][^'\"`]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)|(?is)^[A-Za-z0-9_$.]*(query|execute|queryRaw|\$queryRaw[A-Za-z]*|unsafe|raw|all|get|sql)\s*(\(|`)\s*['\"`]?\s*select\s[\s\S]*\sfrom\s+[\"`]?[A-Za-z0-9_.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)
+                                    - not:
+                                        kind: call_expression
+                                        regex: (?i)^[A-Za-z0-9_$.]*\.(create|insert|update|upsert|delete|destroy|remove)[A-Za-z]*\(
+                                - kind: identifier
+                                  pattern:
+                                    context: $SRC.x;
+                                    selector: identifier
+                                  inside:
+                                    stopBy:
+                                      any:
+                                      - kind: function_declaration
+                                      - kind: method_definition
+                                      - kind: arrow_function
+                                      - kind: function_expression
+                                    kind: statement_block
+                                    has:
+                                      kind: lexical_declaration
+                                      has:
+                                        kind: variable_declarator
+                                        all:
+                                        - has:
+                                            field: name
+                                            pattern:
+                                              context: $SRC.x;
+                                              selector: identifier
+                                        - has:
+                                            field: value
+                                            any:
+                                            - all:
+                                              - kind: call_expression
+                                                regex: (?i)^(await\s+)?[A-Za-z0-9_$.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_$]*\s*\.\s*(find[A-Za-z]*|get[A-Za-z]*|select|query|first|fetch[A-Za-z]*|load[A-Za-z]*|read[A-Za-z]*|all|where)\(|(?i)^(await\s+)?([A-Za-z0-9_$]+\.)*(get|load|fetch|read|find|select|query)[A-Za-z0-9_]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_]*\(|(?i)^[A-Za-z0-9_$.]*\(\s*['\"`][A-Za-z0-9_.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_]*['\"`]\s*\)|(?i)\.from\(\s*['\"`]?[A-Za-z0-9_.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_]*['\"`]?\s*\)|^(await\s+)?[A-Za-z0-9_$.]*\.(read|search|vread)[A-Za-z]*\(\s*['\"`](Patient|Observation|Encounter|Condition|Procedure|MedicationRequest|MedicationStatement|MedicationAdministration|Medication|AllergyIntolerance|DiagnosticReport|DocumentReference|Immunization|CarePlan|ServiceRequest|Specimen|ImagingStudy|QuestionnaireResponse|Composition|ClinicalImpression|FamilyMemberHistory|RiskAssessment|Coverage|Claim|ExplanationOfBenefit|Communication|Consent|Appointment|EpisodeOfCare|Goal|NutritionOrder|Media|Binary)['\"`/]|(?i)^(await\s+)?(fetch|axios|ky|got|\$fetch|ofetch|[A-Za-z0-9_$]+\.(get|request))\(\s*['\"`][^'\"`]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)|(?is)^[A-Za-z0-9_$.]*(query|execute|queryRaw|\$queryRaw[A-Za-z]*|unsafe|raw|all|get|sql)\s*(\(|`)\s*['\"`]?\s*select\s[\s\S]*\sfrom\s+[\"`]?[A-Za-z0-9_.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)
+                                              - not:
+                                                  kind: call_expression
+                                                  regex: (?i)^[A-Za-z0-9_$.]*\.(create|insert|update|upsert|delete|destroy|remove)[A-Za-z]*\(
+                                            - has:
+                                                stopBy:
+                                                  any:
+                                                  - kind: function_declaration
+                                                  - kind: method_definition
+                                                  - kind: arrow_function
+                                                  - kind: function_expression
+                                                all:
+                                                - kind: call_expression
+                                                  regex: (?i)^(await\s+)?[A-Za-z0-9_$.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_$]*\s*\.\s*(find[A-Za-z]*|get[A-Za-z]*|select|query|first|fetch[A-Za-z]*|load[A-Za-z]*|read[A-Za-z]*|all|where)\(|(?i)^(await\s+)?([A-Za-z0-9_$]+\.)*(get|load|fetch|read|find|select|query)[A-Za-z0-9_]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_]*\(|(?i)^[A-Za-z0-9_$.]*\(\s*['\"`][A-Za-z0-9_.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_]*['\"`]\s*\)|(?i)\.from\(\s*['\"`]?[A-Za-z0-9_.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_]*['\"`]?\s*\)|^(await\s+)?[A-Za-z0-9_$.]*\.(read|search|vread)[A-Za-z]*\(\s*['\"`](Patient|Observation|Encounter|Condition|Procedure|MedicationRequest|MedicationStatement|MedicationAdministration|Medication|AllergyIntolerance|DiagnosticReport|DocumentReference|Immunization|CarePlan|ServiceRequest|Specimen|ImagingStudy|QuestionnaireResponse|Composition|ClinicalImpression|FamilyMemberHistory|RiskAssessment|Coverage|Claim|ExplanationOfBenefit|Communication|Consent|Appointment|EpisodeOfCare|Goal|NutritionOrder|Media|Binary)['\"`/]|(?i)^(await\s+)?(fetch|axios|ky|got|\$fetch|ofetch|[A-Za-z0-9_$]+\.(get|request))\(\s*['\"`][^'\"`]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)|(?is)^[A-Za-z0-9_$.]*(query|execute|queryRaw|\$queryRaw[A-Za-z]*|unsafe|raw|all|get|sql)\s*(\(|`)\s*['\"`]?\s*select\s[\s\S]*\sfrom\s+[\"`]?[A-Za-z0-9_.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)
+                                                - not:
+                                                    kind: call_expression
+                                                    regex: (?i)^[A-Za-z0-9_$.]*\.(create|insert|update|upsert|delete|destroy|remove)[A-Za-z]*\(
+                    - any:
+                      - inside:
+                          stopBy:
+                            kind: expression_statement
+                          kind: call_expression
+                          has:
+                            field: function
+                            kind: member_expression
+                            has:
+                              field: property
+                              kind: property_identifier
+                              regex: ^(json|send|end|write|render)$
+                      - inside:
+                          stopBy:
+                            kind: expression_statement
+                          kind: assignment_expression
+                          has:
+                            field: left
+                            kind: member_expression
+                            all:
+                            - has:
+                                field: property
+                                kind: property_identifier
+                                regex: ^body$
+                            - has:
+                                field: object
+                                any:
+                                - kind: identifier
+                                  regex: ^(ctx|context)$
+                                - kind: this
+                                - kind: member_expression
+                                  regex: ^(ctx|context|this|this\.ctx)\.response$|^this\.ctx$
+                - has:
+                    stopBy:
+                      any:
+                      - kind: function_declaration
+                      - kind: method_definition
+                      - kind: arrow_function
+                      - kind: function_expression
+                    all:
+                    - kind: call_expression
+                      regex: (?i)^(await\s+)?[A-Za-z0-9_$.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_$]*\s*\.\s*(find[A-Za-z]*|get[A-Za-z]*|select|query|first|fetch[A-Za-z]*|load[A-Za-z]*|read[A-Za-z]*|all|where)\(|(?i)^(await\s+)?([A-Za-z0-9_$]+\.)*(get|load|fetch|read|find|select|query)[A-Za-z0-9_]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_]*\(|(?i)^[A-Za-z0-9_$.]*\(\s*['\"`][A-Za-z0-9_.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_]*['\"`]\s*\)|(?i)\.from\(\s*['\"`]?[A-Za-z0-9_.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)[A-Za-z0-9_]*['\"`]?\s*\)|^(await\s+)?[A-Za-z0-9_$.]*\.(read|search|vread)[A-Za-z]*\(\s*['\"`](Patient|Observation|Encounter|Condition|Procedure|MedicationRequest|MedicationStatement|MedicationAdministration|Medication|AllergyIntolerance|DiagnosticReport|DocumentReference|Immunization|CarePlan|ServiceRequest|Specimen|ImagingStudy|QuestionnaireResponse|Composition|ClinicalImpression|FamilyMemberHistory|RiskAssessment|Coverage|Claim|ExplanationOfBenefit|Communication|Consent|Appointment|EpisodeOfCare|Goal|NutritionOrder|Media|Binary)['\"`/]|(?i)^(await\s+)?(fetch|axios|ky|got|\$fetch|ofetch|[A-Za-z0-9_$]+\.(get|request))\(\s*['\"`][^'\"`]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)|(?is)^[A-Za-z0-9_$.]*(query|execute|queryRaw|\$queryRaw[A-Za-z]*|unsafe|raw|all|get|sql)\s*(\(|`)\s*['\"`]?\s*select\s[\s\S]*\sfrom\s+[\"`]?[A-Za-z0-9_.]*(patient|chart|record|encounter|note|observation|medication|prescription|diagnos|allerg|vital|lab_?result|clinical|medical|health|ehr|emr|fhir|phi)
+                    - not:
+                        kind: call_expression
+                        regex: (?i)^[A-Za-z0-9_$.]*\.(create|insert|update|upsert|delete|destroy|remove)[A-Za-z]*\(
+                    - any:
+                      - inside:
+                          stopBy:
+                            kind: expression_statement
+                          kind: call_expression
+                          has:
+                            field: function
+                            kind: member_expression
+                            has:
+                              field: property
+                              kind: property_identifier
+                              regex: ^(json|send|end|write|render)$
+                      - inside:
+                          stopBy:
+                            kind: expression_statement
+                          kind: assignment_expression
+                          has:
+                            field: left
+                            kind: member_expression
+                            all:
+                            - has:
+                                field: property
+                                kind: property_identifier
+                                regex: ^body$
+                            - has:
+                                field: object
+                                any:
+                                - kind: identifier
+                                  regex: ^(ctx|context)$
+                                - kind: this
+                                - kind: member_expression
+                                  regex: ^(ctx|context|this|this\.ctx)\.response$|^this\.ctx$
       - not:
           inside:
             stopBy:
