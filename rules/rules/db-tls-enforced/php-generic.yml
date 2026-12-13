@@ -1,5 +1,6 @@
 # T29 item 7 (E-5), the other stacks: a Postgres PDO DSN (pgsql:...;sslmode=disable) or connection URL literal with
-# sslmode disable, allow or prefer.
+# sslmode disable, allow or prefer. Since C1220, also a whole libpq key=value literal (pg_connect's form) with one.
+# Since C1227, the value may be single-quoted (libpq takes 'disable') and "=" may have spaces around it.
 id: db-tls-enforced.php-generic.tls-off-url
 practice_id: db-tls-enforced
 language: php
@@ -9,15 +10,28 @@ kind: violation
 rule:
   any:
   - kind: string
-    regex: '(?i)^["''](pgsql:[^"'']*[;:]|postgres(ql)?://[^"'']*[?&])sslmode=(disable|allow|prefer)\b'
+    regex: '(?i)^["''](pgsql:[^"'']*[;:]\s*|postgres(ql)?://[^"'']*[?&])sslmode\s*=\s*(\\?'')?(disable|allow|prefer)\b'
   - kind: encapsed_string
-    regex: '(?i)^["''](pgsql:[^"'']*[;:]|postgres(ql)?://[^"'']*[?&])sslmode=(disable|allow|prefer)\b'
+    regex: '(?i)^["''](pgsql:[^"'']*[;:]\s*|postgres(ql)?://[^"'']*[?&])sslmode\s*=\s*(\\?'')?(disable|allow|prefer)\b'
+  # C1220 med 2: a libpq key=value string (pg_connect's form), whole, with an sslmode that doesn't encrypt.
+  - all:
+    - any:
+      - {kind: string, regex: '(?i)^["'']\s*\w+\s*=\s*\S+(\s+\w+\s*=\s*\S+)*\s*["'']$'}
+      - {kind: encapsed_string, regex: '(?i)^["'']\s*\w+\s*=\s*\S+(\s+\w+\s*=\s*\S+)*\s*["'']$'}
+    - any:
+      - {kind: string, regex: '(?i)(^["'']|\s)sslmode\s*=\s*(\\?'')?(disable|allow|prefer)\b'}
+      - {kind: encapsed_string, regex: '(?i)(^["'']|\s)sslmode\s*=\s*(\\?'')?(disable|allow|prefer)\b'}
+    # A fragment of a joined string is left to tls-unread-client (C736: joined fail arms are a later item).
+    - not:
+        inside:
+          stopBy: neighbor
+          kind: binary_expression
 min_engine: 0.39.0
 ---
 # T29 FP1 (T29-P1-C707): sslmode=require in a PDO pgsql: DSN or a Postgres URL (libpq underneath).
 # It encrypts but never checks the server's certificate, so anyone on the path can stand in for the database. The
 # practice asks for a client that verifies it (verify-ca or verify-full). A string that also names sslrootcert is
-# left alone (libpq then verifies the chain, as verify-ca does).
+# left alone (libpq then verifies the chain, as verify-ca does). Since C1220, also a whole key=value literal.
 id: db-tls-enforced.php-generic.tls-no-verify
 practice_id: db-tls-enforced
 language: php
@@ -27,13 +41,122 @@ kind: violation
 rule:
   any:
   - kind: string
-    regex: '(?i)^["''](pgsql:[^"'']*[;:]|postgres(ql)?://[^"'']*[?&])sslmode=require\b'
+    regex: '(?i)^["''](pgsql:[^"'']*[;:]\s*|postgres(ql)?://[^"'']*[?&])sslmode\s*=\s*(\\?'')?require\b'
     not:
       kind: string
-      regex: '(?i)sslrootcert='
+      regex: '(?i)sslrootcert\s*='
   - kind: encapsed_string
-    regex: '(?i)^["''](pgsql:[^"'']*[;:]|postgres(ql)?://[^"'']*[?&])sslmode=require\b'
+    regex: '(?i)^["''](pgsql:[^"'']*[;:]\s*|postgres(ql)?://[^"'']*[?&])sslmode\s*=\s*(\\?'')?require\b'
     not:
       kind: encapsed_string
-      regex: '(?i)sslrootcert='
+      regex: '(?i)sslrootcert\s*='
+  # C1220 med 2: a libpq key=value string (pg_connect's form), whole, with sslmode=require and no sslrootcert.
+  - all:
+    - any:
+      - {kind: string, regex: '(?i)^["'']\s*\w+\s*=\s*\S+(\s+\w+\s*=\s*\S+)*\s*["'']$'}
+      - {kind: encapsed_string, regex: '(?i)^["'']\s*\w+\s*=\s*\S+(\s+\w+\s*=\s*\S+)*\s*["'']$'}
+    - any:
+      - {kind: string, regex: '(?i)(^["'']|\s)sslmode\s*=\s*(\\?'')?require\b'}
+      - {kind: encapsed_string, regex: '(?i)(^["'']|\s)sslmode\s*=\s*(\\?'')?require\b'}
+    # A fragment of a joined string is left to tls-unread-client (C736: joined fail arms are a later item).
+    - not:
+        inside:
+          stopBy: neighbor
+          kind: binary_expression
+    - not:
+        any:
+        - {kind: string, regex: '(?i)sslrootcert\s*='}
+        - {kind: encapsed_string, regex: '(?i)sslrootcert\s*='}
+min_engine: 0.39.0
+---
+# T29 FP1 half b slice 2 (T29-P1-C723): a PHP Postgres client built from a value the check can't read, with no TLS
+# option in it. pg_connect or pg_pconnect given an environment read, a variable or a call, and a PDO (or \PDO)
+# pgsql: DSN joined or interpolated from such values. Its TLS mode is set where it is deployed, so db-tls-enforced
+# stays unknown and asks, as tls-from-env does, never a pass. A literal DSN is left to the rules above. A PDO
+# whose DSN is wholly unread may not be Postgres, so it is left too. Only a verifying sslmode (verify-ca or
+# verify-full) in the call takes it out (C736, r4). A literal first argument is read only when the rules above
+# judge it: a whole key=value string or a pgsql: DSN whose sslmode is disable, allow, prefer, require, verify-ca or
+# verify-full, bare or single-quoted (C1220, C1227). Any other value stays unread. A pgsql: DSN with no sslmode is
+# still read (C1227 low 1, a later item). The callee may be fully qualified, \pg_connect (C1227).
+id: db-tls-enforced.php-generic.tls-unread-client
+practice_id: db-tls-enforced
+language: php
+frameworks:
+- generic
+kind: evidence
+rule:
+  all:
+  - any:
+    - kind: function_call_expression
+      has:
+        field: function
+        any:
+        - {kind: name, regex: '^(?i:pg_p?connect)$'}
+        # C1227 med 2: \pg_connect, fully qualified, is the same global function.
+        - {kind: qualified_name, regex: '^\\(?i:pg_p?connect)$'}
+    - kind: object_creation_expression
+      all:
+      - has:
+          any:
+          - kind: name
+            regex: '^PDO$'
+          - kind: qualified_name
+            regex: '^\\PDO$'
+      - has:
+          kind: arguments
+          has:
+            stopBy: end
+            any:
+            - kind: string
+              regex: '(?i)^["'']pgsql:'
+            - kind: encapsed_string
+              regex: '(?i)^"pgsql:'
+  # C1220 med 1: only the first argument is the DSN (the bundle refuses nthChild: the first argument follows "(",
+  # which follows nothing). Med 2: a literal key=value string is read only when whole and naming an sslmode the
+  # rules above judge (C1227). One with no sslmode leaves libpq's default (prefer), so it stays unread (C736).
+  - not:
+      has:
+        kind: arguments
+        has:
+          kind: argument
+          follows:
+            stopBy: neighbor
+            not:
+              follows:
+                stopBy: neighbor
+                any:
+                - kind: comment
+                - not:
+                    kind: comment
+          any:
+          # A pgsql: literal is read when it names no sslmode (C1227 low 1, a later item) or names one the rules
+          # above judge, in the shape they match (C1227 med 1). A value they don't judge stays unread.
+          - has:
+              any:
+              - kind: string
+                regex: '(?i)^["'']pgsql:'
+                not: {kind: string, regex: '(?i)sslmode'}
+              - {kind: string, regex: '(?i)^["'']pgsql:[^"'']*[;:]\s*sslmode\s*=\s*(\\?'')?(disable|allow|prefer|require|verify-ca|verify-full)\b'}
+              - kind: encapsed_string
+                regex: '(?i)^"pgsql:[^$]*"$'
+                not: {kind: encapsed_string, regex: '(?i)sslmode'}
+              - {kind: encapsed_string, regex: '(?i)^"pgsql:[^$"'']*[;:]\s*sslmode\s*=\s*(\\?'')?(disable|allow|prefer|require|verify-ca|verify-full)\b[^$]*"$'}
+          - has:
+              all:
+              - any:
+                - {kind: string, regex: '(?i)^["'']\s*\w+\s*=\s*[^\s$]+(\s+\w+\s*=\s*[^\s$]+)*\s*["'']$'}
+                - {kind: encapsed_string, regex: '(?i)^["'']\s*\w+\s*=\s*[^\s$]+(\s+\w+\s*=\s*[^\s$]+)*\s*["'']$'}
+              - any:
+                - {kind: string, regex: '(?i)(^["'']|\s)sslmode\s*=\s*(\\?'')?(disable|allow|prefer|require|verify-ca|verify-full)\b'}
+                - {kind: encapsed_string, regex: '(?i)(^["'']|\s)sslmode\s*=\s*(\\?'')?(disable|allow|prefer|require|verify-ca|verify-full)\b'}
+  - not:
+      has:
+        kind: arguments
+        has:
+          stopBy: end
+          any:
+          - kind: string
+            regex: '(?i)(sslmode=verify-(ca|full)\b)'
+          - kind: encapsed_string
+            regex: '(?i)(sslmode=verify-(ca|full)\b)'
 min_engine: 0.39.0

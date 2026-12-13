@@ -13,6 +13,10 @@ rule:
     - all:
       - pattern: $SB.auth.signOut($$$)
       - regex: ^(\(\s*await\s+)?(this\.)?([A-Za-z0-9_]*[sS]upabase[A-Za-z0-9_]*|sb|create[A-Za-z]*Client\([^)]*\))\)?\.auth\.signOut\(
+      - has:
+          field: arguments
+          kind: arguments
+          regex: ^\(\s*(\{\s*scope\s*:\s*['"`]global['"`]\s*,?\s*\})?\s*\)$
     - all:
       - pattern: $REQ.session.destroy($$$)
       - regex: ^(req|request|ctx\.req|ctx)\.session\.destroy\(
