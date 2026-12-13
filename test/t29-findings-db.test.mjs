@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { findingsText, toolsListResult } from "../lib/inspector/server.mjs";
-import { ANSWER_NAME, QUERY_NAME, READ_NAME, SECOND_LOOK_SENT_REASON, findingsArgs, wrongToolProblem } from "../lib/inspector/tool.mjs";
+import { ANSWER_NAME, QUERY_NAME, READ_NAME, SECOND_LOOK_SENT_REASON, findingsArgs, findingsProblem, wrongToolProblem } from "../lib/inspector/tool.mjs";
 import { validateResponse } from "../lib/inspector/schema.mjs";
 
 const LEDGER = { records: 1482, answered: 0, unanswered: 1482, problems: 1400, ok: 0, not_applicable: 0, open: 82, done: false };
@@ -34,6 +34,20 @@ test("read_findings takes exactly one of ids, unanswered or detail", () => {
   assert.match(wrongToolProblem(READ_NAME, { session: BASE.session }), /exactly one of ids, unanswered or detail/);
   assert.match(wrongToolProblem(READ_NAME, { session: BASE.session, unanswered: 25, detail: "x" }), /exactly one/);
   assert.equal(wrongToolProblem(READ_NAME, { session: BASE.session, unanswered: 25 }), null);
+});
+
+test("answer refs, record-id places and the query's place and text get the value screen the check's refs get", () => {
+  const session = BASE.session, id = "rls-enabled@public.patients";
+  const answer = (refs) => findingsProblem(ANSWER_NAME, { session, answers: [{ id, outcome: "ok", refs }] });
+  assert.equal(answer(["public.patients", "supabase/migrations/001.sql"]), null);
+  assert.match(answer(["jdoe@example.com"]), /answers\[0\]\.refs\[0\] holds something shaped like a record value.*call answer_findings again/);
+  assert.match(findingsProblem(ANSWER_NAME, { session, answers: [{ id: "rls-enabled@jdoe@example.com", outcome: "ok" }] }), /answers\[0\]\.id/);
+  assert.equal(findingsProblem(QUERY_NAME, { session, place: "public.patients", text: "patients" }), null);
+  assert.match(findingsProblem(QUERY_NAME, { session, text: "jdoe@example.com" }), /^text holds something.*call query_findings again/);
+  assert.match(findingsProblem(QUERY_NAME, { session, place: "jdoe@example.com" }), /^place holds/);
+  assert.match(findingsProblem(READ_NAME, { session, detail: "rls-enabled@jdoe@example.com" }), /^detail holds/);
+  assert.match(findingsProblem(READ_NAME, { session, ids: [id, "a@jdoe@example.com"] }), /^ids\[1\] holds/);
+  assert.equal(findingsProblem(READ_NAME, { session, ids: [id] }), null);
 });
 
 // A whole guidance entry: core's findings_response closes a practice block's guidance to the guidance definition or null
