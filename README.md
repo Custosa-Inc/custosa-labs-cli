@@ -24,7 +24,9 @@ changing anything. Then it:
 3. asks you to mark the environment your `phisc` database entry points at (development, staging, production or
    unknown), saved as `~/.config/custosa/environment.json`, mode 0600, with a fingerprint of the entry's host, port and
    database. The mark is asked at the terminal and production is typed out in full; the evaluator treats it as your
-   own statement. A production readiness score needs the entry marked production here; if the entry changes later, or
+   own statement. When your assistant runs setup for you, with no terminal, it marks the environment only with your
+   own words, which must name it: `--environment production --said "<your words>"`. The words are kept in the mark
+   file, on this computer only. A production readiness score needs the entry marked production here; if the entry changes later, or
    there was no entry when it was marked production, the inspector counts the environment as unknown. Only an entry
    marked development runs fix proofs: on verify, the inspector runs the test SQL the last fix call gave, as
    `phisc_ro` inside a read-only transaction that is rolled back, and sends only pass, fail or unread for each. On any
@@ -70,6 +72,7 @@ says so and the check never reads the repository as free of secrets.
 ```bash
 npx custosa setup --client cursor,claude-code   # only these
 npx custosa setup --environment staging         # mark the environment (in a terminal)
+npx custosa setup --environment staging --said "it's our staging copy"   # an assistant, with your words
 npx custosa setup --dry-run                      # show what would change
 npx custosa remove                               # take it out again
 ```

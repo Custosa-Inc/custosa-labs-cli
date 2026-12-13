@@ -887,8 +887,8 @@ test("keeps CRLF line endings and a 16-digit number that survives, and never ove
 });
 
 test("reads its options strictly", () => {
-  assert.deepEqual(parse([]), { mode: "setup", yes: false, dryRun: false, clients: null, environment: null });
-  assert.deepEqual(parse(["remove", "-y", "--client=cursor,codex"]), { mode: "remove", yes: true, dryRun: false, clients: ["cursor", "codex"], environment: null });
+  assert.deepEqual(parse([]), { mode: "setup", yes: false, dryRun: false, clients: null, environment: null, said: null });
+  assert.deepEqual(parse(["remove", "-y", "--client=cursor,codex"]), { mode: "remove", yes: true, dryRun: false, clients: ["cursor", "codex"], environment: null, said: null });
   assert.equal(parse(["--environment", "production"]).environment, "production");
   assert.equal(parse(["--environment=unknown"]).environment, "unknown");
   assert.throws(() => parse(["--environment", "prod"]), /Unknown environment "prod"\. Choose from: development, staging, production, unknown\./);
