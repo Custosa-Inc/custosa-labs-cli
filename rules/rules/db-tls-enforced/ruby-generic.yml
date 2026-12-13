@@ -82,9 +82,9 @@ min_engine: 0.39.0
 # T29 FP1 half b slice 2 (T29-P1-C723): a Ruby pg client built from a value the check can't read, with no TLS
 # option in the call. PG.connect, PG::Connection.new, open, connect or connect_start given an environment read, a
 # variable or a call, or options with no sslmode (or nothing, so the PG variables decide). Its TLS mode is set where
-# it is deployed, so db-tls-enforced stays unknown and asks, as tls-from-env does, never a pass. A literal URL is left
-# to the rules above (an interpolated string is not literal). A call is read when it names an sslrootcert key, an
-# sslmode key with a literal value, or a string naming either; an sslmode from ENV stays unread.
+# it is deployed, so db-tls-enforced stays unknown and asks, as tls-from-env does, never a pass. A literal string
+# naming an sslmode is left to the rules above; one naming none stays unread (FP17). A call is read when it names an
+# sslmode key with a literal value, or a string naming a judged sslmode; an sslmode from ENV stays unread.
 id: db-tls-enforced.ruby-generic.tls-unread-client
 practice_id: db-tls-enforced
 language: ruby
@@ -95,15 +95,8 @@ rule:
   kind: call
   regex: '^PG(::Connection)?\.(connect|new|open|connect_start)\b'
   all:
-  - not:
-      has:
-        field: arguments
-        kind: argument_list
-        has:
-          kind: string
-          not:
-            has:
-              kind: interpolation
+  # FP17 (C1227 low 1): a literal string is read only when it names an sslmode the rules judge (below). One with none
+  # leaves libpq's default, prefer, which never checks the certificate, so it stays unread, as in PHP (C736).
   - not:
       has:
         field: arguments
@@ -131,6 +124,8 @@ rule:
                       kind: interpolation
                 - kind: simple_symbol
                 - kind: delimited_symbol
+          # A URL whose sslmode the rules above judge, or any verifying sslmode. A key=value string with a weaker one is
+          # judged by no Ruby rule, so it stays unread, never clean (FP17).
           - kind: string
-            regex: '(?i)(sslmode=(disable|allow|prefer|require|verify-ca|verify-full)\b)'
+            regex: '(?i)(^["'']postgres(ql)?://[^"'']*[?&]sslmode=(disable|allow|prefer|require)\b|sslmode=verify-(ca|full)\b)'
 min_engine: 0.39.0

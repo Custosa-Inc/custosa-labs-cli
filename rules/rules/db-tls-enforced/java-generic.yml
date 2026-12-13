@@ -31,7 +31,8 @@ min_engine: 0.39.0
 # T29 FP1 half b slice 2 (T29-P1-C723): a pgjdbc URL joined, or built by String.format, from a value the check can't
 # read, with no TLS option in it, given to DriverManager.getConnection or a pool's setJdbcUrl, setUrl or setURL. Its
 # TLS mode is set where it is deployed, so db-tls-enforced stays unknown and asks, as tls-from-env does, never a pass.
-# A literal URL is left to the rules above. A URL wholly from elsewhere names no database, so it is left too. A URL
+# A literal URL naming its TLS mode is left to the rules above; one naming none stays unread (FP17). A URL wholly
+# from elsewhere names no database, so it is left too. A URL
 # naming sslmode, sslrootcert or ssl (pgjdbc's ssl=true verifies the certificate) is read.
 id: db-tls-enforced.java-generic.tls-unread-client
 practice_id: db-tls-enforced
@@ -58,6 +59,17 @@ rule:
             regex: '^"jdbc:postgresql:'
         - kind: method_invocation
           regex: '^String\.format\(\s*"jdbc:postgresql:'
+        # FP17 (C1227 low 1): a whole literal URL naming no sslmode and no ssl=false or a validating ssl=true. pgjdbc's
+        # default is prefer, which never checks the certificate, so it stays unread, as a PHP key=value string does.
+        - kind: string_literal
+          regex: '(?i)^"jdbc:postgresql:'
+          not:
+            any:
+            - kind: string_literal
+              regex: '(?i)[?&](sslmode=(disable|allow|prefer|require|verify-ca|verify-full)|ssl=false)\b'
+            - all:
+              - {kind: string_literal, regex: '(?i)[?&]ssl=true\b'}
+              - not: {kind: string_literal, regex: '(?i)NonValidatingFactory'}
   - not:
       all:
       - has:

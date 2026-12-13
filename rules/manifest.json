@@ -1,5 +1,5 @@
 {
-  "ruleset_id": "2026-12-13.a27b2333",
+  "ruleset_id": "2026-12-13.338279ba",
   "min_engine": "0.45.3",
   "files": [
     {
@@ -284,7 +284,7 @@
     },
     {
       "path": "rules/auth-login-throttling/java-spring.yml",
-      "sha256": "f41376561d9fb1a36cc52634fa1d247ff4b945928f8c7a515e4d26e7f4b2c8a4"
+      "sha256": "2c054389bd1ed848f5f6959d1faa6c0d3b47e48c711231b0b4f8d1a24e5d4cef"
     },
     {
       "path": "rules/auth-login-throttling/javascript-express.yml",
@@ -420,7 +420,7 @@
     },
     {
       "path": "rules/authz-every-handler/php-laravel.yml",
-      "sha256": "5f0bd6520fb9cc23b81c34c73efb3e52736ff6a48632b2fbc60ac34b620cb6da"
+      "sha256": "544cd0c5c352b7ea0ee5f23b2dc8904e342dbde0c6c4209042ed7b19606cad38"
     },
     {
       "path": "rules/authz-every-handler/python-django.yml",
@@ -540,35 +540,35 @@
     },
     {
       "path": "rules/db-tls-enforced/go-generic.yml",
-      "sha256": "57115f280feed8479665b3713accbd70f3cbd4c3a84accaba586f6030e7790cd"
+      "sha256": "6b1d74b76d1d7d6e3a9f8574d1523d47df706597fb2a1c91ac09405f00f1725b"
     },
     {
       "path": "rules/db-tls-enforced/java-generic.yml",
-      "sha256": "3d7a6a73ec0ef8d7257145c04ef1b247c398ab15eb03c66dc8ae0d6e16135fc2"
+      "sha256": "17ff5ffcab1c1af4b4473619cff6d9ee9750867133d89270d1aae23659729dff"
     },
     {
       "path": "rules/db-tls-enforced/javascript-generic.yml",
-      "sha256": "7d069e12b72c733320bb6fc543ff34a4bd7a9e918746ef1b824e0bf99e652ccc"
+      "sha256": "0702afbd0e64b3cebb5ed114b5944ba2418671480f86c5b6aa3abac37733d018"
     },
     {
       "path": "rules/db-tls-enforced/php-generic.yml",
-      "sha256": "3e62922139501eaa8fe4792986aa193f62f5f6195a7f652da592eb353e5f258d"
+      "sha256": "35bd8623936a13c3b4e3afe35a397861cda3e66716fd05a92a80045983444617"
     },
     {
       "path": "rules/db-tls-enforced/python-generic.yml",
-      "sha256": "4b2063793fc647f36252871d60fe778983b5cb6d1b09d80d81631f31ca1244f1"
+      "sha256": "30d86644277451974202e5f7d15730197e79034501a5f9cb90b5307a0e5d2449"
     },
     {
       "path": "rules/db-tls-enforced/ruby-generic.yml",
-      "sha256": "dcec5141605b61334927bb89056ef7f36e44ddc0c87abfdccfe6a3937da2cd13"
+      "sha256": "5761da6d54d61c368b59b9968379cfe016f75fcd1445b2efdd5123ab1e1b5673"
     },
     {
       "path": "rules/db-tls-enforced/tsx-generic.yml",
-      "sha256": "39be607a4cace750163e1fecf8bcbb66d020c89d3e555e9e88565d994d0efb63"
+      "sha256": "529cd499cb3c1b2a6107574332b9f96a1d8a5d80c19e9a1f462b2ddf7739631f"
     },
     {
       "path": "rules/db-tls-enforced/typescript-generic.yml",
-      "sha256": "82f288f91a2599a1e966fef355f6903db6b5b286552ba9797b9e2b3af6c4889e"
+      "sha256": "beed5ee5a9151102344052f7e7766b8904a4c0a4fe48cac17031c472f541e623"
     },
     {
       "path": "rules/dependency-scanning-ci/json-generic.yml",
@@ -1642,11 +1642,11 @@
     },
     {
       "path": "contracts/fact_document.schema.json",
-      "sha256": "375dd72ebc402452927bb7268cc0a488d38af2878c7c42e9f7bce9a8d725e318"
+      "sha256": "b9da41a6f6b6666a45c70712632a02a1f094d3e19b75109bfae502d6f571c697"
     },
     {
       "path": "contracts/fact_schema.json",
-      "sha256": "9e8d31acf369423b4f40629b71cb7a1af5eeca7ab13ccc40d95257cd8c649bf7"
+      "sha256": "63b039cc43ea84ce659e9a039a8b588698ebf3f2f37d7f8e91ed8a109ec3dd4d"
     },
     {
       "path": "contracts/personal_names.txt",
@@ -1654,7 +1654,7 @@
     },
     {
       "path": "contracts/response.schema.json",
-      "sha256": "c8e4dcd3a3d9bcc54c61745c6339ad5758ee5eb99b1f1e97fdbd1584e3adae2a"
+      "sha256": "ed8d143d908d858a9eea3261d78c3fe055e3d46b5629b8b1accd2787c39fe1d4"
     },
     {
       "path": "contracts/safe_words.txt",
