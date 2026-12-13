@@ -19,7 +19,9 @@ changing anything. Then it:
 1. registers the local inspector, `custosa inspect --stdio`, as a stdio MCP server named `custosa-phi-schema-check` in
    each assistant it found (an older entry under that name, such as an `npx` one, is replaced). Setup needs the
    `custosa` command on your PATH at its own version; when it is missing or another version, setup changes nothing
-   and prints the command to run, `npm i -g custosa@<version>`;
+   and prints the command to run, `npm i -g custosa@<version>`. If another program named `custosa` comes first on
+   your PATH, the assistants would start it instead: setup's version check stops there and names the version that
+   program gave (or that it gave none), so rename or remove it, or put npm's global folder ahead of it;
 2. signs you in once by running `custosa login` in your terminal: it gives you a code to enter in your browser and
    saves the sign-in token itself, readable only by you. Setup itself writes no token and never prints it. Without a
    terminal it tells you to run `custosa login` yourself;
@@ -49,11 +51,12 @@ Use PHI Schema Check to review how this app handles patient data. Run the check 
 
 ## The tools
 
-The inspector offers three MCP tools:
+The inspector offers four MCP tools:
 
 | Tool | Goals | What it sends | Cost |
 | ---- | ----- | ------------- | ---- |
 | `check_schema` | check (which also sends answers to its questions), fix, verify | a fact document built from the project: table and column names, settings, rule results and file locations; never code, rows or secret values | $0.003 per work unit, charged exactly the work units a call used; a practice on a read that ran is charged once per object or table shape, every other practice line once, and a read that didn't run is not charged |
+| `record` | the rows for the checklist a check_schema answer gave: one per place checked, in that answer's session | the fact document again, with the rows: practice ids, file places and database object names; never a note | charged as a check |
 | `schema_guidance` | plan, pattern, explain | only the advice request: planned table and column names, a stack and need, or a practice id | the advice rate: the same $0.003 per work unit, where a call costs 1 unit per practice check plus 1 unit per started 1,000 characters of content (a guidance answer runs no practice checks), charged exactly the work units it used |
 | `get_result` | a read of a result already returned: one selector its index names, and one part | only the goal, session, selector and part | not charged |
 
