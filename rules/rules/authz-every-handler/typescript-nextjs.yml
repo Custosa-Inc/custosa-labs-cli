@@ -1130,10 +1130,25 @@ control:
           - *s90
     - any:
       - pattern: 'createServerClient($$$)'
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: 'createRouteHandlerClient($$$)'
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: 'createServerActionClient($$$)'
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: 'createServerComponentClient($$$)'
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: 'createPagesServerClient($$$)'
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: createClient()
     not:
       inside:
@@ -1315,10 +1330,25 @@ control:
               regex: '[''"]firebase-admin(/[a-z-]+)?[''"]'
     - any:
       - pattern: 'createServerClient($$$)'
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: 'createRouteHandlerClient($$$)'
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: 'createServerActionClient($$$)'
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: 'createServerComponentClient($$$)'
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: 'createPagesServerClient($$$)'
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: createClient()
     not:
       inside:
@@ -2544,10 +2574,25 @@ control:
           - *s90
     - any:
       - pattern: createServerClient($$$)
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: createRouteHandlerClient($$$)
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: createServerActionClient($$$)
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: createServerComponentClient($$$)
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: createPagesServerClient($$$)
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: createClient()
     not:
       inside:
@@ -4701,10 +4746,25 @@ control:
           - *s90
     - any:
       - pattern: 'createServerClient($$$)'
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: 'createRouteHandlerClient($$$)'
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: 'createServerActionClient($$$)'
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: 'createServerComponentClient($$$)'
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: 'createPagesServerClient($$$)'
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: createClient()
     # T29-P1-C261: a guard wrapper this file declares. An awaited call by bare name, not in a try, to a function
     # declared at the file's top level whose own body loads the signed-in user, has at its top level an if on the
@@ -5284,10 +5344,25 @@ control:
               regex: '[''"]firebase-admin(/[a-z-]+)?[''"]'
     - any:
       - pattern: 'createServerClient($$$)'
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: 'createRouteHandlerClient($$$)'
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: 'createServerActionClient($$$)'
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: 'createServerComponentClient($$$)'
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: 'createPagesServerClient($$$)'
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: createClient()
     not:
       inside:

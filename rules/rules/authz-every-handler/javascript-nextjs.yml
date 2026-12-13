@@ -1058,10 +1058,25 @@ control:
           - *s90
     - any:
       - pattern: 'createServerClient($$$)'
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: 'createRouteHandlerClient($$$)'
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: 'createServerActionClient($$$)'
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: 'createServerComponentClient($$$)'
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: 'createPagesServerClient($$$)'
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: createClient()
     not:
       inside:
@@ -1243,10 +1258,25 @@ control:
               regex: '[''"]firebase-admin(/[a-z-]+)?[''"]'
     - any:
       - pattern: 'createServerClient($$$)'
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: 'createRouteHandlerClient($$$)'
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: 'createServerActionClient($$$)'
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: 'createServerComponentClient($$$)'
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: 'createPagesServerClient($$$)'
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: createClient()
     not:
       inside:
@@ -2431,10 +2461,25 @@ control:
           - *s90
     - any:
       - pattern: createServerClient($$$)
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: createRouteHandlerClient($$$)
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: createServerActionClient($$$)
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: createServerComponentClient($$$)
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: createPagesServerClient($$$)
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: createClient()
     not:
       inside:
@@ -3622,10 +3667,25 @@ control:
             - *s90
       - any:
         - pattern: 'createServerClient($$$)'
+          not:
+            kind: call_expression
+            regex: '(?i)service_?role'
         - pattern: 'createRouteHandlerClient($$$)'
+          not:
+            kind: call_expression
+            regex: '(?i)service_?role'
         - pattern: 'createServerActionClient($$$)'
+          not:
+            kind: call_expression
+            regex: '(?i)service_?role'
         - pattern: 'createServerComponentClient($$$)'
+          not:
+            kind: call_expression
+            regex: '(?i)service_?role'
         - pattern: 'createPagesServerClient($$$)'
+          not:
+            kind: call_expression
+            regex: '(?i)service_?role'
         - pattern: createClient()
     - not:
         inside:
@@ -4181,10 +4241,25 @@ control:
               regex: '[''"]firebase-admin(/[a-z-]+)?[''"]'
     - any:
       - pattern: 'createServerClient($$$)'
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: 'createRouteHandlerClient($$$)'
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: 'createServerActionClient($$$)'
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: 'createServerComponentClient($$$)'
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: 'createPagesServerClient($$$)'
+        not:
+          kind: call_expression
+          regex: '(?i)service_?role'
       - pattern: createClient()
     not:
       inside:
