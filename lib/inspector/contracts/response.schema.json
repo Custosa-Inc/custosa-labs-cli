@@ -7167,7 +7167,7 @@
       ]
     },
     "findings_response": {
-      "description": "T29 findings DB: a query, read or answer on the session's last check, verify or fix. query: every record matched, up to 200 record lines from offset (next_offset while more remain) and counts by group, always with the totals. read: short lines for the records asked for (id, place, state, findings count, evidence summary), or with detail one record's every finding in full, grouped by practice, each practice's guidance and answer codes once; records says how many of how many, unanswered_ids lists this batch's unanswered ids. answer: how many were taken and each refused one by index with its reason. Every answer carries the ledger. Query and read are fetch-only; none is charged.",
+      "description": "T29 findings DB: a query, read or answer on the session's last check, verify or fix. query: every record matched, up to 200 record lines from offset (next_offset while more remain) and counts by group, always with the totals. read: short lines for the records asked for (id, place, state, findings count, evidence summary), or with detail one record's findings in full, in pages when the record is large (next_offset is where the next page starts), grouped by practice, each practice's guidance and answer codes once; records says how many of how many, unanswered_ids lists this batch's unanswered ids. answer: how many were taken and each refused one by index with its reason. Every answer carries the ledger. Query and read are fetch-only; none is charged.",
       "type": "object",
       "additionalProperties": false,
       "required": [
