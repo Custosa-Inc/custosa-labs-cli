@@ -150,6 +150,8 @@ test("inspect --stdio: each findings tool passes the wrong-tool check and reache
   isNotSignedIn(await s.callTool("query_findings", { session, state: "fail" }));
   isNotSignedIn(await s.callTool("read_findings", { session, unanswered: 25 }));
   isNotSignedIn(await s.callTool("answer_findings", { session, answers: [{ id, outcome: "problem" }] }));
+  const shaped = await s.callTool("answer_findings", { session, answers: [{ id, outcome: "ok", refs: ["jdoe@example.com"] }] });
+  assert.match(shaped.content[0].text, /refs\[0\] holds something shaped like a record value/);
   const wrong = await s.callTool("read_findings", { session, unanswered: 25, answers: [{ id, outcome: "ok" }] });
   assert.match(wrong.content[0].text, /answers belongs to check_schema, not read_findings/);
   s.child.stdin.end();
