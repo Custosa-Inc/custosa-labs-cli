@@ -1,5 +1,5 @@
 {
-  "ruleset_id": "2026-12-13.bcf7e916",
+  "ruleset_id": "2026-12-13.4f351399",
   "min_engine": "0.45.3",
   "files": [
     {
@@ -408,7 +408,7 @@
     },
     {
       "path": "rules/authz-every-handler/javascript-nextjs.yml",
-      "sha256": "341cef40e3d58cae895b90fe8e3ee56847600f1b14525f9dfda140e8d1ed249e"
+      "sha256": "2d628774194136f7245764bbef6c9bc1f5c8ecd16d83326d40e9792503ff6f75"
     },
     {
       "path": "rules/authz-every-handler/kotlin-spring.yml",
@@ -416,7 +416,7 @@
     },
     {
       "path": "rules/authz-every-handler/php-generic.yml",
-      "sha256": "9d104b9b775992c71eba3201bf36ea88e605f9afe575c5d80da4af7d70923a21"
+      "sha256": "b2f01f9fd8a1808368dc32963c907003bf6cec25f736185e11dd6929300430a3"
     },
     {
       "path": "rules/authz-every-handler/php-laravel.yml",
@@ -440,7 +440,7 @@
     },
     {
       "path": "rules/authz-every-handler/tsx-nextjs.yml",
-      "sha256": "02beb91477a433abc56e20151b548c1068d43b1505c2003a42210f02e00999b5"
+      "sha256": "cf39042ed1293b2c8a861d2caf11cf8fabe477b4285489c6a319ef6c88b82a4f"
     },
     {
       "path": "rules/authz-every-handler/typescript-express.yml",
@@ -456,7 +456,7 @@
     },
     {
       "path": "rules/authz-every-handler/typescript-nextjs.yml",
-      "sha256": "bcbbb9662f7a4ac2601b84fa20dc89d23b9e316824fa6193f1b3141bf98ec55c"
+      "sha256": "a07b947dd9f9c625be39865fe5651ddc6a5a6b02bf4008c55dce60e2d7c667d5"
     },
     {
       "path": "rules/authz-every-handler/typescript-nuxt.yml",
@@ -464,7 +464,7 @@
     },
     {
       "path": "rules/break-glass-access/javascript-generic.yml",
-      "sha256": "3a19feefb78c4f74593fa5468dc3194654ac0dfa62c04c9a0d8ea101f3cd4976"
+      "sha256": "e2d7a8a93ba6df970b4bf2fbf8309b9b0c49ea8f61195e22e748478454296cd0"
     },
     {
       "path": "rules/break-glass-access/php-generic.yml",
@@ -476,11 +476,11 @@
     },
     {
       "path": "rules/break-glass-access/tsx-generic.yml",
-      "sha256": "7cffa13442ecc38542529535145b30bda57f3ae89839c76cf116c82e852e5576"
+      "sha256": "0d9cc4cb5e37f5d6ffef223e7f697c9be89d931edef90237580a4f9ae71d68bf"
     },
     {
       "path": "rules/break-glass-access/typescript-generic.yml",
-      "sha256": "5995496684c15e3c22020c74a2dd961b9a18305e2179dac06c2288a2b42fa6f8"
+      "sha256": "3fd74b99b67b8c7622d3b4e24fe9b6ea831add706022dad79742fbccbd310155"
     },
     {
       "path": "rules/clinical-record-integrity/java-spring.yml",
@@ -1642,7 +1642,7 @@
     },
     {
       "path": "contracts/fact_document.schema.json",
-      "sha256": "375dd72ebc402452927bb7268cc0a488d38af2878c7c42e9f7bce9a8d725e318"
+      "sha256": "e46990c8397a628786a3acedc019601279a692d5e0b67a734f44e4685b27641a"
     },
     {
       "path": "contracts/fact_schema.json",
@@ -1654,7 +1654,7 @@
     },
     {
       "path": "contracts/response.schema.json",
-      "sha256": "c8e4dcd3a3d9bcc54c61745c6339ad5758ee5eb99b1f1e97fdbd1584e3adae2a"
+      "sha256": "6d2a26515764fb8bbd2b5fe246b30814ac5310cc09279bd9b3223fab246105fd"
     },
     {
       "path": "contracts/safe_words.txt",
