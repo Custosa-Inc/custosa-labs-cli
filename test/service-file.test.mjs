@@ -1,6 +1,7 @@
 /* setup, the inspector's connection and the environment mark all read the same Postgres service file:
-   PGSERVICEFILE when it is set and not empty, else ~/.pg_service.conf. The mark is a fingerprint of the [phisc] entry
-   the inspector connects with, so a reader that picked another file would tie the mark to the wrong database. */
+   PGSERVICEFILE when it is set and not empty, else ~/.pg_service.conf. The mark is keyed by a fingerprint of the entry
+   the inspector connects with, so a reader that picked another file would tie the mark to the wrong database.
+   T29 CL2: each project names its entry; here it is [phisc], named through CUSTOSA_PG_SERVICE. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
@@ -26,7 +27,7 @@ async function setupSays(home, env) {
   const lines = [];
   const plain = (t) => t;
   const ctx = {
-    home, platform: "darwin", env, self: ["custosa"], interactive: false, dryRun: false,
+    home, platform: "darwin", env: { CUSTOSA_PG_SERVICE: "phisc", ...env }, self: ["custosa"], interactive: false, dryRun: false,
     style: { bold: plain, dim: plain, green: plain, red: plain, yellow: plain },
     which: () => null, run: () => ({ status: 1, stdout: "" }), out: (l = "") => lines.push(l),
     ask: async () => true, input: async () => "", choose: async (q, c, fallback) => fallback,
@@ -34,7 +35,7 @@ async function setupSays(home, env) {
   assert.equal(await main("setup", { yes: true }, ctx), 0);
   const text = lines.join("\n");
   if (/can’t be read, so setup can’t tell/.test(text)) return `unreadable, ${text.match(/Your database {2}(\S+) can’t be read/)?.[1]}`;
-  return text.match(/The phisc entry is in (\S+)\./)?.[1] ?? `none, add it to ${text.match(/The connection entry: add this to (\S+)/)?.[1]}`;
+  return text.match(/The \[phisc\] entry is in (\S+)\./)?.[1] ?? `none, add it to ${text.match(/The connection entry for this project: add this to (\S+)/)?.[1]}`;
 }
 
 const host = (env, home) => { try { return readService("phisc", { env, home }).host; } catch (error) { return error.code; } };
@@ -49,7 +50,7 @@ test("service file: an empty PGSERVICEFILE counts as not set", async () => {
   const home = computer();
   assert.equal(await setupSays(home, { PGSERVICEFILE: "" }), "~/.pg_service.conf");
   assert.equal(host({ PGSERVICEFILE: "" }, home), "db.home");
-  assert.equal(serviceFingerprint({ env: { PGSERVICEFILE: "" }, home }), serviceFingerprint({ env: {}, home }));
+  assert.equal(serviceFingerprint({ env: { PGSERVICEFILE: "" }, home, service: "phisc" }), serviceFingerprint({ env: {}, home, service: "phisc" }));
 });
 
 test("service file: PGSERVICEFILE wins over the home folder's file", async () => {
@@ -57,8 +58,8 @@ test("service file: PGSERVICEFILE wins over the home folder's file", async () =>
   const env = { PGSERVICEFILE: join(home, "other.conf") };
   assert.equal(await setupSays(home, env), "~/other.conf");
   assert.equal(host(env, home), "db.other");
-  assert.notEqual(serviceFingerprint({ env, home }), serviceFingerprint({ env: {}, home }));
-  assert.match(serviceFingerprint({ env, home }), /^[0-9a-f]{64}$/);
+  assert.notEqual(serviceFingerprint({ env, home, service: "phisc" }), serviceFingerprint({ env: {}, home, service: "phisc" }));
+  assert.match(serviceFingerprint({ env, home, service: "phisc" }), /^[0-9a-f]{64}$/);
 });
 
 test("service file: a PGSERVICEFILE that doesn't exist is not replaced by the home folder's file", async () => {
@@ -66,7 +67,7 @@ test("service file: a PGSERVICEFILE that doesn't exist is not replaced by the ho
   const env = { PGSERVICEFILE: join(home, "missing.conf") };
   assert.equal(await setupSays(home, env), "none, add it to ~/missing.conf");
   assert.equal(host(env, home), "service_file_missing");
-  assert.equal(serviceFingerprint({ env, home }), null);
+  assert.equal(serviceFingerprint({ env, home, service: "phisc" }), null);
 });
 
 // a path shows as ~/... only when it is inside the home folder. The old replace() put ~ wherever the
@@ -87,7 +88,7 @@ test("service file: a path that only contains the home folder's path is shown wh
 /* what doctor says about the [phisc] entry, for this env */
 async function doctorSays(home, env) {
   const lines = [];
-  await runDoctor({ env, home, offline: true, out: (l) => lines.push(l), which: () => null, run: () => ({ status: 1, stdout: "" }) });
+  await runDoctor({ env: { CUSTOSA_PG_SERVICE: "phisc", ...env }, home, offline: true, out: (l) => lines.push(l), which: () => null, run: () => ({ status: 1, stdout: "" }) });
   return lines.find((l) => l.includes("[phisc] entry"));
 }
 
@@ -109,7 +110,7 @@ test("service file: one that is there but can't be read reads as unreadable, not
     assert.equal(await setupSays(home, env), `unreadable, ${shown}`, what);
     assert.equal(host(env, home), "service_file_unreadable", what);
     assert.throws(() => readService("phisc", { env, home }), (e) => e.message === `the Postgres service file ${path} can't be read`, what);
-    assert.equal(serviceFingerprint({ env, home }), "unreadable", what);
+    assert.equal(serviceFingerprint({ env, home, service: "phisc" }), "unreadable", what);
     assert.equal(await doctorSays(home, env), `FAIL  [phisc] entry: the Postgres service file ${path} can't be read.`, what);
   }
 });
@@ -119,6 +120,6 @@ test("service file: a path through a regular file reads as missing", async () =>
   const home = computer();
   const env = { PGSERVICEFILE: join(home, "other.conf", "pg.conf") };
   assert.equal(host(env, home), "service_file_missing");
-  assert.equal(serviceFingerprint({ env, home }), null);
+  assert.equal(serviceFingerprint({ env, home, service: "phisc" }), null);
   assert.equal(await doctorSays(home, env), "WARN  [phisc] entry: none, so the database catalog checks won't run. To add it, run npx custosa setup and follow the database steps.");
 });

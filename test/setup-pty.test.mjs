@@ -55,6 +55,16 @@ else:
 sys.stdout.write(buf.decode(errors="replace")); print("\nEXIT %d" % os.waitstatus_to_exitcode(st))
 `;
 
+/* T29 CL2: a project folder that names the [phisc] entry, and that entry, in the temporary home folder */
+function boundProject(home) {
+  const app = join(home, "work", "app");
+  mkdirSync(join(app, ".git"), { recursive: true });
+  mkdirSync(join(app, ".custosa"));
+  writeFileSync(join(app, ".custosa", "config.json"), JSON.stringify({ pg_service: "phisc" }));
+  writeFileSync(join(home, "pg_service.conf"), "[phisc]\nhost=localhost\ndbname=app\nuser=phisc_ro\n");
+  return app;
+}
+
 test("Ctrl-C during custosa login stops the sign-in in a cooked terminal, and setup goes on", { skip: !HAS_PTY && "needs python3 with pty" }, async () => {
   const s = await stub((call) => (call.url === "/v1/device/start"
     ? { status: 200, json: { device_code: "devcode_ABCDEFGHIJKLMNOP", user_code: "WDJB-MJHT", verification_uri: "https://auth.custosa.com/device",
@@ -65,9 +75,10 @@ test("Ctrl-C during custosa login stops the sign-in in a cooked terminal, and se
     mkdirSync(join(home, ".cursor"));
     const driver = join(home, "driver.py");
     writeFileSync(driver, DRIVER);
-    const env = { PATH: process.env.PATH, HOME: home, CUSTOSA_CONFIG_DIR: join(home, "cfg"), CUSTOSA_EVALUATOR_URL: s.url, NO_COLOR: "1", PGSERVICEFILE: join(home, "none.conf") };
+    const env = { PATH: process.env.PATH, HOME: home, CUSTOSA_CONFIG_DIR: join(home, "cfg"), CUSTOSA_EVALUATOR_URL: s.url, NO_COLOR: "1", PGSERVICEFILE: join(home, "pg_service.conf") };
+    const cwd = boundProject(home); // T29 CL2: setup binds and marks the project it runs in, so it runs in one of its own
     const steps = [["Add PHI Schema Check to Cursor?", "\r"], ["Sign in to PHI Schema Check now?", "\r"], ["Waiting for you to approve", "\x03"], ["> ", "\r"]];
-    const child = spawn("python3", [driver, JSON.stringify(steps), JSON.stringify([process.execPath, BIN, "setup", "--client", "cursor"])], { env });
+    const child = spawn("python3", [driver, JSON.stringify(steps), JSON.stringify([process.execPath, BIN, "setup", "--client", "cursor"])], { env, cwd });
     let text = "";
     child.stdout.on("data", (d) => { text += d; });
     await new Promise((ok) => child.on("close", ok));
@@ -89,9 +100,10 @@ test("when custosa login can't show the evaluator's sign-in page (not on the all
     mkdirSync(join(home, ".cursor"));
     const driver = join(home, "driver.py");
     writeFileSync(driver, DRIVER);
-    const env = { PATH: process.env.PATH, HOME: home, CUSTOSA_CONFIG_DIR: join(home, "cfg"), CUSTOSA_EVALUATOR_URL: s.url, NO_COLOR: "1", PGSERVICEFILE: join(home, "none.conf") };
+    const env = { PATH: process.env.PATH, HOME: home, CUSTOSA_CONFIG_DIR: join(home, "cfg"), CUSTOSA_EVALUATOR_URL: s.url, NO_COLOR: "1", PGSERVICEFILE: join(home, "pg_service.conf") };
+    const cwd = boundProject(home); // T29 CL2: setup binds and marks the project it runs in, so it runs in one of its own
     const steps = [["Add PHI Schema Check to Cursor?", "\r"], ["Sign in to PHI Schema Check now?", "\r"], ["isn’t available yet", ""], ["> ", "\r"]];
-    const child = spawn("python3", [driver, JSON.stringify(steps), JSON.stringify([process.execPath, BIN, "setup", "--client", "cursor"])], { env });
+    const child = spawn("python3", [driver, JSON.stringify(steps), JSON.stringify([process.execPath, BIN, "setup", "--client", "cursor"])], { env, cwd });
     let text = "";
     child.stdout.on("data", (d) => { text += d; });
     await new Promise((ok) => child.on("close", ok));
