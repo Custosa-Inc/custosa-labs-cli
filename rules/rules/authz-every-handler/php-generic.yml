@@ -95,6 +95,8 @@ min_engine: 0.39.0
 # flow (not inside a closure), and for isGranted an answer tested in an if's condition (denyAccessUnlessGranted throws
 # on its own). IS_AUTHENTICATED_* and PUBLIC_ACCESS say who may call (any signed-in caller, or anyone), never which
 # record, so they never count, as ROLE_ never does. A voter call that tests no record is held by auth-unobserved-symfony.
+# T29 RS22 r2 (T29-P2-C1188): the same holds for Symfony's AuthenticatedVoter::IS_AUTHENTICATED_* and ::PUBLIC_ACCESS
+# constants, bare or fully qualified, and for an attribute: named in the call form in any place, as #[IsGranted] reads it.
 # No control: the practice asks for it (assistant_answer_needed), never a pass, unless auth-unobserved-symfony holds it.
 id: authz-every-handler.php-generic.symfony-route
 practice_id: authz-every-handler
@@ -145,7 +147,7 @@ control:
             regex: ^\$(this\s*->\s*)?(this|security|authorizationChecker|authChecker)\s*->\s*(denyAccessUnlessGranted|isGranted)\s*\(
           - not:
               kind: member_call_expression
-              regex: ->\s*(denyAccessUnlessGranted|isGranted)\s*\(\s*['"](ROLE_|IS_AUTHENTICATED|PUBLIC_ACCESS)
+              regex: '->\s*(denyAccessUnlessGranted|isGranted)\s*\((\s*|[\s\S]*\battribute\s*:\s*)([''"](ROLE_|IS_AUTHENTICATED|PUBLIC_ACCESS)|\\?(\w+\\)*AuthenticatedVoter\s*::\s*(IS_AUTHENTICATED|PUBLIC_ACCESS))'
           - has:
               field: arguments
               kind: arguments
@@ -185,7 +187,7 @@ control:
         regex: '^\\?(\w+\\)*IsGranted\s*\([^)]*\bsubject\s*:'
         not:
           kind: attribute
-          regex: '^\\?(\w+\\)*IsGranted\s*\((\s*|[\s\S]*\battribute\s*:\s*)[''"](ROLE_|IS_AUTHENTICATED|PUBLIC_ACCESS)'
+          regex: '^\\?(\w+\\)*IsGranted\s*\((\s*|[\s\S]*\battribute\s*:\s*)([''"](ROLE_|IS_AUTHENTICATED|PUBLIC_ACCESS)|\\?(\w+\\)*AuthenticatedVoter\s*::\s*(IS_AUTHENTICATED|PUBLIC_ACCESS))'
 min_engine: 0.39.0
 ---
 # T29 (T29-P1-C436): a Symfony route method (as symfony-route) guarded by something this file can't see into: a call
@@ -254,7 +256,7 @@ rule:
             regex: ^\$(this\s*->\s*)?(this|security|authorizationChecker|authChecker)\s*->\s*(denyAccessUnlessGranted|isGranted)\s*\(
           - not:
               kind: member_call_expression
-              regex: ->\s*(denyAccessUnlessGranted|isGranted)\s*\(\s*['"](ROLE_|IS_AUTHENTICATED|PUBLIC_ACCESS)
+              regex: '->\s*(denyAccessUnlessGranted|isGranted)\s*\((\s*|[\s\S]*\battribute\s*:\s*)([''"](ROLE_|IS_AUTHENTICATED|PUBLIC_ACCESS)|\\?(\w+\\)*AuthenticatedVoter\s*::\s*(IS_AUTHENTICATED|PUBLIC_ACCESS))'
           - any:
             - not:
                 has:
