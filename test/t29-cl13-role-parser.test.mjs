@@ -196,3 +196,35 @@ test("a role with a Unicode line or format control is no role", () => {
     assert.equal(user("DATABASE_URL", fill(`postgres://ehr${c}app:{P}@{H}/{D}`)), null);
   }
 });
+
+// T29-P3-C1268: libpq splits a key=value string only on ASCII space, \t, \n, \v, \f and \r, never on a Unicode space.
+
+test("a Unicode space inside a libpq value never ends it, so a user= after it is no role", () => {
+  for (const c of ["\u00A0", "\u3000", "\uFEFF", "\u2028", "\u2029", "\u2003", "\u0085"]) {
+    const tag = `U+${c.codePointAt(0).toString(16)}`;
+    assert.equal(user("DATABASE_URL", `host=h password=x${c}user=evil dbname=d`), null, tag);
+    assert.equal(user("DATABASE_URL", `host=h user=app password=x${c}user=evil`), "app", tag);
+    assert.equal(user("DATABASE_URL", `${c}user=evil host=h`), null, `${tag} before the first key`);
+    assert.equal(read(`DATABASE_URL="host=h password=x${c}user=ehr_app dbname=d"\n`), null, `${tag} in .env`);
+  }
+});
+
+test("each ASCII space libpq splits on still ends a value", () => {
+  for (const c of [" ", "\t", "\n", "\v", "\f", "\r"]) {
+    const tag = `0x${c.charCodeAt(0).toString(16)}`;
+    assert.equal(user("DATABASE_URL", `host=h${c}user=app${c}password=x`), "app", tag);
+    assert.equal(user("DATABASE_URL", `host=h password=x${c}user=app`), "app", tag);
+  }
+});
+
+test("C1268 low 1: a user value holding = is no role", () => {
+  assert.equal(user("DATABASE_URL", "host=h user= password=x"), null);
+  assert.equal(user("DATABASE_URL", "host=h user='a=b' password=x"), null);
+});
+
+test("C1268 low 2: a percent-encoded user key in a URL query is read as libpq decodes it", () => {
+  assert.equal(user("DATABASE_URL", "postgres://h/d?%75ser=enc"), "enc");
+  assert.equal(user("DATABASE_URL", "postgres://app@h/d?%75%73%65%72=enc"), "enc");
+  assert.equal(user("DATABASE_URL", "postgres://app@h/d?%75ser=a%40b"), null);
+  assert.equal(user("DATABASE_URL", "postgres://app@h/d?usr=x"), "app");
+});
