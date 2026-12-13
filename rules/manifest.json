@@ -1,5 +1,5 @@
 {
-  "ruleset_id": "2026-12-12.b9d06aa2",
+  "ruleset_id": "2026-12-13.96c8d5eb",
   "min_engine": "0.45.3",
   "files": [
     {
@@ -540,35 +540,35 @@
     },
     {
       "path": "rules/db-tls-enforced/go-generic.yml",
-      "sha256": "950cfed08cf14713d5f4c6055877ce316ed6d7fdc3a6a3b480ca0ade8343771a"
+      "sha256": "127df7d771d76cb1879fd6a113e421dc604152d0d30e7ac4c446edd71d35ac57"
     },
     {
       "path": "rules/db-tls-enforced/java-generic.yml",
-      "sha256": "b4e25239ae213d67b16a100a06fc8f0360ffc02e67c559a68ea59d2e7bd17838"
+      "sha256": "ff6b1d89f08e1171afc8fbf5d3a6d8bbd16bdd56ed5c2323b021bc953b8736e6"
     },
     {
       "path": "rules/db-tls-enforced/javascript-generic.yml",
-      "sha256": "7d0eed7235491cc2227886a257271a0685caf013354fab8504a586a9d3774ec7"
+      "sha256": "7d069e12b72c733320bb6fc543ff34a4bd7a9e918746ef1b824e0bf99e652ccc"
     },
     {
       "path": "rules/db-tls-enforced/php-generic.yml",
-      "sha256": "8abb8045d6eaba9df505d0fe31661cedc02a22739cb9a2a8a99687eedf8874a8"
+      "sha256": "5ce2cc6828251de2be5bede7144421e702f2f2398d00d9ca7b3e9a01368fac8a"
     },
     {
       "path": "rules/db-tls-enforced/python-generic.yml",
-      "sha256": "748b078d9f1386ae398133b65ee7f4163be9a4cbf0fe0862e2b17741e839948a"
+      "sha256": "4b2063793fc647f36252871d60fe778983b5cb6d1b09d80d81631f31ca1244f1"
     },
     {
       "path": "rules/db-tls-enforced/ruby-generic.yml",
-      "sha256": "dd2361958521ee5475dbc20a2939292e3524dd2fc6df2d17bb9ba7222195d78f"
+      "sha256": "737352ecbdea592fb9b77855740994c76b6cc37533250a28b6f0e2d03b0c6eb3"
     },
     {
       "path": "rules/db-tls-enforced/tsx-generic.yml",
-      "sha256": "9706128a09b83850192093bc3f21472baaed96f4a38fc49f563ec97aa69940c2"
+      "sha256": "39be607a4cace750163e1fecf8bcbb66d020c89d3e555e9e88565d994d0efb63"
     },
     {
       "path": "rules/db-tls-enforced/typescript-generic.yml",
-      "sha256": "d1a6d547ade84f7361ced09dd489e8d35ddaa0bd9b171e375392d317fb0f09c3"
+      "sha256": "82f288f91a2599a1e966fef355f6903db6b5b286552ba9797b9e2b3af6c4889e"
     },
     {
       "path": "rules/dependency-scanning-ci/json-generic.yml",
@@ -1642,7 +1642,7 @@
     },
     {
       "path": "contracts/fact_document.schema.json",
-      "sha256": "c12b4d7f30afb1d2f57ceddbe64791613222419a878dab2d103f0a6646248d42"
+      "sha256": "375dd72ebc402452927bb7268cc0a488d38af2878c7c42e9f7bce9a8d725e318"
     },
     {
       "path": "contracts/fact_schema.json",
@@ -1654,7 +1654,7 @@
     },
     {
       "path": "contracts/response.schema.json",
-      "sha256": "5bde92f284882d9475aca1e2c984581cfcc353a9e2719cf62d6273b155cf39f9"
+      "sha256": "c8e4dcd3a3d9bcc54c61745c6339ad5758ee5eb99b1f1e97fdbd1584e3adae2a"
     },
     {
       "path": "contracts/safe_words.txt",

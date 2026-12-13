@@ -13,3 +13,27 @@ rule:
   - kind: raw_string_literal
     regex: '(?i)^`(postgres(ql)?://[^`]*[?&]sslmode=(disable|allow|prefer)\b|[^`]*\b(host|dbname|user)=[^`]*\bsslmode=(disable|allow|prefer)\b|[^`]*\bsslmode=(disable|allow|prefer)\b[^`]*\b(host|dbname|user)=)'
 min_engine: 0.39.0
+---
+# T29 FP1 (T29-P1-C707): sslmode=require in a Go lib/pq or pgx connection string.
+# It encrypts but never checks the server's certificate, so anyone on the path can stand in for the database. The
+# practice asks for a client that verifies it (verify-ca or verify-full). A string that also names sslrootcert is
+# left alone (the client then verifies the chain, as verify-ca does).
+id: db-tls-enforced.go-generic.tls-no-verify
+practice_id: db-tls-enforced
+language: go
+frameworks:
+- generic
+kind: violation
+rule:
+  any:
+  - kind: interpreted_string_literal
+    regex: '(?i)^"(postgres(ql)?://[^"]*[?&]sslmode=require\b|[^"]*\b(host|dbname|user)=[^"]*\bsslmode=require\b|[^"]*\bsslmode=require\b[^"]*\b(host|dbname|user)=)'
+    not:
+      kind: interpreted_string_literal
+      regex: '(?i)sslrootcert='
+  - kind: raw_string_literal
+    regex: '(?i)^`(postgres(ql)?://[^`]*[?&]sslmode=require\b|[^`]*\b(host|dbname|user)=[^`]*\bsslmode=require\b|[^`]*\bsslmode=require\b[^`]*\b(host|dbname|user)=)'
+    not:
+      kind: raw_string_literal
+      regex: '(?i)sslrootcert='
+min_engine: 0.39.0

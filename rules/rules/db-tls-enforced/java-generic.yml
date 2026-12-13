@@ -9,3 +9,21 @@ rule:
   kind: string_literal
   regex: '(?i)^"jdbc:postgresql://[^"]*[?&](sslmode=(disable|allow|prefer)|ssl=false)\b'
 min_engine: 0.39.0
+---
+# T29 FP1 (T29-P1-C707): sslmode=require in a pgjdbc URL.
+# It encrypts but never checks the server's certificate, so anyone on the path can stand in for the database. The
+# practice asks for a client that verifies it (verify-ca or verify-full). A string that also names sslrootcert is
+# left alone (pgjdbc then verifies the chain, as verify-ca does).
+id: db-tls-enforced.java-generic.tls-no-verify
+practice_id: db-tls-enforced
+language: java
+frameworks:
+- generic
+kind: violation
+rule:
+  kind: string_literal
+  regex: '(?i)^"jdbc:postgresql://[^"]*[?&]sslmode=require\b'
+  not:
+    kind: string_literal
+    regex: '(?i)sslrootcert='
+min_engine: 0.39.0
