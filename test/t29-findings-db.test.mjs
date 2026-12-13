@@ -36,11 +36,15 @@ test("read_findings takes exactly one of ids, unanswered or detail", () => {
   assert.equal(wrongToolProblem(READ_NAME, { session: BASE.session, unanswered: 25 }), null);
 });
 
+// A whole guidance entry: core's findings_response closes a practice block's guidance to the guidance definition or null
+const GUIDANCE = { practice_id: "rls-enabled", why: "w", look_for: [{ stack: "any", items: ["a policy per table"] }],
+  examples: { safe: "s", unsafe: "u" }, saw: ["public.patients has RLS off"], answer_with: ["control_missing"] };
+
 test("a read is one text block: guidance once per practice, one JSON line per record, count first, unanswered ids last", () => {
   const rec = (id) => ({ id, place: id.split("@")[1], state: "fail", findings: 1, evidence: "1 evidence items: rule r at a.ts:1" });
   const read = { ...BASE, op: "read", is_fetch_only: true, records: "3 of 1,482",
     practices: [
-      { practice_id: "rls-enabled", title: "RLS on", guidance: { why: "w" }, reference: null,
+      { practice_id: "rls-enabled", title: "RLS on", guidance: GUIDANCE, reference: null,
         answer_codes: { problem: ["control_missing"], ok: ["control_at"], not_applicable: ["not_used"] },
         records: [rec("rls-enabled@public.patients"), rec("rls-enabled@public.notes")] },
       { practice_id: "audit-log", title: "Audit", guidance: null, reference: null,
