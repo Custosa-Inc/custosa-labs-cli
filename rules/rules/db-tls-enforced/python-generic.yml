@@ -239,13 +239,14 @@ rule:
         - kind: attribute
         - kind: identifier
         - kind: call
-        # FP17 (C1227 low 1): a Postgres URL or libpq key=value string literal naming no sslmode the rules above judge.
+        # FP17 (C1227 low 1): a Postgres URL or libpq key=value string literal naming no sslmode the rules above judge
+        # (an interpolated one, {} or %, is tls-from-env's).
         # libpq's and asyncpg's default is prefer, which never checks the certificate, so it stays unread, as in PHP.
         - kind: string
           regex: '(?i)^[rbuf]*["'']+(postgres(ql)?(\+\w+)?://|\s*\w+\s*=)'
           not:
             kind: string
-            regex: '(?i)\bsslmode\s*=\s*(disable|allow|prefer|require|verify-ca|verify-full)\b'
+            regex: '(?i)\bsslmode\s*=\s*([{%]|(disable|allow|prefer|require|verify-ca|verify-full)\b)'
         # C1204 med 1: the URL or a connection part given by keyword, from a value the check can't read
         - kind: keyword_argument
           all:
