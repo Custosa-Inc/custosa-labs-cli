@@ -9,7 +9,7 @@ We reply by email and tell you what we will do about it.
 
 ## Supported versions
 
-Fixes ship in a new release of `custosa` on npm. Update with `npx custosa@latest setup`.
+Fixes ship in a new release of `custosa` on npm. Update with `npm i -g custosa@latest`.
 
 ## What this package does with your data
 

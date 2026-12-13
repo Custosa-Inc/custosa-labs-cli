@@ -33,11 +33,13 @@ test("server.json points at the public CLI repository, at its root", () => {
   );
 });
 
-test("server.json starts the server the way setup registers it (npx custosa inspect --stdio)", () => {
+test("server.json starts the server with the arguments setup registers (custosa inspect --stdio)", () => {
   const [p] = server.packages;
-  assert.equal(p.runtimeHint, INSPECT[0]);
+  // a registry client runs the npm package with its own runner; setup launches the installed custosa command
+  assert.equal(p.runtimeHint, "npx");
+  assert.equal(INSPECT[0], "custosa");
   const args = p.packageArguments.map((a) => (a.type === "named" ? a.name : a.value));
-  assert.deepEqual(args, INSPECT.slice(3));
+  assert.deepEqual(args, INSPECT.slice(1));
 });
 
 test("the listing text keeps the wording rules: at most 100 characters, no compliance claim, no free, no em dash", () => {

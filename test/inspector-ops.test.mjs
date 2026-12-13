@@ -14,8 +14,8 @@ import { evaluate, health, notSent, post, revokeToken, REVOKE_PATH, HEALTH_PATH,
 import { makeRunCheck, CALL_BUDGET_MS } from "../lib/inspector/tool.mjs";
 import { readToken, writeToken } from "../lib/inspector/auth.mjs";
 import { platformTokenNotes, SUPABASE_PAT_NOTE } from "../lib/inspector/platform.mjs";
-import { runDoctor, npxVersions } from "../lib/doctor.mjs";
-import { INSPECT, VERSION } from "../lib/clients.mjs";
+import { runDoctor } from "../lib/doctor.mjs";
+import { INSPECT } from "../lib/clients.mjs";
 import { CODEX_TIMEOUTS, codexAdd, codexEnsureTimeouts, codexSetCommand, codexServer } from "../lib/toml.mjs";
 import { EVALUATE_OK, stub } from "./stub-evaluator.mjs";
 
@@ -258,16 +258,6 @@ test("OP2: doctor fails an old Node.js, an expired sign-in and a preflight that 
   assert.ok(!text.includes(TOKEN));
 });
 
-test("OP2: npx cache versions are read from the cache's custosa installs", () => {
-  const cache = temp("custosa-npx-");
-  for (const [dir, v] of [["a1", "0.1.0"], ["b2", "0.1.1"]]) {
-    mkdirSync(join(cache, "_npx", dir, "node_modules", "custosa"), { recursive: true });
-    writeFileSync(join(cache, "_npx", dir, "node_modules", "custosa", "package.json"), JSON.stringify({ name: "custosa", version: v }));
-  }
-  mkdirSync(join(cache, "_npx", "c3"), { recursive: true });
-  assert.deepEqual(npxVersions(cache).map((x) => x.version).sort(), ["0.1.0", "0.1.1"]);
-});
-
 test("OP3: engines, the runtime check and doctor all say Node.js 20.3", () => {
   const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   assert.equal(pkg.engines.node, ">=20.3");
@@ -283,20 +273,20 @@ test("OP3: engines, the runtime check and doctor all say Node.js 20.3", () => {
     ['import { readFileSync } from "node:fs";']);
 });
 
-test("CC1: the client command pins this version; Codex tables get startup and tool timeouts", () => {
-  assert.deepEqual([...INSPECT], ["npx", "-y", `custosa@${VERSION}`, "inspect", "--stdio"]);
-  const added = codexAdd("", "phisc", "npx", INSPECT.slice(1));
+test("CC1: the client command is the installed custosa command; Codex tables get startup and tool timeouts", () => {
+  assert.deepEqual([...INSPECT], ["custosa", "inspect", "--stdio"]);
+  const added = codexAdd("", "phisc", INSPECT[0], INSPECT.slice(1));
   assert.match(added, /startup_timeout_sec = 60\ntool_timeout_sec = 300\n$/);
-  assert.equal(codexServer(added, "phisc").command, "npx");
+  assert.equal(codexServer(added, "phisc").command, "custosa");
   // codex mcp add writes only command and args: the timeouts are added after, and a person's own value is kept
-  const written = `[mcp_servers.phisc]\ncommand = "npx"\nargs = ["-y", "custosa@${VERSION}", "inspect", "--stdio"]\n\n[other]\nx = 1\n`;
+  const written = `[mcp_servers.phisc]\ncommand = "custosa"\nargs = ["inspect", "--stdio"]\n\n[other]\nx = 1\n`;
   const ensured = codexEnsureTimeouts(written, "phisc");
   assert.match(ensured, /args = \[.*\]\nstartup_timeout_sec = 60\ntool_timeout_sec = 300\n\n\[other\]/);
   assert.equal(codexEnsureTimeouts(ensured, "phisc"), ensured);
   const own = codexEnsureTimeouts(written.replace("\n\n[other]", "\ntool_timeout_sec = 900\n\n[other]"), "phisc");
   assert.match(own, /tool_timeout_sec = 900/);
   assert.ok(!/tool_timeout_sec = 300/.test(own));
-  const updated = codexSetCommand(`[mcp_servers.phisc]\ncommand = "old"\ntool_timeout_sec = 120\n`, "phisc", "npx", INSPECT.slice(1));
+  const updated = codexSetCommand(`[mcp_servers.phisc]\ncommand = "old"\ntool_timeout_sec = 120\n`, "phisc", INSPECT[0], INSPECT.slice(1));
   assert.match(updated, /startup_timeout_sec = 60\ntool_timeout_sec = 120/);
   assert.equal(CODEX_TIMEOUTS.tool_timeout_sec, 300);
 });
