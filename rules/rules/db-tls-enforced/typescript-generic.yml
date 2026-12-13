@@ -395,7 +395,8 @@ min_engine: 0.39.0
 # T29 FP1 half b (T29-P1-C723): a node-postgres Pool or Client, or a postgres.js client, built from a value the check
 # can't read (an environment URL, a variable, or nothing, so libpq-style PG* variables decide), with no ssl option in
 # its options. Its TLS mode is whatever the deployed URL says, which is never read, so the practice asks (unknown,
-# assistant_answer_needed), as for tls-from-env. A client given a string literal URL is read by the rules above.
+# assistant_answer_needed), as for tls-from-env. A client given a string literal URL naming an sslmode is read by the
+# rules above; one naming none stays unread (FP17).
 id: db-tls-enforced.typescript-generic.tls-unread-client
 practice_id: db-tls-enforced
 language: typescript
@@ -413,11 +414,17 @@ rule:
           regex: '^(Pool|Client)$'
         - kind: member_expression
           regex: '^pg\.(Pool|Client)$'
+    # FP17 (C1227 low 1): a string is read unless it is a Postgres URL naming no sslmode the rules above judge.
+    # With none, node-postgres takes PGSSLMODE or no TLS at all, so it stays unread, as a PHP key=value string does.
     - not:
         has:
           field: arguments
           has:
             kind: string
+            not:
+              all:
+              - {kind: string, regex: '(?i)^["''`]postgres(ql)?(\+\w+)?://'}
+              - not: {kind: string, regex: '(?i)[?&]sslmode=(disable|allow|prefer|require|no-verify|verify-ca|verify-full)\b'}
     - not:
         has:
           field: arguments
@@ -441,6 +448,10 @@ rule:
                 - has:
                     field: value
                     kind: string
+                    not:
+                      all:
+                      - {kind: string, regex: '(?i)^["''`]postgres(ql)?(\+\w+)?://'}
+                      - not: {kind: string, regex: '(?i)[?&]sslmode=(disable|allow|prefer|require|no-verify|verify-ca|verify-full)\b'}
   - kind: call_expression
     all:
     - has:
@@ -451,6 +462,10 @@ rule:
         field: arguments
         has:
           any:
+          # FP17: a literal URL naming no sslmode the rules above judge (postgres.js then takes PGSSLMODE or no TLS).
+          - kind: string
+            regex: '(?i)^["''`]postgres(ql)?(\+\w+)?://'
+            not: {kind: string, regex: '(?i)[?&]sslmode=(disable|allow|prefer|require|no-verify|verify-ca|verify-full)\b'}
           - kind: member_expression
           - kind: identifier
           - kind: subscript_expression

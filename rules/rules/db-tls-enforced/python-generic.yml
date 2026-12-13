@@ -212,7 +212,8 @@ min_engine: 0.39.0
 # T29 FP1 half b (T29-P1-C723): a Postgres client built from a value the check can't read (an environment read, a
 # settings attribute, a variable), with no TLS option beside it (no sslmode, sslrootcert, ssl or connect_args keyword).
 # Its TLS mode is whatever the deployed URL or PGSSLMODE says, which is never read, so the practice asks (unknown,
-# assistant_answer_needed), as for tls-from-env. A client given only a string literal is read by the rules above.
+# assistant_answer_needed), as for tls-from-env. A client given a string literal naming an sslmode is read by the rules
+# above; one naming none stays unread (FP17).
 id: db-tls-enforced.python-generic.tls-unread-client
 practice_id: db-tls-enforced
 language: python
@@ -238,6 +239,13 @@ rule:
         - kind: attribute
         - kind: identifier
         - kind: call
+        # FP17 (C1227 low 1): a Postgres URL or libpq key=value string literal naming no sslmode the rules above judge.
+        # libpq's and asyncpg's default is prefer, which never checks the certificate, so it stays unread, as in PHP.
+        - kind: string
+          regex: '(?i)^[rbuf]*["'']+(postgres(ql)?(\+\w+)?://|\s*\w+\s*=)'
+          not:
+            kind: string
+            regex: '(?i)\bsslmode\s*=\s*(disable|allow|prefer|require|verify-ca|verify-full)\b'
         # C1204 med 1: the URL or a connection part given by keyword, from a value the check can't read
         - kind: keyword_argument
           all:
