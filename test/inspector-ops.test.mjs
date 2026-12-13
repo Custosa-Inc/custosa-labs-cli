@@ -205,8 +205,9 @@ test("OP2: custosa doctor passes, warns and fails locally, exits 1 on a fail, an
   const s = await stub((call) => (call.url === HEALTH_PATH ? { status: 200, json: { status: "ok" } } : { status: 404, json: {} }));
   try {
     const { home, configDir } = doctorHome();
+    // T29 CL2: the project names its entry, [phisc] here (CUSTOSA_PG_SERVICE, as a project-scope server entry sets it)
     const env = { HOME: home, CUSTOSA_CONFIG_DIR: configDir, CUSTOSA_EVALUATOR_URL: s.url, PGSERVICEFILE: join(home, ".pg_service.conf"), PGPASSFILE: join(home, ".pgpass"),
-      npm_config_cache: join(home, ".npm"), PATH: "/nonexistent" };
+      npm_config_cache: join(home, ".npm"), PATH: "/nonexistent", CUSTOSA_PG_SERVICE: "phisc" };
     // not signed in: a fail, exit 1
     let res = await bin(["doctor"], env);
     assert.equal(res.code, 1, res.stdout + res.stderr);
@@ -214,7 +215,8 @@ test("OP2: custosa doctor passes, warns and fails locally, exits 1 on a fail, an
     assert.match(res.stdout, /^FAIL  Sign-in: not signed in/m);
     assert.match(res.stdout, /^PASS  Evaluator: http:\/\/127\.0\.0\.1:\d+ \(from env\) answers its health check/m);
     assert.match(res.stdout, /^WARN  \[phisc\] entry: none/m);
-    assert.match(res.stdout, /^WARN  Environment mark: not marked/m);
+    // the entry the project names isn't there yet, and the mark line says so (T29 CL2)
+    assert.match(res.stdout, /^WARN  Environment mark: There is no \[phisc\] entry in .*, the entry this project names/m);
     assert.match(res.stdout, /^PASS  Platform token: none/m);
     assert.ok(s.calls.every((c) => c.method === "GET" && c.url === HEALTH_PATH && !c.headers.authorization));
 
@@ -241,12 +243,35 @@ test("OP2: custosa doctor passes, warns and fails locally, exits 1 on a fail, an
   } finally { await s.close(); }
 });
 
+// T29 CL2 with T29 FR3: the person's words are kept under the project's own mark, so doctor quotes them for this
+// project's entry only; another project that names the same entry has no mark, and is shown no words.
+test("doctor quotes the mark's words for this project's entry, never for another project's", async () => {
+  const { markKey, serviceFingerprint, writeEnvironment } = await import("../lib/inspector/environment.mjs");
+  const { home, configDir } = doctorHome();
+  writeFileSync(join(home, ".pg_service.conf"), "[phisc]\nhost=127.0.0.1\nport=1\ndbname=app\nuser=phisc_ro\npassword=x\n");
+  const [a, b] = ["a", "b"].map((n) => { const dir = join(home, n); mkdirSync(join(dir, ".git"), { recursive: true }); return dir; });
+  const env = { CUSTOSA_CONFIG_DIR: configDir, CUSTOSA_EVALUATOR_URL: "http://127.0.0.1:9", PGSERVICEFILE: join(home, ".pg_service.conf"),
+    npm_config_cache: join(home, ".npm"), CUSTOSA_PG_SERVICE: "phisc" };
+  writeEnvironment("staging", { configDir, key: markKey(serviceFingerprint({ env, home, service: "phisc" }), a), said: "our staging server" });
+  const doctor = async (cwd) => {
+    const lines = [];
+    await runDoctor({ env, home, cwd, out: (l) => lines.push(l), offline: true, which: () => null, run: () => ({ status: 1, stdout: "" }),
+      preflight: async () => ({ status: "ok" }) });
+    return lines.join("\n");
+  };
+  assert.match(await doctor(a), /^PASS  Environment mark: staging \(marked at setup, in your words: "our staging server" for this project's \[phisc\] entry\)$/m);
+  const other = await doctor(b);
+  assert.match(other, /^WARN  Environment mark: The \[phisc\] entry has no environment mark for this project/m);
+  assert.ok(!other.includes("our staging server"), other);
+});
+
 test("OP2: doctor fails an old Node.js, an expired sign-in and a preflight that finds write access", async () => {
   const { home, configDir } = doctorHome();
   writeToken(TOKEN, { configDir, host: "http://127.0.0.1:9" });
   writeFileSync(join(home, ".pg_service.conf"), "[phisc]\nhost=127.0.0.1\nport=1\ndbname=app\nuser=phisc_ro\npassword=x\n");
   const lines = [];
-  const code = await runDoctor({ env: { CUSTOSA_CONFIG_DIR: configDir, CUSTOSA_EVALUATOR_URL: "http://127.0.0.1:9", PGSERVICEFILE: join(home, ".pg_service.conf"), npm_config_cache: join(home, ".npm") },
+  const code = await runDoctor({ env: { CUSTOSA_CONFIG_DIR: configDir, CUSTOSA_EVALUATOR_URL: "http://127.0.0.1:9", PGSERVICEFILE: join(home, ".pg_service.conf"), npm_config_cache: join(home, ".npm"),
+    CUSTOSA_PG_SERVICE: "phisc" },
     home, out: (l) => lines.push(l), offline: true, nodeVersion: "18.20.0", now: () => Date.now() + 100 * 86_400_000,
     which: () => null, run: () => ({ status: 1, stdout: "" }),
     preflight: async () => ({ status: "failed", reason: "preflight_failed", message: "write_privileges: write_schemas" }) });

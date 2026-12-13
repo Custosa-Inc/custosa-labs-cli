@@ -116,7 +116,7 @@ if (argv[0] === "inspect") {
 } else if (argv[0] === "doctor") {
   // custosa doctor [--offline]: pass, warn and fail lines for this computer's setup; exit 1 on any fail.
   if (argv.length > 2 || (argv.length === 2 && argv[1] !== "--offline")) {
-    console.error("Usage: custosa doctor [--offline]\n\nChecks Node.js, the package, each assistant's entry, the sign-in, the evaluator, the [phisc] entry, the database preflight (read-only), the environment mark and the platform token. --offline skips the evaluator's health check. Prints no secrets.");
+    console.error("Usage: custosa doctor [--offline]\n\nChecks Node.js, the package, each assistant's entry, the sign-in, the evaluator, the project's database entry, the database preflight (read-only), the environment mark and the platform token. --offline skips the evaluator's health check. Prints no secrets.");
     process.exitCode = 2;
   } else {
     import("../lib/doctor.mjs")

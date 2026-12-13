@@ -53,7 +53,8 @@ async function runCheck(db, { user = 'phisc_ro', host = '127.0.0.1', sslmode, pg
   await fakeLogin(home);
   if (!noFiles) writeConnectionFiles(home, { host, port: port ?? pg.port, db, user, password: PASSWORD, sslmode, pgpassMode });
   const before = scans(db);
-  const r = await inspectStdio(repo, { home });
+  // T29 CL2: the project names its entry ([phisc], as writeConnectionFiles writes it)
+  const r = await inspectStdio(repo, { home, env: { CUSTOSA_PG_SERVICE: 'phisc' } });
   const afterScans = scans(db);
   const body = r.evaluate[0]?.body ?? null;
   return { r, home, doc: body?.fact_document ?? null, raw: r.evaluate.map((e) => e.raw).join('\n'), before, after: afterScans };
@@ -245,7 +246,7 @@ describe('database catalog', { skip: SKIP, concurrency: false }, () => {
     await fakeLogin(home);
     fs.writeFileSync(path.join(home, '.pg_service.conf'), Buffer.from([0xff, 0xfe, 0x00, 0x5b, 0x70, 0x68, 0x0a, 0x3d, 0x3d, 0x0a, 0x5b, 0x5b, 0x5d]), { mode: 0o600 });
     fs.writeFileSync(path.join(home, '.pgpass'), `garbage:${PASSWORD}\n`, { mode: 0o600 });
-    const r = await inspectStdio(repo, { home });
+    const r = await inspectStdio(repo, { home, env: { CUSTOSA_PG_SERVICE: 'phisc' } });
     const x = { r, home, doc: r.evaluate[0]?.body?.fact_document ?? null, raw: r.evaluate.map((e) => e.raw).join('\n'), before: null, after: null };
     commonStdio(x, 'bad service file');
     assert.ok(!['ok', 'truncated', 'empty'].includes(collector(x.doc, 'catalog').status));

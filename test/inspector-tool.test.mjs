@@ -515,16 +515,18 @@ test("include_other_roots takes a list of root ids from an earlier listing; ever
   } finally { await s.close(); }
 });
 
-/* The environment marked at setup (environment.mjs): sent when valid and the phisc entry still matches; else
- * unknown, with a local note saying why. Temp config folder and a temp service file only. */
+/* The environment marked at setup (environment.mjs): sent when valid and the project's entry still matches; else
+ * unknown, with a local note saying why. Temp config folder and a temp service file only. T29 CL2: the project names
+ * its entry ([phisc] here, through CUSTOSA_PG_SERVICE) and the mark is keyed by that entry and the project. */
 test("sends the environment marked at setup, or unknown with a local note when the mark can't be used", async () => {
-  const { writeEnvironment, serviceFingerprint, environmentFor } = await import("../lib/inspector/environment.mjs");
+  const { writeEnvironment, serviceFingerprint, environmentFor, markKey } = await import("../lib/inspector/environment.mjs");
   const { chmodSync } = await import("node:fs");
   const root = repo();
   const home = temp("a7-env-home-");
   const service = join(home, "pg_service.conf");
   writeFileSync(service, "[phisc]\nhost=db.internal\ndbname=app\nuser=phisc_ro\n");
-  const env = { PGSERVICEFILE: service };
+  const env = { PGSERVICEFILE: service, CUSTOSA_PG_SERVICE: "phisc" };
+  const key = () => markKey(serviceFingerprint({ env, home, service: "phisc" }), root);
   const { s, runCheck, configDir } = await setup(undefined, { environmentFor: (o) => environmentFor({ ...o, env, home }) });
   try {
     // missing: unknown, no note
@@ -534,7 +536,7 @@ test("sends the environment marked at setup, or unknown with a local note when t
     assert.deepEqual(out, EVALUATE_OK);
 
     // valid and matching: production from setup
-    writeEnvironment("production", { configDir, service: serviceFingerprint({ env, home }) });
+    writeEnvironment("production", { configDir, key: key() });
     out = await runCheck({ goal: "check" }, { roots: [root] });
     assert.deepEqual(s.calls.at(-1).body.fact_document.environment, { value: "production", source: "setup" });
     assert.equal(out.local_notes, undefined);
@@ -543,11 +545,11 @@ test("sends the environment marked at setup, or unknown with a local note when t
     writeFileSync(service, "[phisc]\nhost=db.internal\ndbname=other\nuser=phisc_ro\n");
     out = await runCheck({ goal: "check" }, { roots: [root] });
     assert.deepEqual(s.calls.at(-1).body.fact_document.environment, { value: "unknown", source: "setup" });
-    assert.match(out.local_notes[0], /changed since it was marked production at setup/);
+    assert.match(out.local_notes[0], /has no environment mark for this project \(it was never marked here, or it has changed since it was marked\)/);
     assert.equal(out.headline, EVALUATE_OK.headline);
 
     // refused (other users can read it): unknown, with the reason
-    writeEnvironment("production", { configDir, service: serviceFingerprint({ env, home }) });
+    writeEnvironment("production", { configDir, key: key() });
     chmodSync(join(configDir, "environment.json"), 0o644);
     out = await runCheck({ goal: "check" }, { roots: [root] });
     assert.deepEqual(s.calls.at(-1).body.fact_document.environment, { value: "unknown", source: "setup" });
