@@ -325,7 +325,8 @@ test("asks which environment the phisc entry points at, ties the mark to that en
   assert.match(pc.chose[0].q, /phisc database entry \(~\/\.pg_service\.conf\)/);
   assert.match(pc.chose[0].q, /the evaluator treats production as your own statement/);
   const saved = pc.json(ENV_FILE);
-  assert.deepEqual(Object.keys(saved), ["value", "source", "service"]);
+  assert.deepEqual(Object.keys(saved), ["value", "source", "service", "said"]);
+  assert.equal(saved.said, null, "a mark picked at the terminal prompt has no quoted words");
   assert.equal(saved.value, "staging");
   assert.equal(saved.source, "setup");
   assert.equal(saved.service, serviceFingerprint({ env: {}, home: pc.home }));
@@ -367,21 +368,61 @@ test("a production mark is typed out in full by a person at the terminal", async
   assert.deepEqual(flagged.chose, []);
 });
 
-test("without a terminal, --environment is refused and nothing is marked", async () => {
+// T29 FR3 (P5 C63 stall 3, T29-P1-C666): without a terminal, an assistant marks the environment with the person's own
+// words, quoted in --said and kept in the mark file; without the words, a claim is refused and nothing is marked.
+const LATER = /To mark it, run npx custosa setup in a terminal, or tell your assistant in your own words which one it is \(it passes them as --environment <e> --said "<your words>"\)\./;
+test("without a terminal, the mark takes the person's own words, and is refused without them", async () => {
   for (const value of ["production", "development"]) {
     const pc = computer({ dirs: [".cursor"], files: { ".pg_service.conf": SERVICE } });
     assert.equal(await main("setup", { yes: true, environment: value }, pc.ctx), 1);
     assert.equal(existsSync(join(pc.home, ENV_FILE)), false);
-    assert.match(pc.output(), /Environment not marked: the mark is asked at a terminal\. To mark it, run npx custosa setup in a terminal\./);
+    assert.match(pc.output(), /Environment not marked: without a terminal the mark needs the person's own words\. Ask them which environment the phisc entry points at, then run npx custosa setup --environment <e> --said "<their words>"\./);
   }
   const unattended = computer({ dirs: [".cursor"] });
   assert.equal(await main("setup", { yes: true }, unattended.ctx), 0);
-  assert.match(unattended.output(), /Environment  Not marked, so results are judged as unknown\. To mark it, run npx custosa setup in a terminal\./);
+  assert.match(unattended.output(), /Environment  Not marked, so results are judged as unknown\. /);
+  assert.match(unattended.output(), LATER);
 
-  const noEntry = computer({ dirs: [".cursor"], interactive: true, typed: ["production"] });
-  assert.equal(await main("setup", { yes: true, environment: "production" }, noEntry.ctx), 1);
+  // with the words: marked, words kept as said, no prompt, and the inspector sends the mark as from setup
+  for (const [value, said] of [["development", "this is my local dev copy, development"], ["staging", "Staging."], ["production", "Yes, phisc points at our production database"]]) {
+    const pc = computer({ dirs: [".cursor"], files: { ".pg_service.conf": SERVICE } });
+    signIn(cfg(pc));
+    assert.equal(await main("setup", { yes: true, environment: value, said }, pc.ctx), 0, pc.output());
+    const saved = pc.json(ENV_FILE);
+    assert.deepEqual(saved, { value, source: "setup", service: serviceFingerprint({ env: {}, home: pc.home }), said });
+    assert.equal(mode(pc, ENV_FILE), 0o600);
+    assert.deepEqual(pc.asked, []);
+    assert.deepEqual(pc.chose, []);
+    assert.ok(pc.output().includes(`Environment  marked ${value}, in your words: "${said}"`), pc.output());
+    assert.deepEqual(envFor(pc), { environment: { value, source: "setup" }, note: null });
+    assert.equal(readEnvironment({ configDir: cfg(pc) }).mark.said, said);
+  }
+
+  // words that don't name the value, name another environment too, or aren't one line are refused, nothing marked
+  for (const [value, said] of [["production", "yes"], ["production", "prod"], ["production", "not production, it is staging"],
+    ["development", "development\nproduction"], ["staging", "  "], ["staging", "x".repeat(301) + " staging"]]) {
+    const pc = computer({ dirs: [".cursor"], files: { ".pg_service.conf": SERVICE } });
+    assert.equal(await main("setup", { yes: true, environment: value, said }, pc.ctx), 1, JSON.stringify(said));
+    assert.equal(existsSync(join(pc.home, ENV_FILE)), false);
+    assert.match(pc.output(), new RegExp(`Environment not marked: --said must be the person's own words, one line of at most 300 characters, naming ${value} and no other environment\\.`));
+  }
+
+  // production still names a database: no [phisc] entry, no production mark, words or not
+  const noEntry = computer({ dirs: [".cursor"] });
+  assert.equal(await main("setup", { yes: true, environment: "production", said: "production" }, noEntry.ctx), 1);
   assert.equal(existsSync(join(noEntry.home, ENV_FILE)), false);
   assert.match(noEntry.output(), /Not marked production: there is no \[phisc\] entry in ~\/\.pg_service\.conf yet/);
+
+  // unknown is no claim: it needs no words, and takes none
+  const clear = computer({ dirs: [".cursor"], files: { ".pg_service.conf": SERVICE } });
+  assert.equal(await main("setup", { yes: true, environment: "unknown" }, clear.ctx), 0);
+  assert.deepEqual(clear.json(ENV_FILE), { value: "unknown", source: "setup", service: serviceFingerprint({ env: {}, home: clear.home }), said: null });
+
+  // in a terminal the words stand in for the prompts, production's typed word too
+  const termWords = computer({ dirs: [".cursor"], interactive: true, files: { ".pg_service.conf": SERVICE } });
+  assert.equal(await main("setup", { yes: true, environment: "production", said: "production" }, termWords.ctx), 0);
+  assert.equal(termWords.json(ENV_FILE).said, "production");
+  assert.deepEqual(termWords.asked.filter((q) => q === CONFIRM), []);
 
   const flaggedTerminal = computer({ dirs: [".cursor"], interactive: true });
   assert.equal(await main("setup", { yes: true, environment: "development" }, flaggedTerminal.ctx), 0);
@@ -390,12 +431,16 @@ test("without a terminal, --environment is refused and nothing is marked", async
   assert.deepEqual(envFor(flaggedTerminal).environment, { value: "development", source: "setup" });
   writeFileSync(join(flaggedTerminal.home, ".pg_service.conf"), SERVICE);
   assert.equal(envFor(flaggedTerminal).environment.value, "unknown", "adding the entry later sets it back to unknown");
-  assert.equal(await main("setup", { yes: true }, unattended.ctx), 0);
+  assert.match(envFor(flaggedTerminal).note, /Ask the user which environment the phisc entry points at, then run npx custosa setup --environment <e> --said "<their words>" to mark it again\./);
 
   const dry = computer({ dirs: [".cursor"], interactive: true });
   assert.equal(await main("setup", { environment: "staging" }, { ...dry.ctx, dryRun: true }), 0);
   assert.equal(existsSync(join(dry.home, ENV_FILE)), false);
   assert.match(dry.output(), /Environment would be marked staging/);
+  const dryWords = computer({ dirs: [".cursor"], files: { ".pg_service.conf": SERVICE } });
+  assert.equal(await main("setup", { environment: "staging", said: "staging" }, { ...dryWords.ctx, dryRun: true }), 0);
+  assert.equal(existsSync(join(dryWords.home, ENV_FILE)), false);
+  assert.match(dryWords.output(), /Environment would be marked staging/);
 });
 
 test("keeps the environment mark to the sign-in file's safeguards", () => {
@@ -412,40 +457,43 @@ test("keeps the environment mark to the sign-in file's safeguards", () => {
 
   const file = join(dir, "environment.json");
   for (const text of ['{"value":"production","source":"answer","service":null}', '{"value":"prod","source":"setup","service":null}',
-    '{"value":"production","source":"setup","service":null,"extra":1}', '{"value":"production","source":"setup"}', '{"value":"production","source":"setup","service":"abc"}', "production"]) {
+    '{"value":"production","source":"setup","service":null,"said":null,"extra":1}', '{"value":"production","source":"setup"}', '{"value":"production","source":"setup","service":"abc","said":null}', "production",
+    // no back-compat: a mark without the said field is not a mark; words that don't name the value are not either
+    '{"value":"staging","source":"setup","service":null}', '{"value":"staging","source":"setup","service":null,"said":"it is production"}',
+    '{"value":"staging","source":"setup","service":null,"said":""}', '{"value":"unknown","source":"setup","service":null,"said":"staging"}']) {
     writeFileSync(file, text, { mode: 0o600 });
     assert.match(readEnvironment({ configDir: dir }).refused, /not an environment mark/, text);
     const r = forDir(dir);
     assert.equal(r.environment.value, "unknown");
     assert.match(r.note, /can't be used \(the environment file is not an environment mark\), so this check is judged as environment unknown/);
   }
-  writeFileSync(file, '{"value":"staging","source":"setup","service":null}', { mode: 0o600 });
+  writeFileSync(file, '{"value":"staging","source":"setup","service":null,"said":null}', { mode: 0o600 });
   assert.deepEqual(forDir(dir).environment, { value: "staging", source: "setup" });
   // production names a database: marked with no [phisc] entry, it is sent as unknown with a note
-  writeFileSync(file, '{"value":"production","source":"setup","service":null}', { mode: 0o600 });
+  writeFileSync(file, '{"value":"production","source":"setup","service":null,"said":null}', { mode: 0o600 });
   assert.deepEqual(forDir(dir).environment, { value: "unknown", source: "setup" });
   assert.match(forDir(dir).note, /marked production at setup when there was no phisc database entry/);
   // an entry that can't be parsed: "couldn't be read", not "has changed"
   writeFileSync(join(empty, ".pg_service.conf"), "[phisc]\nhost = x\n");
-  writeFileSync(file, '{"value":"staging","source":"setup","service":null}', { mode: 0o600 });
+  writeFileSync(file, '{"value":"staging","source":"setup","service":null,"said":null}', { mode: 0o600 });
   assert.match(forDir(dir).note, /The phisc database entry couldn't be read, so the environment marked staging at setup can't be checked/);
   assert.doesNotMatch(forDir(dir).note, /has changed/);
   rmSync(join(empty, ".pg_service.conf"));
-  writeFileSync(file, '{"value":"production","source":"setup","service":null}', { mode: 0o600 });
+  writeFileSync(file, '{"value":"production","source":"setup","service":null,"said":null}', { mode: 0o600 });
   chmodSync(file, 0o644);
   assert.match(readEnvironment({ configDir: dir }).refused, /readable or writable by other users/);
 
   // a symlink is refused (O_NOFOLLOW), and writing replaces the link itself, never the file it points at
   const target = join(dir, "elsewhere.json");
-  writeFileSync(target, '{"value":"production","source":"setup","service":null}', { mode: 0o600 });
+  writeFileSync(target, '{"value":"production","source":"setup","service":null,"said":null}', { mode: 0o600 });
   const link = mkdtempSync(join(tmpdir(), "custosa-env-"));
   chmodSync(link, 0o700);
   symlinkSync(target, join(link, "environment.json"));
   assert.match(readEnvironment({ configDir: link }).refused, /not a regular file/);
   writeEnvironment("development", { configDir: link });
   assert.equal(lstatSync(join(link, "environment.json")).isSymbolicLink(), false);
-  assert.equal(readFileSync(target, "utf8"), '{"value":"production","source":"setup","service":null}');
-  assert.deepEqual(readEnvironment({ configDir: link }).mark, { value: "development", source: "setup", service: null });
+  assert.equal(readFileSync(target, "utf8"), '{"value":"production","source":"setup","service":null,"said":null}');
+  assert.deepEqual(readEnvironment({ configDir: link }).mark, { value: "development", source: "setup", service: null, said: null });
 
   // a FIFO in its place is refused without blocking
   const fifoDir = mkdtempSync(join(tmpdir(), "custosa-env-"));
@@ -512,7 +560,7 @@ test("offers no claude.ai or remote connector path, in its output or its README"
 });
 
 test("keeps every line setup prints to the copy rules", async () => {
-  for (const options of [{ yes: true }, { yes: true, environment: "production" }]) {
+  for (const options of [{ yes: true }, { yes: true, environment: "production" }, { yes: true, environment: "staging", said: "staging" }]) {
     const pc = computer({ bins: ["claude", "codex"], dirs: [".cursor", ".gemini/config"], interactive: true });
     await main("setup", options, pc.ctx);
     await main("remove", { yes: true }, pc.ctx);
@@ -593,10 +641,10 @@ test("with no assistant found, setup still signs in, marks the environment and p
   const flagged = computer({ files: { ".pg_service.conf": SERVICE } });
   assert.equal(await main("setup", { yes: true, environment: "staging" }, flagged.ctx), 1);
   assert.equal(existsSync(join(flagged.home, ENV_FILE)), false);
-  assert.match(flagged.output(), /Environment not marked: the mark is asked at a terminal\./);
+  assert.match(flagged.output(), /Environment not marked: without a terminal the mark needs the person's own words\./);
   const dry = computer({ files: { ".pg_service.conf": SERVICE } });
   assert.equal(await main("setup", { environment: "staging" }, { ...dry.ctx, dryRun: true }), 1);
-  assert.match(dry.output(), /Environment not marked: the mark is asked at a terminal\./);
+  assert.match(dry.output(), /Environment not marked: without a terminal the mark needs the person's own words\./);
   assert.deepEqual(dry.calls, [], "a dry run signs nothing in");
 
   const dryTerm = computer({ interactive: true });
