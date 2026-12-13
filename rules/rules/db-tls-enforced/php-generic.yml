@@ -13,3 +13,27 @@ rule:
   - kind: encapsed_string
     regex: '(?i)^["''](pgsql:[^"'']*[;:]|postgres(ql)?://[^"'']*[?&])sslmode=(disable|allow|prefer)\b'
 min_engine: 0.39.0
+---
+# T29 FP1 (T29-P1-C707): sslmode=require in a PDO pgsql: DSN or a Postgres URL (libpq underneath).
+# It encrypts but never checks the server's certificate, so anyone on the path can stand in for the database. The
+# practice asks for a client that verifies it (verify-ca or verify-full). A string that also names sslrootcert is
+# left alone (libpq then verifies the chain, as verify-ca does).
+id: db-tls-enforced.php-generic.tls-no-verify
+practice_id: db-tls-enforced
+language: php
+frameworks:
+- generic
+kind: violation
+rule:
+  any:
+  - kind: string
+    regex: '(?i)^["''](pgsql:[^"'']*[;:]|postgres(ql)?://[^"'']*[?&])sslmode=require\b'
+    not:
+      kind: string
+      regex: '(?i)sslrootcert='
+  - kind: encapsed_string
+    regex: '(?i)^["''](pgsql:[^"'']*[;:]|postgres(ql)?://[^"'']*[?&])sslmode=require\b'
+    not:
+      kind: encapsed_string
+      regex: '(?i)sslrootcert='
+min_engine: 0.39.0
