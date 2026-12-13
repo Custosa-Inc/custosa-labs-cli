@@ -158,3 +158,41 @@ test("every connection-variable name the reader knows, in every quoting, keeps o
   }
   assert.equal(n, names.length * 24);
 });
+
+// T29-P3-C1250: a libpq key=value string is read as libpq reads it, and the URL forms P3 named.
+
+test("a libpq string's user is the key user only, never a user= inside another key's quoted or escaped value", () => {
+  const cases = [
+    ["host=h password='x user=evil' dbname=d", null], // med: a piece of the password
+    ["host=h password=a\\ user=evil dbname=d", null], // med: libpq reads a backslash in an unquoted value as an escape
+    ["host=h application_name='x user=evil' user=app", "app"], // med: the role is app
+    ["host=h user='a\\'b'", "a'b"], // low 4: \' inside a quoted value
+    ["host=h user='a\\\\' password=x", "a\\"], // \\ inside a quoted value
+    ["host=h user = app password=x", "app"], // spaces around = as libpq allows
+    ["host=h user=a\\ b password=x", "a b"], // an escaped space in an unquoted value
+    ["host=h user=first user=app", "app"], // libpq keeps the last
+    ["host=h password='x user=evil", null], // an unclosed quote is malformed
+    ["host=h user=app password", null], // a key with no = is malformed
+    ["host=h user=app ='x'", null], // an = with no key is malformed
+  ];
+  for (const [value, want] of cases) assert.equal(user("DATABASE_URL", value), want, value);
+  assert.deepEqual(read("DATABASE_URL=\"host=h password='x user=ehr_app' user=EhrApp\"\n"), at("EhrApp"));
+  assert.equal(read("DATABASE_URL=\"host=h password='x user=ehr_app' dbname=d\"\n"), null);
+});
+
+test("a ?user= holding @ or / is no role; SQLAlchemy postgresql+driver URLs are read", () => {
+  for (const value of ["postgres://app:p@ss?user=leak@host/db", "postgres://h/d?user=a/b", "postgres://h/d?user=a@b"]) {
+    assert.equal(user("DATABASE_URL", value), null, value);
+  }
+  for (const scheme of ["postgresql+asyncpg", "postgresql+psycopg2", "postgresql+psycopg", "postgres+pg8000"]) {
+    assert.equal(user("DATABASE_URL", fill(`${scheme}://ehr_app:{P}@{H}/{D}`)), "ehr_app", scheme);
+  }
+  assert.equal(user("DATABASE_URL", fill("postgresql+://ehr_app:{P}@{H}/{D}")), null);
+});
+
+test("a role with a Unicode line or format control is no role", () => {
+  for (const c of ["\u0085", " ", " ", "​", "﻿", "‮"]) {
+    assert.equal(user("PGUSER", `ehr${c}app`), null, `U+${c.codePointAt(0).toString(16)}`);
+    assert.equal(user("DATABASE_URL", fill(`postgres://ehr${c}app:{P}@{H}/{D}`)), null);
+  }
+});
