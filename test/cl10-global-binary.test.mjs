@@ -99,3 +99,18 @@ test("CL10: no scope-restore code is left", () => {
   }
   assert.ok(CLIENTS.find((c) => c.id === "claude-code"));
 });
+
+test("CL10: doctor checks the custosa command and its version, with the install line when it is wrong", async () => {
+  const { runDoctor } = await import("../lib/doctor.mjs");
+  const says = async (which, version) => {
+    const home = mkdtempSync(join(tmpdir(), "custosa-cl10-doctor-"));
+    const lines = [];
+    await runDoctor({ env: { CUSTOSA_CONFIG_DIR: join(home, "c"), CUSTOSA_EVALUATOR_URL: "http://127.0.0.1:9", PGSERVICEFILE: "/nonexistent" },
+      home, platform: "linux", out: (l) => lines.push(l), offline: true, which: (c) => (c === "custosa" ? which : null),
+      run: (cmd, args) => ([cmd, ...args].join(" ") === "custosa --version" ? { status: 0, stdout: `${version}\n` } : { status: 1, stdout: "" }) });
+    return lines.filter((l) => /custosa command|npx/.test(l));
+  };
+  assert.deepEqual(await says("/usr/local/bin/custosa", VERSION), [`PASS  custosa command: ${VERSION} (/usr/local/bin/custosa)`]);
+  assert.deepEqual(await says("/usr/local/bin/custosa", "0.0.1"), [`WARN  custosa command: version 0.0.1 (/usr/local/bin/custosa), not ${VERSION}. Run ${INSTALL}.`]);
+  assert.deepEqual(await says(null, VERSION), [`WARN  custosa command: not installed, so no assistant can start the inspector. Run ${INSTALL}.`]);
+});

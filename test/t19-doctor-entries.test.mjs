@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runDoctor } from "../lib/doctor.mjs";
-import { NAME, VERSION } from "../lib/clients.mjs";
+import { NAME } from "../lib/clients.mjs";
 
 /* A home where only Codex is installed (its folder exists), with config.toml holding `toml` (none when null). */
 function codexHome(toml) {
@@ -25,14 +25,14 @@ async function doctor(home) {
   return { code, lines, entry: lines.filter((l) => /^\w+ +Codex entry:/.test(l)) };
 }
 
-const entryToml = (pkg) => `[mcp_servers.${NAME}]\ncommand = "npx"\nargs = ["-y", "${pkg}", "inspect", "--stdio"]\n`;
+const entryToml = (command, args) => `[mcp_servers.${NAME}]\ncommand = "${command}"\nargs = [${args.map((a) => `"${a}"`).join(", ")}]\n`;
 
 test("doctor entries: a config.toml that isn't valid TOML warns with the reason, the checks go on, and the file is left as it is", async () => {
   const broken = "model = \"o4\"\n[mcp_servers\n";
   const home = codexHome(broken);
   const { lines, entry } = await doctor(home);
   assert.equal(entry.length, 1, lines.join("\n"));
-  assert.match(entry[0], /^WARN  Codex entry: couldn't be read \(.*config\.toml: isn’t valid TOML, so it was left as it is\)\. Run npx custosa@latest setup, or set it up by hand\.$/);
+  assert.match(entry[0], /^WARN  Codex entry: couldn't be read \(.*config\.toml: isn’t valid TOML, so it was left as it is\)\. Run custosa setup, or set it up by hand\.$/);
   assert.ok(!lines.some((l) => /^\w+ +Assistants:/.test(l)), "one unreadable entry is not a failure of the whole block");
   // The checks after it still run.
   assert.ok(lines.some((l) => /^\w+ +Sign-in:/.test(l)));
@@ -51,11 +51,11 @@ test("doctor entries: a reason longer than 200 characters is cut at 200", async 
   assert.ok(reason.startsWith(join(deep, ".codex", "config.toml").slice(0, 100)));
 });
 
-test("doctor entries: Codex not set up, set up with this version, and set up with another", async () => {
-  assert.deepEqual((await doctor(codexHome(null))).entry, ["WARN  Codex entry: not set up. Run npx custosa@latest setup to add it."]);
-  assert.deepEqual((await doctor(codexHome(entryToml(`custosa@${VERSION}`)))).entry, [`PASS  Codex entry: set up (custosa@${VERSION})`]);
-  assert.deepEqual((await doctor(codexHome(entryToml("custosa@0.0.1")))).entry,
-    ["WARN  Codex entry: set up with a different command or version. Run npx custosa@latest setup to update it (its env and timeouts are kept)."]);
+test("doctor entries: Codex not set up, set up with the custosa command, and set up with another (an old npx entry)", async () => {
+  assert.deepEqual((await doctor(codexHome(null))).entry, ["WARN  Codex entry: not set up. Run custosa setup to add it."]);
+  assert.deepEqual((await doctor(codexHome(entryToml("custosa", ["inspect", "--stdio"])))).entry, ["PASS  Codex entry: set up (custosa inspect --stdio)"]);
+  assert.deepEqual((await doctor(codexHome(entryToml("npx", ["-y", "custosa@0.0.1", "inspect", "--stdio"])))).entry,
+    ["WARN  Codex entry: set up with a different command. Run custosa setup to update it."]);
 });
 
 test("doctor entries: no assistant installed gives the one Assistants line", async () => {

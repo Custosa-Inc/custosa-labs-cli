@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* npx custosa setup: add PHI Schema Check to the AI assistants on this computer. See ../README.md.
+/* custosa setup: add PHI Schema Check to the AI assistants on this computer. See ../README.md.
  * custosa inspect --stdio: the local inspector, a stdio MCP server the assistants start (../lib/inspector/server.mjs).
  * custosa inspect --document <dir>: the fact document for a checkout, built locally, on stdout (corpus scorer).
  * custosa rules test <dir>: checks a rule set against its fixtures (../lib/inspector/rules.mjs), for the evaluator's

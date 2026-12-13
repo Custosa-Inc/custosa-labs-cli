@@ -1,13 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chmodSync, rmSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, rmSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { main } from "../lib/setup.mjs";
 import { writeToken } from "../lib/inspector/auth.mjs";
 import { DEFAULT_EVALUATOR_URL } from "../lib/inspector/client.mjs";
 import { INSPECT, NAME, VERSION } from "../lib/clients.mjs";
-const PKG = `custosa@${VERSION}`; // the pinned package the entries start (CC1)
 import { codexAdd, codexRemove, codexServer, codexSetCommand } from "../lib/toml.mjs";
 import { parse, winQuote } from "../lib/cli.mjs";
 import { ENVIRONMENTS, environmentFor, readEnvironment, saidProblem, serviceFingerprint, writeEnvironment } from "../lib/inspector/environment.mjs";
@@ -22,16 +21,17 @@ const plain = (t) => t;
 /* replies in turn, the last one repeating */
 const sequence = (...replies) => { let i = 0; return () => replies[Math.min(i++, replies.length - 1)]; };
 /* the local inspector, exactly as setup starts it */
-const STDIO = { command: "npx", args: ["-y", PKG, "inspect", "--stdio"] };
+const STDIO = { command: "custosa", args: ["inspect", "--stdio"] };
 const OLD = "https://mcp.custosa.com/mcp";
-const OLD_STDIO = { command: "npx", args: ["-y", "custosa@0.0.1", "inspect", "--stdio"] };
-const CLAUDE_ADD = `claude mcp add --scope user ${NAME} -- npx -y ${PKG} inspect --stdio`;
-const CLAUDE_OURS = { status: 0, stdout: `${NAME}:\n  Scope: User config\n  Type: stdio\n  Command: npx\n  Args: -y ${PKG} inspect --stdio\n` };
+const OLD_STDIO = { command: "npx", args: ["-y", "custosa@0.0.1", "inspect", "--stdio"] }; // an entry from before T29 CL10
+const CLAUDE_ADD = `claude mcp add --scope user ${NAME} -- custosa inspect --stdio`;
+const CLAUDE_OURS = { status: 0, stdout: `${NAME}:\n  Scope: User config\n  Type: stdio\n  Command: custosa\n  Args: inspect --stdio\n` };
 const CODEX_TIMEOUT_LINES = "startup_timeout_sec = 60\ntool_timeout_sec = 300\n"; // CC1
-const CODEX_ENTRY = `[mcp_servers.${NAME}]\ncommand = "npx"\nargs = ["-y", "${PKG}", "inspect", "--stdio"]\n${CODEX_TIMEOUT_LINES}`;
+const CODEX_ENTRY = `[mcp_servers.${NAME}]\ncommand = "custosa"\nargs = ["inspect", "--stdio"]\n${CODEX_TIMEOUT_LINES}`;
 
 /* A pretend computer: a temporary home folder, the commands on its PATH, and a record of every command run. */
-function computer({ bins = [], dirs = [], files = {}, interactive = false, answers = [], replies = {}, picks = [], typed = [] } = {}) {
+/* The custosa command is on the PATH at this version (T29 CL10) unless noCustosa; its version check is not recorded in calls. */
+function computer({ bins = [], dirs = [], files = {}, interactive = false, answers = [], replies = {}, picks = [], typed = [], noCustosa = false } = {}) {
   const home = mkdtempSync(join(tmpdir(), "custosa-cli-"));
   for (const d of dirs) mkdirSync(join(home, d), { recursive: true });
   for (const [f, text] of Object.entries(files)) { mkdirSync(dirname(join(home, f)), { recursive: true }); writeFileSync(join(home, f), text); }
@@ -39,9 +39,10 @@ function computer({ bins = [], dirs = [], files = {}, interactive = false, answe
   const ctx = {
     home, platform: "darwin", env: {}, self: ["custosa"], interactive, dryRun: false, now: new Date("2026-10-09T12:00:00Z"),
     style: { bold: plain, dim: plain, green: plain, red: plain, yellow: plain },
-    which: (c) => (bins.includes(c) ? `/usr/local/bin/${c}` : null),
+    which: (c) => (bins.includes(c) || (c === "custosa" && !noCustosa) ? `/usr/local/bin/${c}` : null),
     run(cmd, args, options = {}) {
       const line = [cmd, ...args].join(" ");
+      if (line === "custosa --version") return { status: 0, stdout: `${VERSION}\n` };
       calls.push(options.interactive ? `${line} (in terminal)` : line);
       const reply = typeof replies[line] === "function" ? replies[line]() : replies[line];
       return reply ?? { status: line.startsWith("claude mcp get") ? 1 : 0, stdout: "" };
@@ -63,9 +64,9 @@ test("adds PHI Schema Check to every assistant it finds, each in its own format"
   assert.deepEqual(pc.json(CURSOR), { mcpServers: { [NAME]: STDIO } });
   assert.deepEqual(pc.json(ANTIGRAVITY), { mcpServers: { [NAME]: STDIO } });
   assert.equal(pc.read(CODEX), CODEX_ENTRY);
-  assert.deepEqual(INSPECT, ["npx", "-y", PKG, "inspect", "--stdio"]);
+  assert.deepEqual(INSPECT, ["custosa", "inspect", "--stdio"]);
   assert.doesNotMatch(JSON.stringify([pc.calls, pc.read(CURSOR), pc.read(ANTIGRAVITY), pc.read(CODEX)]), /https?:|--transport|serverUrl/);
-  assert.match(pc.output(), /Sign in  Run npx custosa login in a terminal/);
+  assert.match(pc.output(), /Sign in  Run custosa login in a terminal/);
   assert.doesNotMatch(pc.output(), /mcp login|\/mcp auth|Authenticate/);
   assert.match(pc.output(), /Use PHI Schema Check to review how this app handles patient data\./  /* the check-first prompt */);
   // top-ups start at $5.
@@ -122,7 +123,7 @@ test("a second run finds it already set up and changes nothing", async () => {
   assert.equal(pc.read(CURSOR), before);
   assert.deepEqual(pc.calls.slice(calls), [`claude mcp get ${NAME}`]);
   assert.match(pc.output(), /Cursor\s+already set up/);
-  assert.match(pc.output(), /Sign in  Run npx custosa login in a terminal/);
+  assert.match(pc.output(), /Sign in  Run custosa login in a terminal/);
   assert.equal(readdirSync(join(pc.home, ".cursor")).length, 1, "no backup when nothing changed");
 });
 
@@ -173,28 +174,15 @@ test("an entry with our command and args plus the old hosted address is foreign:
 });
 
 test("counts only an exact entry as set up: a near miss is replaced", async () => {
-  for (const near of [{ command: "npx", args: ["custosa", "inspect", "--stdio"] }, { command: "npx", args: [...STDIO.args, "--extra"] }, { command: "node", args: STDIO.args }]) {
+  for (const near of [OLD_STDIO, { command: "npx", args: ["custosa", "inspect", "--stdio"] }, { command: "npx", args: [...STDIO.args, "--extra"] }, { command: "node", args: STDIO.args }]) {
     const pc = computer({ files: { [CURSOR]: JSON.stringify({ mcpServers: { [NAME]: near } }) } });
     assert.equal(await main("setup", { yes: true, clients: ["cursor"] }, pc.ctx), 0);
     assert.deepEqual(pc.json(CURSOR).mcpServers[NAME], STDIO);
   }
-  const nearReply = () => sequence(...Array(2).fill({ status: 0, stdout: `  Scope: User config\n  Command: npx\n  Args: -y ${PKG} inspect --stdio --extra\n` }), { status: 1 });
-  const nearEntry = { type: "stdio", command: "npx", args: [...STDIO.args, "--extra"], env: { K: "v" } };
-  const claude = computer({ bins: ["claude"], files: { ".claude.json": JSON.stringify({ mcpServers: { [NAME]: nearEntry } }) }, replies: { [`claude mcp get ${NAME}`]: nearReply() } });
+  const nearReply = { status: 0, stdout: `  Scope: User config\n  Command: custosa\n  Args: inspect --stdio --extra\n` };
+  const claude = computer({ bins: ["claude"], replies: { [`claude mcp get ${NAME}`]: nearReply } });
   assert.equal(await main("setup", { yes: true }, claude.ctx), 0);
-  assert.deepEqual(claude.calls.slice(1), [`claude mcp get ${NAME}`, `claude mcp remove ${NAME} --scope user`, `claude mcp get ${NAME}`,
-    `claude mcp add-json --scope user ${NAME} ${JSON.stringify({ type: "stdio", ...STDIO, env: { K: "v" } })}`]);
-  assert.match(claude.output(), /updated in Claude Code’s user scope, each entry keeping its env and other settings/);
-  // M-A: a local inspector entry setup can't read from its file is left alone, with the manual steps, never re-added without its env
-  const unread = computer({ bins: ["claude"], replies: { [`claude mcp get ${NAME}`]: nearReply() } });
-  assert.equal(await main("setup", { yes: true }, unread.ctx), 1);
-  assert.ok(!unread.calls.some((c) => /mcp (remove|add)/.test(c)), unread.calls.join("\n"));
-  assert.match(unread.output(), /can’t read it from ~\/\.claude\.json, so it was left as it is rather than lose its env/);
-  // with CLAUDE_CONFIG_DIR set, the message names the file setup read there.
-  const moved = computer({ bins: ["claude"], replies: { [`claude mcp get ${NAME}`]: nearReply() } });
-  moved.ctx.env = { ...moved.ctx.env, CLAUDE_CONFIG_DIR: "/cfg/claude" };
-  assert.equal(await main("setup", { yes: true }, moved.ctx), 1);
-  assert.match(moved.output(), /can’t read it from \/cfg\/claude\/\.claude\.json, so it was left as it is/);
+  assert.deepEqual(claude.calls.slice(1), [`claude mcp get ${NAME}`, `claude mcp remove ${NAME} --scope user`, CLAUDE_ADD]);
 });
 
 test("leaves a file it can't rewrite exactly alone and points to the manual steps", async () => {
@@ -233,7 +221,7 @@ test("asks before changing anything, and only signs in when the person is at the
   assert.equal(await main("setup", {}, here.ctx), 0);
   assert.deepEqual(here.asked, ["Add PHI Schema Check to Claude Code and Cursor?", "Sign in to PHI Schema Check now? It gives you a code to enter in your browser."]);
   assert.equal(here.calls.at(-1), "custosa login (in terminal)");
-  assert.doesNotMatch(here.output(), /Run npx custosa login/);
+  assert.doesNotMatch(here.output(), /Run custosa login/);
 });
 
 /* The sign-in is `custosa login`, run as its own process; setup only checks whether a sign-in file is there. */
@@ -247,17 +235,17 @@ test("signs in once through custosa login, in the terminal, only when the person
 
   const failed = computer({ dirs: [".cursor"], interactive: true, replies: { "custosa login": { status: 1 } } });
   assert.equal(await main("setup", { yes: true }, failed.ctx), 0);
-  assert.match(failed.output(), /Sign in  Run npx custosa login in a terminal/);
+  assert.match(failed.output(), /Sign in  Run custosa login in a terminal/);
 
   const notNow = computer({ dirs: [".cursor"], interactive: true, answers: [true, false] });
   assert.equal(await main("setup", {}, notNow.ctx), 0);
   assert.deepEqual(notNow.calls, []);
-  assert.match(notNow.output(), /Sign in  Run npx custosa login in a terminal/);
+  assert.match(notNow.output(), /Sign in  Run custosa login in a terminal/);
 
   const unattended = computer({ dirs: [".cursor"] });
   assert.equal(await main("setup", { yes: true }, unattended.ctx), 0);
   assert.deepEqual(unattended.calls, []);
-  assert.match(unattended.output(), /Sign in  Run npx custosa login in a terminal/);
+  assert.match(unattended.output(), /Sign in  Run custosa login in a terminal/);
 
   const dry = computer({ dirs: [".cursor"], interactive: true });
   assert.equal(await main("setup", { yes: true }, { ...dry.ctx, dryRun: true }), 0);
@@ -272,11 +260,11 @@ test("never opens, prints or stores the sign-in token, and skips the sign-in whe
   signIn(join(pc.home, ".config/custosa"));
   assert.equal(await main("setup", { yes: true }, pc.ctx), 0);
   assert.deepEqual(pc.calls, []);
-  assert.match(pc.output(), /Signed in on this computer already\. To sign in anew, run npx custosa login\./);
+  assert.match(pc.output(), /Signed in on this computer already\. To sign in anew, run custosa login\./);
   assert.doesNotMatch(pc.output(), new RegExp(SECRET));
   assert.equal(pc.read(TOKEN).trim(), SECRET);
   assert.equal(await main("remove", { yes: true }, pc.ctx), 0);
-  assert.match(pc.output(), /still signed in\. To remove the sign-in too, run npx custosa logout/);
+  assert.match(pc.output(), /still signed in\. To remove the sign-in too, run custosa logout/);
 
   const fresh = computer({ dirs: [".cursor"], interactive: true });
   await main("setup", { yes: true }, fresh.ctx);
@@ -613,8 +601,8 @@ test("uses each assistant's own command when it is installed, and Gemini CLI's s
   const pc = computer({ bins: ["codex", "code", "gemini"], files: { ".gemini/settings.json": JSON.stringify({ theme: "x" }) } });
   assert.equal(await main("setup", { yes: true }, pc.ctx), 0);
   assert.deepEqual(pc.calls, [
-    `codex mcp add ${NAME} -- npx -y ${PKG} inspect --stdio`,
-    `code --add-mcp {"name":"${NAME}","type":"stdio","command":"npx","args":["-y","${PKG}","inspect","--stdio"]}`,
+    `codex mcp add ${NAME} -- custosa inspect --stdio`,
+    `code --add-mcp {"name":"${NAME}","type":"stdio","command":"custosa","args":["inspect","--stdio"]}`,
   ]);
   assert.deepEqual(pc.json(".gemini/settings.json"), { theme: "x", mcpServers: { [NAME]: STDIO } });
   assert.equal(await main("remove", { yes: true, clients: ["gemini-cli"] }, pc.ctx), 0);
@@ -695,12 +683,12 @@ test("with no assistant found, setup still signs in, marks the environment and p
 });
 
 test("reads and edits only our tables in Codex's config.toml", () => {
-  assert.deepEqual(codexServer(`[mcp_servers."${NAME}"]\ncommand = "npx" # ours\nargs = ["-y", "${PKG}", "inspect", "--stdio",]\n`, NAME), { found: true, command: "npx", args: STDIO.args });
+  assert.deepEqual(codexServer(`[mcp_servers."${NAME}"]\ncommand = "custosa" # ours\nargs = ["inspect", "--stdio",]\n`, NAME), { found: true, command: "custosa", args: STDIO.args });
   assert.deepEqual(codexServer(`[other]\nx = 1\n`, NAME), { found: false, command: null, args: null });
   assert.equal(codexServer(`mcp_servers.${NAME}.url = "${OLD}"\n`, NAME).other, true);
   assert.equal(codexServer(`[mcp_servers.${NAME}]\nargs = [\n  "-y",\n]\n`, NAME).other, true, "args over several lines are left for a person");
-  assert.equal(codexAdd(`a = 1`, NAME, "npx", STDIO.args), `a = 1\n\n${CODEX_ENTRY}`);
-  assert.equal(codexSetCommand(`[mcp_servers.${NAME}]\ncommand = "old"\nargs = ["a"]\n[x]\nurl = "keep"\n`, NAME, "npx", STDIO.args), `${CODEX_ENTRY}[x]\nurl = "keep"\n`);
+  assert.equal(codexAdd(`a = 1`, NAME, "custosa", STDIO.args), `a = 1\n\n${CODEX_ENTRY}`);
+  assert.equal(codexSetCommand(`[mcp_servers.${NAME}]\ncommand = "old"\nargs = ["a"]\n[x]\nurl = "keep"\n`, NAME, "custosa", STDIO.args), `${CODEX_ENTRY}[x]\nurl = "keep"\n`);
   assert.equal(codexRemove(`a = 1\n\n[mcp_servers.${NAME}]\nurl = "u"\n\n[mcp_servers.${NAME}.http_headers]\nX = "y"\n\n[b]\nc = 2\n`, NAME), `a = 1\n\n[b]\nc = 2\n`);
 });
 
@@ -732,7 +720,7 @@ test("leaves an unparsable Codex config.toml exactly as it is, prints the manual
 
 test("reads quoted keys, literal strings and CRLF in Codex's config.toml, refuses multi-line strings, and keeps a comment above the next table", async () => {
   assert.deepEqual(codexServer(`[mcp_servers.${NAME}]\n"command" = "node"\n`, NAME), { found: true, command: "node", args: null });
-  assert.deepEqual(codexServer(`[mcp_servers.${NAME}]\ncommand = 'npx'\nargs = ['-y', '${PKG}', 'inspect', '--stdio']\n`, NAME), { found: true, command: "npx", args: STDIO.args });
+  assert.deepEqual(codexServer(`[mcp_servers.${NAME}]\ncommand = 'custosa'\nargs = ['inspect', '--stdio']\n`, NAME), { found: true, command: "custosa", args: STDIO.args });
   assert.equal(codexServer(`[mcp_servers.${NAME}]\ncommand = """\nnpx"""\n`, NAME).other, true);
   assert.equal(codexServer(`[mcp_servers.${NAME}]\ncommand = 42\n`, NAME).other, true);
   const crlf = computer({ dirs: [".codex"], files: { [CODEX]: `[profiles.x]\r\nmodel = "o3"\r\n` } });
@@ -740,7 +728,7 @@ test("reads quoted keys, literal strings and CRLF in Codex's config.toml, refuse
   assert.equal(crlf.read(CODEX), `[profiles.x]\r\nmodel = "o3"\r\n\r\n${CODEX_ENTRY.replace(/\n/g, "\r\n")}`);
   const note = `${CODEX_ENTRY}\n# GitHub: keep this note\n[mcp_servers.github]\ncommand = "gh"\n`;
   assert.equal(codexRemove(note, NAME), `# GitHub: keep this note\n[mcp_servers.github]\ncommand = "gh"\n`);
-  assert.equal(codexSetCommand(`[mcp_servers.${NAME}]\ncommand = "old"\n# next\n[x]\n`, NAME, "npx", STDIO.args), `${CODEX_ENTRY}# next\n[x]\n`);
+  assert.equal(codexSetCommand(`[mcp_servers.${NAME}]\ncommand = "old"\n# next\n[x]\n`, NAME, "custosa", STDIO.args), `${CODEX_ENTRY}# next\n[x]\n`);
 });
 
 test("keeps every other key on our entry, replaces only command and args, and never calls it an old address", async () => {
@@ -757,63 +745,34 @@ test("keeps every other key on our entry, replaces only command and args, and ne
   assert.doesNotMatch(other.output(), /old address/);
 });
 
-test("on Windows, starts npx through cmd /c in every assistant", async () => {
-  const win = { command: "cmd", args: ["/c", "npx", "-y", PKG, "inspect", "--stdio"] };
+test("on Windows, starts the custosa command through cmd /c in every assistant", async () => {
+  const win = { command: "cmd", args: ["/c", "custosa", "inspect", "--stdio"] };
   const pc = computer({ bins: ["claude", "codex", "code"], dirs: [".cursor", ".gemini/config"] });
   pc.ctx.platform = "win32";
   pc.ctx.env = { APPDATA: join(pc.home, "AppData") };
   assert.equal(await main("setup", { yes: true }, pc.ctx), 0);
   assert.deepEqual(pc.calls.filter((c) => !c.startsWith("claude mcp get")), [
-    `claude mcp add --scope user ${NAME} -- cmd /c npx -y ${PKG} inspect --stdio`,
-    `codex mcp add ${NAME} -- cmd /c npx -y ${PKG} inspect --stdio`,
-    `code --add-mcp {"name":"${NAME}","type":"stdio","command":"cmd","args":["/c","npx","-y","${PKG}","inspect","--stdio"]}`,
+    `claude mcp add --scope user ${NAME} -- cmd /c custosa inspect --stdio`,
+    `codex mcp add ${NAME} -- cmd /c custosa inspect --stdio`,
+    `code --add-mcp {"name":"${NAME}","type":"stdio","command":"cmd","args":["/c","custosa","inspect","--stdio"]}`,
   ]);
   assert.deepEqual(pc.json(CURSOR).mcpServers[NAME], win);
   assert.deepEqual(pc.json(ANTIGRAVITY).mcpServers[NAME], win);
   const file = computer({ dirs: [".codex"] });
   file.ctx.platform = "win32";
   assert.equal(await main("setup", { yes: true, clients: ["codex"] }, file.ctx), 0);
-  assert.equal(file.read(CODEX), `[mcp_servers.${NAME}]\ncommand = "cmd"\nargs = ["/c", "npx", "-y", "${PKG}", "inspect", "--stdio"]\n${CODEX_TIMEOUT_LINES}`);
+  assert.equal(file.read(CODEX), `[mcp_servers.${NAME}]\ncommand = "cmd"\nargs = ["/c", "custosa", "inspect", "--stdio"]\n${CODEX_TIMEOUT_LINES}`);
   assert.equal(await main("setup", { yes: true, clients: ["codex"] }, file.ctx), 0);
   assert.match(file.output(), /Codex\s+already set up/);
-});
-
-test("removes an old Claude Code entry only from the scope claude mcp get reports, and never ours when it is shadowed", async () => {
-  // an old local entry shadows ours in user scope: only the local one goes, nothing is added
-  const oldLocal = { status: 0, stdout: `${NAME}:\n  Scope: Local config (private to you in this project)\n  Type: stdio\n  Command: npx\n  Args: ${OLD_STDIO.args.join(" ")}\n` };
-  const shadow = computer({ bins: ["claude"], files: { ".claude.json": JSON.stringify({ projects: { "/repo": { mcpServers: { [NAME]: OLD_STDIO } } } }) },
-    replies: { [`claude mcp get ${NAME}`]: sequence(oldLocal, oldLocal, CLAUDE_OURS) } });
-  shadow.ctx.cwd = "/repo";
-  assert.equal(await main("setup", { yes: true }, shadow.ctx), 0);
-  assert.deepEqual(shadow.calls.slice(1), [`claude mcp get ${NAME}`, `claude mcp remove ${NAME} --scope local`, `claude mcp get ${NAME}`]);
-  assert.doesNotMatch(shadow.calls.join("\n"), /--scope user|mcp add/);
-  assert.match(shadow.output(), /the old entry was removed from Claude Code’s local scope/);
-
-  // the same, with env on the old local entry: it was in effect here, so it comes back in the local scope as ours
-  const env = { CUSTOSA_PROJECT_ROOT: "/repo" };
-  const kept = computer({ bins: ["claude"], files: { ".claude.json": JSON.stringify({ projects: { "/repo": { mcpServers: { [NAME]: { ...OLD_STDIO, env } } } } }) },
-    replies: { [`claude mcp get ${NAME}`]: sequence(oldLocal, oldLocal, CLAUDE_OURS) } });
-  kept.ctx.cwd = "/repo";
-  assert.equal(await main("setup", { yes: true }, kept.ctx), 0);
-  assert.deepEqual(kept.calls.slice(1), [`claude mcp get ${NAME}`, `claude mcp remove ${NAME} --scope local`, `claude mcp get ${NAME}`,
-    `claude mcp add-json --scope local ${NAME} ${JSON.stringify({ type: "stdio", ...STDIO, env })}`]);
-  assert.doesNotMatch(kept.calls.join("\n"), /--scope user/);
-  assert.match(kept.output(), /updated in Claude Code’s local scope, keeping its env and other settings/);
-
-  // no scope we can read: nothing is removed, and the person is told how
-  const none = computer({ bins: ["claude"], replies: { [`claude mcp get ${NAME}`]: { status: 0, stdout: `URL: ${OLD}` } } });
-  assert.equal(await main("setup", { yes: true }, none.ctx), 1);
-  assert.doesNotMatch(none.calls.join("\n"), /mcp remove|mcp add/);
-  assert.match(none.output(), /didn’t say which scope holds the entry\. Remove it with claude mcp remove custosa-phi-schema-check --scope <user\|local\|project>/);
 });
 
 /* A stateful stand-in for `claude mcp get|add|remove` across its three scopes (local shadows project shadows user). */
 const LABEL = { user: "User config (available in all your projects)", local: "Local config (private to you in this project)", project: "Project config (shared via .mcp.json)" };
 function claudeState(pc, state) {
-  pc.ctx.which = (c) => (c === "claude" ? "/x/claude" : null);
-  pc.ctx.cwd = "/repo";
+  pc.ctx.which = (c) => (c === "claude" || c === "custosa" ? `/x/${c}` : null);
   pc.ctx.run = (cmd, args) => {
     const line = [cmd, ...args].join(" ");
+    if (line === "custosa --version") return { status: 0, stdout: `${VERSION}\n` };
     pc.calls.push(line);
     const [, verb] = args;
     const scopeArg = args[args.indexOf("--scope") + 1];
@@ -825,49 +784,45 @@ function claudeState(pc, state) {
     }
     if (verb === "remove") { if (!state[scopeArg]) return { status: 1, stdout: "" }; state[scopeArg] = null; return { status: 0, stdout: "" }; }
     if (verb === "add") { if (state[scopeArg]) return { status: 1, stdout: "" }; const dd = args.indexOf("--"); state[scopeArg] = { command: args[dd + 1], args: args.slice(dd + 2) }; return { status: 0, stdout: "" }; }
-    if (verb === "add-json") { if (state[scopeArg]) return { status: 1, stdout: "" }; state[scopeArg] = JSON.parse(args.at(-1)); return { status: 0, stdout: "" }; }
     return { status: 2, stdout: "" };
   };
   return state;
 }
 
-test("asks before removing an entry from the repository's shared .mcp.json, and without --yes or a terminal leaves it", async () => {
-  const inRepo = (pc) => { pc.ctx.cwd = join(pc.home, "repo"); return join(pc.ctx.cwd, ".mcp.json"); };
-  const unattended = computer({ files: { "repo/.mcp.json": JSON.stringify({ mcpServers: { [NAME]: OLD_STDIO } }) } });
-  const s1 = claudeState(unattended, { project: OLD_STDIO });
-  inRepo(unattended);
-  assert.equal(await main("setup", { yes: false, clients: ["claude-code"] }, unattended.ctx), 1);
-  const asked = computer({ interactive: true, answers: [true, false], files: { "repo/.mcp.json": JSON.stringify({ mcpServers: { [NAME]: OLD_STDIO } }) } });
-  const s2 = claudeState(asked, { project: OLD_STDIO });
-  const file = inRepo(asked);
-  assert.equal(await main("setup", { clients: ["claude-code"] }, asked.ctx), 1);
-  assert.deepEqual(asked.asked.slice(0, 2), ["Add PHI Schema Check to Claude Code?", `Remove it from ${file}?`]);
-  assert.deepEqual(s2, { project: OLD_STDIO });
-  assert.ok(asked.output().includes(`left the project-scope entry in ${file} as it is. Run setup again with --yes to remove it, or edit that file yourself`));
-  assert.deepEqual(s1, { project: OLD_STDIO });
-});
-
-test("remove takes our entry out of every scope it is in, as claude mcp get reports them", async () => {
-  const pc = computer();
-  const state = claudeState(pc, { local: STDIO, user: STDIO });
-  assert.equal(await main("remove", { yes: true, clients: ["claude-code"] }, pc.ctx), 0);
-  assert.deepEqual(state, { local: null, user: null });
-  assert.deepEqual(pc.calls.filter((c) => c.includes("remove")), [`claude mcp remove ${NAME} --scope local`, `claude mcp remove ${NAME} --scope user`]);
-  assert.match(pc.output(), /removed from Claude Code’s local and user scopes/);
+test("Claude Code: setup and remove touch only the user scope; an entry in another scope is named with its command", async () => {
+  const user = computer();
+  const s1 = claudeState(user, { user: STDIO });
+  assert.equal(await main("remove", { yes: true, clients: ["claude-code"] }, user.ctx), 0, user.output());
+  assert.deepEqual(s1, { user: null });
+  const both = computer();
+  const s2 = claudeState(both, { local: STDIO, user: STDIO });
+  assert.equal(await main("remove", { yes: true, clients: ["claude-code"] }, both.ctx), 1);
+  assert.deepEqual(s2, { local: STDIO, user: STDIO });
+  assert.match(both.output(), new RegExp(`Claude Code has a ${NAME} entry in its local scope\\. Run claude mcp remove ${NAME} --scope local\\.`));
+  // an old user entry under a newer local one: the local one is named, the user one left for the next run
+  const shadow = computer();
+  const s3 = claudeState(shadow, { local: OLD_STDIO, user: OLD_STDIO });
+  assert.equal(await main("setup", { yes: true, clients: ["claude-code"] }, shadow.ctx), 1);
+  assert.deepEqual(s3, { local: OLD_STDIO, user: OLD_STDIO });
+  assert.match(shadow.output(), /an older custosa-phi-schema-check entry in its local scope\. Run claude mcp remove custosa-phi-schema-check --scope local, then custosa setup\./);
+  // no scope it can read: nothing changes, and the person is told how
+  const none = computer({ bins: ["claude"], replies: { [`claude mcp get ${NAME}`]: { status: 0, stdout: `URL: ${OLD}` } } });
+  assert.equal(await main("setup", { yes: true }, none.ctx), 1);
+  assert.doesNotMatch(none.calls.join("\n"), /mcp remove|mcp add/);
+  assert.match(none.output(), /in its unknown scope\. Run claude mcp remove custosa-phi-schema-check --scope <user\|local\|project>, then custosa setup\./);
 });
 
 test("a dry run says an outdated entry would be updated, and an entry with a non-stdio type is not ours", async () => {
   const pc = computer({ files: { [CURSOR]: JSON.stringify({ mcpServers: { [NAME]: { url: OLD } } }) } });
   assert.equal(await main("setup", { clients: ["cursor"] }, { ...pc.ctx, dryRun: true }), 0);
   assert.match(pc.output(), /Cursor\s+would be updated/);
-  // a dry run removes nothing from Claude Code, so it never says the old entry was removed.
-  const cc = computer({ files: { ".claude.json": JSON.stringify({ mcpServers: { [NAME]: OLD_STDIO } }) } });
+  // a dry run removes nothing from Claude Code.
+  const cc = computer();
   const ccState = claudeState(cc, { user: OLD_STDIO });
   const ccRc = await main("setup", { clients: ["claude-code"] }, { ...cc.ctx, dryRun: true });
   assert.equal(ccRc, 0, cc.output());
   assert.deepEqual(ccState, { user: OLD_STDIO });
-  assert.doesNotMatch(cc.output(), /was removed/);
-  assert.match(cc.output(), /the old entry would be removed from Claude Code’s user scope/);
+  assert.match(cc.output(), /Claude Code\s+would be updated/);
   const typed = computer({ files: { [VSCODE]: JSON.stringify({ servers: { [NAME]: { type: "sse", ...STDIO } } }) } });
   assert.equal(await main("setup", { yes: true, clients: ["vscode"] }, typed.ctx), 0);
   assert.match(typed.output(), /VS Code\s+set up with a different command, will update it/);
@@ -975,132 +930,13 @@ test("offers no lane agent: the response contract has no lanes", async () => {
   assert.equal(existsSync(new URL("../lib/phisc-lane.md", import.meta.url)), false);
 });
 
-/* M1: a version bump keeps what the person set on the entry. */
-const UNPINNED = { command: "npx", args: ["-y", "custosa@0.0.9", "inspect", "--stdio"] };
-const USER_ENV = { CUSTOSA_PROJECT_ROOT: "/work/app", OTHER: "1" };
-
-test("upgrade, Claude Code: an entry pinned to another version keeps its scope and env (add-json), never moved to user", async () => {
-  for (const scope of ["local", "user", "project"]) {
-    const old = { type: "stdio", ...UNPINNED, env: USER_ENV };
-    const files = scope === "project" ? {} : { ".claude.json": JSON.stringify(scope === "user" ? { mcpServers: { [NAME]: old } } : { projects: { "/repo": { mcpServers: { [NAME]: old } } } }) };
-    const pc = computer({ files });
-    const state = claudeState(pc, { [scope]: { ...UNPINNED } });
-    if (scope === "project") { // the repository's shared file: written back where it was
-      mkdirSync(join(pc.home, "repo"), { recursive: true });
-      pc.ctx.cwd = join(pc.home, "repo");
-      writeFileSync(join(pc.home, "repo", ".mcp.json"), JSON.stringify({ mcpServers: { [NAME]: old } }));
-    }
-    assert.equal(await main("setup", { yes: true, clients: ["claude-code"] }, pc.ctx), 0, pc.output());
-    assert.deepEqual(state[scope], { type: "stdio", ...STDIO, env: USER_ENV }, scope);
-    for (const other of ["local", "user", "project"].filter((x) => x !== scope)) assert.ok(!state[other], `${scope}: nothing added in ${other}`);
-    assert.ok(pc.calls.some((c) => c.startsWith(`claude mcp add-json --scope ${scope} ${NAME} `)), pc.calls.join("\n"));
-  }
-});
-
+/* M1: an update keeps what the person set on a Codex entry. */
 test("upgrade, Codex with its command installed: config.toml is edited in place; env and a person's timeout stay", async () => {
   const before = `model = "o4"\n\n[mcp_servers.${NAME}]\ncommand = "npx"\nargs = ["-y", "custosa@0.0.9", "inspect", "--stdio"]\ntool_timeout_sec = 900\n\n[mcp_servers.${NAME}.env]\nCUSTOSA_PROJECT_ROOT = "/work/app"\n`;
   const pc = computer({ bins: ["codex"], files: { [CODEX]: before } });
   assert.equal(await main("setup", { yes: true, clients: ["codex"] }, pc.ctx), 0, pc.output());
   assert.deepEqual(pc.calls.filter((c) => c.startsWith("codex")), [], "no codex mcp remove or add");
-  assert.equal(pc.read(CODEX), `model = "o4"\n\n[mcp_servers.${NAME}]\ncommand = "npx"\nargs = ["-y", "${PKG}", "inspect", "--stdio"]\nstartup_timeout_sec = 60\ntool_timeout_sec = 900\n\n[mcp_servers.${NAME}.env]\nCUSTOSA_PROJECT_ROOT = "/work/app"\n`);
+  assert.equal(pc.read(CODEX), `model = "o4"\n\n[mcp_servers.${NAME}]\ncommand = "custosa"\nargs = ["inspect", "--stdio"]\nstartup_timeout_sec = 60\ntool_timeout_sec = 900\n\n[mcp_servers.${NAME}.env]\nCUSTOSA_PROJECT_ROOT = "/work/app"\n`);
   assert.equal(await main("setup", { yes: true, clients: ["codex"] }, pc.ctx), 0);
   assert.match(pc.output(), /Codex\s+already set up/);
-});
-
-test("M-A: Claude Code upgrades find a local entry keyed at the git root above (or the real path of) the working directory", async () => {
-  const repoRoot = realpathSync(mkdtempSync(join(tmpdir(), "custosa-gitroot-")));
-  mkdirSync(join(repoRoot, ".git"));
-  mkdirSync(join(repoRoot, "packages", "web"), { recursive: true });
-  const pc = computer({ files: { ".claude.json": JSON.stringify({ projects: { [repoRoot]: { mcpServers: { [NAME]: { type: "stdio", ...UNPINNED, env: USER_ENV } } } } }) } });
-  const state = claudeState(pc, { local: { ...UNPINNED } });
-  pc.ctx.cwd = join(repoRoot, "packages", "web");
-  assert.equal(await main("setup", { yes: true, clients: ["claude-code"] }, pc.ctx), 0, pc.output());
-  assert.deepEqual(state.local, { type: "stdio", ...STDIO, env: USER_ENV });
-  // no git root: a key above the working directory is not taken; setup stops with the manual steps
-  const loose = computer({ files: { ".claude.json": JSON.stringify({ projects: { "/nowhere-xyz/app": { mcpServers: { [NAME]: { type: "stdio", ...UNPINNED, env: USER_ENV } } } } }) } });
-  const s0 = claudeState(loose, { local: { ...UNPINNED } });
-  loose.ctx.cwd = "/nowhere-xyz/app/packages/web";
-  assert.equal(await main("setup", { yes: true, clients: ["claude-code"] }, loose.ctx), 1);
-  assert.deepEqual(s0.local, { ...UNPINNED }, "left as it was");
-  // a symlinked working directory: found through its real path
-  const real = realpathSync(mkdtempSync(join(tmpdir(), "custosa-real-")));
-  const link = join(tmpdir(), `custosa-link-${process.pid}-${Date.now()}`);
-  symlinkSync(real, link);
-  const viaLink = computer({ files: { ".claude.json": JSON.stringify({ projects: { [real]: { mcpServers: { [NAME]: { type: "stdio", ...UNPINNED, env: USER_ENV } } } } }) } });
-  const s2 = claudeState(viaLink, { local: { ...UNPINNED } });
-  viaLink.ctx.cwd = link;
-  assert.equal(await main("setup", { yes: true, clients: ["claude-code"] }, viaLink.ctx), 0, viaLink.output());
-  assert.deepEqual(s2.local, { type: "stdio", ...STDIO, env: USER_ENV });
-});
-
-test("M-A: a user entry and a local override are both restored, each with its own env", async () => {
-  const userEntry = { type: "stdio", ...UNPINNED, env: { A: "user" } };
-  const localEntry = { type: "stdio", ...UNPINNED, env: USER_ENV };
-  const pc = computer({ files: { ".claude.json": JSON.stringify({ mcpServers: { [NAME]: userEntry }, projects: { "/repo": { mcpServers: { [NAME]: localEntry } } } }) } });
-  const state = claudeState(pc, { user: { ...UNPINNED }, local: { ...UNPINNED } });
-  assert.equal(await main("setup", { yes: true, clients: ["claude-code"] }, pc.ctx), 0, pc.output());
-  assert.deepEqual(state.user, { type: "stdio", ...STDIO, env: { A: "user" } });
-  assert.deepEqual(state.local, { type: "stdio", ...STDIO, env: USER_ENV });
-  assert.ok(!state.project);
-});
-
-test("The exact key wins over a key that differs only in case (a case-sensitive volume can hold both)", async () => {
-  const UPPER = { type: "stdio", ...UNPINNED, env: { CUSTOSA_PROJECT_ROOT: "/Volumes/dev/App" } };
-  const LOWER = { type: "stdio", ...UNPINNED, env: { CUSTOSA_PROJECT_ROOT: "/Volumes/dev/app" } };
-  const projects = { "/Volumes/dev/App": { mcpServers: { [NAME]: UPPER } }, "/Volumes/dev/app": { mcpServers: { [NAME]: LOWER } } };
-  const pc = computer({ files: { ".claude.json": JSON.stringify({ projects }) } });
-  const state = claudeState(pc, { local: { ...UNPINNED } });
-  pc.ctx.cwd = "/Volumes/dev/app";
-  assert.equal(await main("setup", { yes: true, clients: ["claude-code"] }, pc.ctx), 0, pc.output());
-  assert.deepEqual(state.local.env, LOWER.env);
-});
-
-test("Never takes another project's entry: a differently-cased key, the home folder, an entry that disagrees", async () => {
-  const OTHER = { type: "stdio", ...UNPINNED, env: { CUSTOSA_PROJECT_ROOT: "/Users/u/other-clinic" } };
-  const MINE = { type: "stdio", ...UNPINNED, env: { CUSTOSA_PROJECT_ROOT: "/Users/u/Work/App" } };
-  const projects = { "/Users/u/Work/App": { mcpServers: { [NAME]: MINE } }, "/Users/u": { mcpServers: { [NAME]: OTHER } } };
-  // macOS (case-insensitive): Claude Code's key is the same folder spelled with other case: that one, never the home's
-  const mac = computer({ files: { ".claude.json": JSON.stringify({ projects }) } });
-  const s1 = claudeState(mac, { local: { ...UNPINNED } });
-  mac.ctx.cwd = "/Users/u/work/app";
-  assert.equal(await main("setup", { yes: true, clients: ["claude-code"] }, mac.ctx), 0, mac.output());
-  assert.deepEqual(s1.local.env, MINE.env);
-  // Linux (case-sensitive): no exact key, no git root: refused, never other-clinic
-  const linux = computer({ files: { ".claude.json": JSON.stringify({ projects }) } });
-  linux.ctx.platform = "linux";
-  const s2 = claudeState(linux, { local: { ...UNPINNED } });
-  linux.ctx.cwd = "/Users/u/work/app";
-  assert.equal(await main("setup", { yes: true, clients: ["claude-code"] }, linux.ctx), 1);
-  assert.deepEqual(s2.local, { ...UNPINNED });
-  // a git root at the home folder (a dotfiles repository): the home folder's own key is never taken
-  const home = realpathSync(mkdtempSync(join(tmpdir(), "custosa-home-")));
-  mkdirSync(join(home, ".git"));
-  mkdirSync(join(home, "proj"));
-  const dot = computer({ files: {} });
-  dot.ctx.home = home;
-  writeFileSync(join(home, ".claude.json"), JSON.stringify({ projects: { [home]: { mcpServers: { [NAME]: OTHER } } } }));
-  const s3 = claudeState(dot, { local: { ...UNPINNED } });
-  dot.ctx.cwd = join(home, "proj");
-  assert.equal(await main("setup", { yes: true, clients: ["claude-code"] }, dot.ctx), 1);
-  assert.deepEqual(s3.local, { ...UNPINNED });
-  // inside the git root, a key above whose env disagrees with what claude mcp get printed is not taken
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "custosa-gr-")));
-  mkdirSync(join(root, ".git")); mkdirSync(join(root, "sub"));
-  const env = computer({ files: { ".claude.json": JSON.stringify({ projects: { [root]: { mcpServers: { [NAME]: OTHER } } } }) } });
-  const s4 = claudeState(env, { local: { ...UNPINNED } });
-  const run = env.ctx.run;
-  env.ctx.run = (cmd, args) => { const r = run(cmd, args); return args[1] === "get" && r.status === 0 ? { ...r, stdout: `${r.stdout}  Environment:\n    CUSTOSA_PROJECT_ROOT=${root}/sub\n` } : r; };
-  env.ctx.cwd = join(root, "sub");
-  assert.equal(await main("setup", { yes: true, clients: ["claude-code"] }, env.ctx), 1);
-  assert.deepEqual(s4.local, { ...UNPINNED });
-});
-
-test("Claude Code's settings are read from $CLAUDE_CONFIG_DIR when it is set", async () => {
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), "custosa-ccd-")));
-  writeFileSync(join(dir, ".claude.json"), JSON.stringify({ mcpServers: { [NAME]: { type: "stdio", ...UNPINNED, env: USER_ENV } } }));
-  const pc = computer();
-  pc.ctx.env = { CLAUDE_CONFIG_DIR: dir };
-  const state = claudeState(pc, { user: { ...UNPINNED } });
-  assert.equal(await main("setup", { yes: true, clients: ["claude-code"] }, pc.ctx), 0, pc.output());
-  assert.deepEqual(state.user, { type: "stdio", ...STDIO, env: USER_ENV });
 });

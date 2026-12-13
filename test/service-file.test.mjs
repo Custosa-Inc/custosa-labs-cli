@@ -10,6 +10,7 @@ import { main } from "../lib/setup.mjs";
 import { runDoctor } from "../lib/doctor.mjs";
 import { readService } from "../lib/inspector/pgservice.mjs";
 import { serviceFingerprint } from "../lib/inspector/environment.mjs";
+import { VERSION } from "../lib/version.mjs";
 
 const entry = (host) => `[phisc]\nhost=${host}\nport=5432\ndbname=app\nuser=phisc_ro\n`;
 
@@ -28,7 +29,10 @@ async function setupSays(home, env) {
   const ctx = {
     home, platform: "darwin", env, self: ["custosa"], interactive: false, dryRun: false,
     style: { bold: plain, dim: plain, green: plain, red: plain, yellow: plain },
-    which: () => null, run: () => ({ status: 1, stdout: "" }), out: (l = "") => lines.push(l),
+    // the custosa command at this version, which setup needs (T29 CL10)
+    which: (c) => (c === "custosa" ? "/usr/local/bin/custosa" : null),
+    run: (cmd, args) => ([cmd, ...args].join(" ") === "custosa --version" ? { status: 0, stdout: `${VERSION}\n` } : { status: 1, stdout: "" }),
+    out: (l = "") => lines.push(l),
     ask: async () => true, input: async () => "", choose: async (q, c, fallback) => fallback,
   };
   assert.equal(await main("setup", { yes: true }, ctx), 0);
@@ -120,5 +124,5 @@ test("service file: a path through a regular file reads as missing", async () =>
   const env = { PGSERVICEFILE: join(home, "other.conf", "pg.conf") };
   assert.equal(host(env, home), "service_file_missing");
   assert.equal(serviceFingerprint({ env, home }), null);
-  assert.equal(await doctorSays(home, env), "WARN  [phisc] entry: none, so the database catalog checks won't run. To add it, run npx custosa setup and follow the database steps.");
+  assert.equal(await doctorSays(home, env), "WARN  [phisc] entry: none, so the database catalog checks won't run. To add it, run custosa setup and follow the database steps.");
 });
