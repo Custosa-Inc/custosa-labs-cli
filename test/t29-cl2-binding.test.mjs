@@ -169,6 +169,16 @@ test("CL2: setup binds the project it runs in to its own entry name", async () =
   assert.doesNotMatch(t.output(), /^\s*\[phisc\]$/m);
 });
 
+test("CL2: the write test it prints runs on the project's own entry, not the global [phisc]", async () => {
+  const home = temp("cl2-home-");
+  const a = project("My App.v2");
+  const t = terminal({ cwd: a, home });
+  t.ctx.interactive = false;
+  assert.equal(await setupMain("setup", { yes: true }, t.ctx), 0);
+  assert.match(t.output(), /psql -v ON_ERROR_STOP=1 "service=phisc_my_app_v2" -c "BEGIN; CREATE TABLE public\.phisc_write_probe/);
+  assert.doesNotMatch(t.output(), /service=phisc"/, "no printed psql command names the global entry");
+});
+
 test("CL2: setup without a project folder binds nothing and marks nothing", async () => {
   const home = temp("cl2-home-");
   writeFileSync(join(home, ".pg_service.conf"), ENTRIES);
