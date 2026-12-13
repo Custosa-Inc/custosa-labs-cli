@@ -177,6 +177,132 @@ rule:
                   field: right
                   kind: method_invocation
                   regex: (?s)(?:\.(?:split(?:PreserveAllTokens|ByWholeSeparator(?:PreserveAllTokens)?)?|tokenizeToStringArray|delimitedListToStringArray)\(\s*(?:"[^"]*,(?:[^()]|\([^()]*\))*|[^"\s),](?:(?:[^(),]|\([^()]*\))*(?:[^"\s(),]|\([^()]*\)))?|[^"\s),](?:[^(),]|\([^()]*\))*,\s*(?:"[^"]*,[^"]*"|','|[^"'\s),](?:(?:[^(),]|\([^()]*\))*(?:[^"\s(),]|\([^()]*\)))?)\s*(?:,(?:[^()]|\([^()]*\))*)?)\s*\)|\.commaDelimitedListToStringArray\(|\bcommaDelimitedListToSet\((?:[^()]|\([^()]*\))*\)\s*\.toArray\()
+  # any first element taken from a split of the forwarded-for header read, whatever the split method is called (Guava
+  # Splitter, StringTokenizer, a Pattern stream, a helper): index 0, .iterator().next(), nextToken(), getFirst(...) or a
+  # findFirst() over an expression that holds the header read itself or a variable declared from it, unless that
+  # expression holds a separator literal of punctuation only with no comma ("/", " ", '.'), or a reverse( for findFirst
+  # (T29 RS27)
+  - has:
+      stopBy: end
+      any:
+      - kind: array_access
+        all:
+        - has:
+            field: index
+            kind: decimal_integer_literal
+            regex: ^0$
+        - has:
+            field: array
+            any:
+            - kind: method_invocation
+            - kind: identifier
+        - all: &rs27_header_split
+            - any:
+              - has:
+                  stopBy: end
+                  kind: method_invocation
+                  regex: (?i)\bgetHeader\(\s*"x-forwarded-for"\s*\)$
+              - has:
+                  stopBy: end
+                  kind: identifier
+                  pattern:
+                    context: int $XFF_READ = 0;
+                    selector: identifier
+                  inside:
+                    stopBy: end
+                    kind: method_declaration
+                    has:
+                      stopBy: end
+                      kind: variable_declarator
+                      all:
+                      - has:
+                          field: name
+                          kind: identifier
+                          pattern:
+                            context: int $XFF_READ = 0;
+                            selector: identifier
+                      - has:
+                          field: value
+                          kind: method_invocation
+                          regex: (?i)\bgetHeader\(\s*"x-forwarded-for"\s*\)
+              - has:
+                  stopBy: end
+                  kind: identifier
+                  pattern:
+                    context: int $XFF_HELD = 0;
+                    selector: identifier
+                  inside:
+                    stopBy: end
+                    kind: method_declaration
+                    has:
+                      stopBy: end
+                      kind: variable_declarator
+                      all:
+                      - has:
+                          field: name
+                          kind: identifier
+                          pattern:
+                            context: int $XFF_HELD = 0;
+                            selector: identifier
+                      - any:
+                        - has:
+                            stopBy: end
+                            kind: method_invocation
+                            regex: (?i)\bgetHeader\(\s*"x-forwarded-for"\s*\)$
+                        - has:
+                            stopBy: end
+                            kind: identifier
+                            pattern:
+                              context: int $XFF_SRC = 0;
+                              selector: identifier
+                            inside:
+                              stopBy: end
+                              kind: method_declaration
+                              has:
+                                stopBy: end
+                                kind: variable_declarator
+                                all:
+                                - has:
+                                    field: name
+                                    kind: identifier
+                                    pattern:
+                                      context: int $XFF_SRC = 0;
+                                      selector: identifier
+                                - has:
+                                    field: value
+                                    kind: method_invocation
+                                    regex: (?i)\bgetHeader\(\s*"x-forwarded-for"\s*\)
+                      - not:
+                          has:
+                            stopBy: end
+                            any:
+                            - kind: string_literal
+                              regex: ^"(?:[^\w",\\]|\\.)+"$
+                            - kind: character_literal
+                              regex: ^'(?:[^\w',\\]|\\.)'$
+            - not:
+                has:
+                  stopBy: end
+                  any:
+                  - kind: string_literal
+                    regex: ^"(?:[^\w",\\]|\\.)+"$
+                  - kind: character_literal
+                    regex: ^'(?:[^\w',\\]|\\.)'$
+      - kind: method_invocation
+        regex: (?s)(?:\.iterator\(\s*\)\s*\.|^\w+\.)next\(\s*\)$
+        all: *rs27_header_split
+      - kind: method_invocation
+        regex: (?s)\.nextToken\(\s*\)$
+        all: *rs27_header_split
+      - kind: method_invocation
+        regex: ^(?:\w+\.)*getFirst\(\s*\S
+        all: *rs27_header_split
+      - kind: method_invocation
+        regex: (?s)\.findFirst\(\s*\)$
+        all: *rs27_header_split
+        not:
+          kind: method_invocation
+          regex: \breverse\(
   # a first hop the class calls only as a log argument (log.warn(..., auditIp())) is no key: the key is
   # something else, such as the username (T29-P1-C340 med 4)
   not:

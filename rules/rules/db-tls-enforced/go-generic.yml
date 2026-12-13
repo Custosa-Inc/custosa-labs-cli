@@ -42,8 +42,8 @@ min_engine: 0.39.0
 # option in the call. database/sql with the postgres or pgx driver, pgx.Connect, pgxpool.New or Connect, or
 # ParseConfig, given an environment read, a variable, a field or a call (an empty string leaves it to the PG
 # variables). Its TLS mode is set where it is deployed, so db-tls-enforced stays unknown and asks, as tls-from-env
-# does, never a pass. A literal connection string is left to the rules above. A call whose strings name an sslmode or
-# an sslrootcert is read, so a joined URL ending in "sslmode=" stays unread.
+# does, never a pass. A literal connection string naming an sslmode is left to the rules above; one with none stays
+# unread (FP17). Only a verifying sslmode in the call's strings takes a joined one out (C736).
 id: db-tls-enforced.go-generic.tls-unread-client
 practice_id: db-tls-enforced
 language: go
@@ -68,6 +68,9 @@ rule:
         has:
           kind: interpreted_string_literal
           regex: '^"(postgres|pgx|pgx/v[0-9]+)"$'
+  # FP17 (C1227 low 1): a literal connection string is read only when it names an sslmode, in the shape the rules
+  # above match. One with none (or only sslrootcert) leaves lib/pq's and pgx's default, prefer, which never checks the
+  # certificate, so it stays unread, as a PHP key=value string does (C736).
   - not:
       has:
         field: arguments
@@ -75,9 +78,9 @@ rule:
         has:
           any:
           - kind: interpreted_string_literal
-            regex: '(=|://)'
+            regex: '(?i)^"(postgres(ql)?://[^"]*[?&]sslmode=(disable|allow|prefer|require|verify-ca|verify-full)\b|[^"]*\b(host|dbname|user)=[^"]*\bsslmode=(disable|allow|prefer|require|verify-ca|verify-full)\b|[^"]*\bsslmode=(disable|allow|prefer|require|verify-ca|verify-full)\b[^"]*\b(host|dbname|user)=)'
           - kind: raw_string_literal
-            regex: '(=|://)'
+            regex: '(?i)^`(postgres(ql)?://[^`]*[?&]sslmode=(disable|allow|prefer|require|verify-ca|verify-full)\b|[^`]*\b(host|dbname|user)=[^`]*\bsslmode=(disable|allow|prefer|require|verify-ca|verify-full)\b|[^`]*\bsslmode=(disable|allow|prefer|require|verify-ca|verify-full)\b[^`]*\b(host|dbname|user)=)'
   - not:
       has:
         field: arguments
