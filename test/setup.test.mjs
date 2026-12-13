@@ -10,7 +10,7 @@ import { INSPECT, NAME, VERSION } from "../lib/clients.mjs";
 const PKG = `custosa@${VERSION}`; // the pinned package the entries start (CC1)
 import { codexAdd, codexRemove, codexServer, codexSetCommand } from "../lib/toml.mjs";
 import { parse, winQuote } from "../lib/cli.mjs";
-import { ENVIRONMENTS, environmentFor, readEnvironment, serviceFingerprint, writeEnvironment } from "../lib/inspector/environment.mjs";
+import { ENVIRONMENTS, environmentFor, markKey, readEnvironment, serviceFingerprint, writeEnvironment } from "../lib/inspector/environment.mjs";
 import { spawnSync } from "node:child_process";
 
 const CURSOR = ".cursor/mcp.json";
@@ -25,19 +25,26 @@ const sequence = (...replies) => { let i = 0; return () => replies[Math.min(i++,
 const STDIO = { command: "npx", args: ["-y", PKG, "inspect", "--stdio"] };
 const OLD = "https://mcp.custosa.com/mcp";
 const OLD_STDIO = { command: "npx", args: ["-y", "custosa@0.0.1", "inspect", "--stdio"] };
-const CLAUDE_ADD = `claude mcp add --scope user ${NAME} -- npx -y ${PKG} inspect --stdio`;
+// T29 CL2: Claude Code gets the entry at local scope (this project only), never user scope
+const CLAUDE_ADD = `claude mcp add --scope local ${NAME} -- npx -y ${PKG} inspect --stdio`;
 const CLAUDE_OURS = { status: 0, stdout: `${NAME}:\n  Scope: User config\n  Type: stdio\n  Command: npx\n  Args: -y ${PKG} inspect --stdio\n` };
 const CODEX_TIMEOUT_LINES = "startup_timeout_sec = 60\ntool_timeout_sec = 300\n"; // CC1
 const CODEX_ENTRY = `[mcp_servers.${NAME}]\ncommand = "npx"\nargs = ["-y", "${PKG}", "inspect", "--stdio"]\n${CODEX_TIMEOUT_LINES}`;
 
-/* A pretend computer: a temporary home folder, the commands on its PATH, and a record of every command run. */
+/* A pretend computer: a temporary home folder, the commands on its PATH, and a record of every command run. Setup
+   runs in a project folder inside it (T29 CL2: setup binds and marks the project it runs in), ~/work/app, which names
+   the [phisc] entry in its .custosa/config.json. */
 function computer({ bins = [], dirs = [], files = {}, interactive = false, answers = [], replies = {}, picks = [], typed = [] } = {}) {
   const home = mkdtempSync(join(tmpdir(), "custosa-cli-"));
+  const project = join(home, "work", "app");
+  mkdirSync(join(project, ".git"), { recursive: true });
+  mkdirSync(join(project, ".custosa"));
+  writeFileSync(join(project, ".custosa", "config.json"), JSON.stringify({ pg_service: "phisc" }));
   for (const d of dirs) mkdirSync(join(home, d), { recursive: true });
   for (const [f, text] of Object.entries(files)) { mkdirSync(dirname(join(home, f)), { recursive: true }); writeFileSync(join(home, f), text); }
   const calls = [], lines = [], asked = [], chose = [];
   const ctx = {
-    home, platform: "darwin", env: {}, self: ["custosa"], interactive, dryRun: false, now: new Date("2026-10-09T12:00:00Z"),
+    home, cwd: project, platform: "darwin", env: {}, self: ["custosa"], interactive, dryRun: false, now: new Date("2026-10-09T12:00:00Z"),
     style: { bold: plain, dim: plain, green: plain, red: plain, yellow: plain },
     which: (c) => (bins.includes(c) ? `/usr/local/bin/${c}` : null),
     run(cmd, args, options = {}) {
@@ -53,7 +60,7 @@ function computer({ bins = [], dirs = [], files = {}, interactive = false, answe
   };
   const read = (f) => readFileSync(join(home, f), "utf8");
   const json = (f) => JSON.parse(read(f));
-  return { ctx, home, calls, asked, chose, read, json, output: () => lines.join("\n") };
+  return { ctx, home, project, calls, asked, chose, read, json, output: () => lines.join("\n") };
 }
 
 test("adds PHI Schema Check to every assistant it finds, each in its own format", async () => {
@@ -314,7 +321,10 @@ const mode = (pc, f) => statSync(join(pc.home, f)).mode & 0o777;
 const SERVICE = "[phisc]\nhost=db.internal\nport=5432\ndbname=app\nuser=phisc_ro\nsslmode=require\n";
 const CONFIRM = "A production mark lets a check earn a production readiness score. Type production to confirm:";
 const cfg = (pc) => join(pc.home, ".config/custosa");
-const envFor = (pc) => environmentFor({ configDir: cfg(pc), env: {}, home: pc.home });
+const envFor = (pc) => environmentFor({ configDir: cfg(pc), env: {}, home: pc.home, root: pc.project });
+/* T29 CL2: the marks are kept per entry and project; this is the project's [phisc] entry's key and its mark */
+const keyOf = (pc) => markKey(serviceFingerprint({ env: {}, home: pc.home, service: "phisc" }), pc.project);
+const markOf = (pc) => pc.json(ENV_FILE).marks[keyOf(pc)];
 
 test("asks which environment the phisc entry points at, ties the mark to that entry and saves it where the inspector reads it", async () => {
   const pc = computer({ dirs: [".cursor"], interactive: true, picks: ["staging"], files: { ".pg_service.conf": SERVICE } });
@@ -322,17 +332,16 @@ test("asks which environment the phisc entry points at, ties the mark to that en
   assert.equal(await main("setup", {}, pc.ctx), 0);
   assert.deepEqual(pc.chose[0].choices, ["development", "staging", "production", "unknown"]);
   assert.equal(pc.chose[0].fallback, "unknown");
-  assert.match(pc.chose[0].q, /phisc database entry \(~\/\.pg_service\.conf\)/);
+  assert.match(pc.chose[0].q, /this project's \[phisc\] database entry \(~\/\.pg_service\.conf\)/);
   assert.match(pc.chose[0].q, /the evaluator treats production as your own statement/);
   const saved = pc.json(ENV_FILE);
-  assert.deepEqual(Object.keys(saved), ["value", "source", "service"]);
-  assert.equal(saved.value, "staging");
+  assert.deepEqual(Object.keys(saved), ["source", "marks"]);
   assert.equal(saved.source, "setup");
-  assert.equal(saved.service, serviceFingerprint({ env: {}, home: pc.home }));
-  assert.match(saved.service, /^[0-9a-f]{64}$/);
+  assert.deepEqual(saved.marks, { [keyOf(pc)]: "staging" }, "one mark, keyed by the entry's fingerprint and the project");
+  assert.match(keyOf(pc), /^[0-9a-f]{64}$/);
   assert.doesNotMatch(pc.read(ENV_FILE), /db\.internal|app/, "the fingerprint, not the entry");
   assert.equal(mode(pc, ENV_FILE), 0o600);
-  assert.deepEqual(envFor(pc), { environment: { value: "staging", source: "setup" }, note: null });
+  assert.deepEqual(envFor(pc), { environment: { value: "staging", source: "setup" }, note: null, service: "phisc" });
 
   // a second run offers the earlier mark as the default and leaves the file alone when it is kept
   assert.equal(await main("setup", {}, { ...pc.ctx, choose: async (q, c, fallback) => fallback }), 0);
@@ -342,10 +351,18 @@ test("asks which environment the phisc entry points at, ties the mark to that en
   writeFileSync(join(pc.home, ".pg_service.conf"), SERVICE.replace("dbname=app", "dbname=prod"));
   const after = envFor(pc);
   assert.deepEqual(after.environment, { value: "unknown", source: "setup" });
-  assert.match(after.note, /phisc database entry has changed since it was marked staging at setup, so this check is judged as environment unknown/);
+  // (the marks are keyed by the entry's target, so the old mark is simply not this entry's: setup can't name it)
+  assert.match(after.note, /The \[phisc\] entry has no environment mark for this project \(it was never marked here, or it has changed since it was marked\), so this check is judged as environment unknown/);
   const again = computer({ interactive: true });
   assert.equal(await main("setup", { yes: true }, { ...pc.ctx, out: again.ctx.out }), 0);
-  assert.match(again.output(), /The phisc entry has changed since it was marked staging, so it counts as unknown until it is marked again/);
+  assert.match(again.output(), /Environment  Not marked, so results are judged as unknown\. To mark it, run setup again without --yes\./);
+
+  // T29 CL2: a mark made in this project is not read for the same entry in another project
+  const other = join(pc.home, "work", "other");
+  mkdirSync(join(other, ".git"), { recursive: true });
+  writeFileSync(join(pc.home, ".pg_service.conf"), SERVICE);
+  assert.equal(envFor(pc).environment.value, "staging", "back to the entry it was marked for");
+  assert.equal(environmentFor({ configDir: cfg(pc), env: { CUSTOSA_PG_SERVICE: "phisc" }, home: pc.home, root: other }).environment.value, "unknown");
 });
 
 test("a production mark is typed out in full by a person at the terminal", async () => {
@@ -357,7 +374,7 @@ test("a production mark is typed out in full by a person at the terminal", async
 
   const ok = computer({ dirs: [".cursor"], interactive: true, picks: ["production"], typed: ["production"], files: { ".pg_service.conf": SERVICE } });
   assert.equal(await main("setup", {}, ok.ctx), 0);
-  assert.equal(ok.json(ENV_FILE).value, "production");
+  assert.equal(markOf(ok), "production");
   assert.deepEqual(envFor(ok).environment, { value: "production", source: "setup" });
 
   // --environment production in a terminal still asks for the typed word, even with --yes
@@ -372,24 +389,26 @@ test("without a terminal, --environment is refused and nothing is marked", async
     const pc = computer({ dirs: [".cursor"], files: { ".pg_service.conf": SERVICE } });
     assert.equal(await main("setup", { yes: true, environment: value }, pc.ctx), 1);
     assert.equal(existsSync(join(pc.home, ENV_FILE)), false);
-    assert.match(pc.output(), /Environment not marked: the mark is asked at a terminal\. To mark it, run npx custosa setup in a terminal\./);
+    assert.match(pc.output(), /Environment not marked: the mark is asked at a terminal\. To mark it, run npx custosa setup in a terminal in your project's folder\./);
   }
   const unattended = computer({ dirs: [".cursor"] });
   assert.equal(await main("setup", { yes: true }, unattended.ctx), 0);
-  assert.match(unattended.output(), /Environment  Not marked, so results are judged as unknown\. To mark it, run npx custosa setup in a terminal\./);
+  assert.match(unattended.output(), /Environment  Not marked, so results are judged as unknown\. To mark it, run npx custosa setup in a terminal in your project's folder\./);
 
   const noEntry = computer({ dirs: [".cursor"], interactive: true, typed: ["production"] });
   assert.equal(await main("setup", { yes: true, environment: "production" }, noEntry.ctx), 1);
   assert.equal(existsSync(join(noEntry.home, ENV_FILE)), false);
-  assert.match(noEntry.output(), /Not marked production: there is no \[phisc\] entry in ~\/\.pg_service\.conf yet/);
+  assert.match(noEntry.output(), /Not marked: there is no \[phisc\] entry in ~\/\.pg_service\.conf yet/);
 
+  // T29 CL2: a mark is always for an entry, so with no entry yet nothing is marked, development included; once the
+  // entry is there, it is marked for it
   const flaggedTerminal = computer({ dirs: [".cursor"], interactive: true });
-  assert.equal(await main("setup", { yes: true, environment: "development" }, flaggedTerminal.ctx), 0);
-  assert.equal(flaggedTerminal.json(ENV_FILE).value, "development");
-  assert.equal(flaggedTerminal.json(ENV_FILE).service, null, "no [phisc] entry yet");
-  assert.deepEqual(envFor(flaggedTerminal).environment, { value: "development", source: "setup" });
+  assert.equal(await main("setup", { yes: true, environment: "development" }, flaggedTerminal.ctx), 1);
+  assert.equal(existsSync(join(flaggedTerminal.home, ENV_FILE)), false, "no [phisc] entry yet");
+  assert.equal(envFor(flaggedTerminal).environment.value, "unknown");
   writeFileSync(join(flaggedTerminal.home, ".pg_service.conf"), SERVICE);
-  assert.equal(envFor(flaggedTerminal).environment.value, "unknown", "adding the entry later sets it back to unknown");
+  assert.equal(await main("setup", { yes: true, environment: "development" }, flaggedTerminal.ctx), 0);
+  assert.deepEqual(envFor(flaggedTerminal).environment, { value: "development", source: "setup" });
   assert.equal(await main("setup", { yes: true }, unattended.ctx), 0);
 
   const dry = computer({ dirs: [".cursor"], interactive: true });
@@ -402,50 +421,73 @@ test("keeps the environment mark to the sign-in file's safeguards", () => {
   const dir = mkdtempSync(join(tmpdir(), "custosa-env-"));
   chmodSync(dir, 0o700);
   const empty = mkdtempSync(join(tmpdir(), "custosa-env-home-"));
-  const forDir = (d) => environmentFor({ configDir: d, env: {}, home: empty });
+  // T29 CL2: a mark is read for a project's own entry, so the reader here is a project that names [phisc], with it
+  const project = join(empty, "app");
+  mkdirSync(join(project, ".git"), { recursive: true });
+  const env = { CUSTOSA_PG_SERVICE: "phisc" };
+  const forDir = (d) => environmentFor({ configDir: d, env, home: empty, root: project });
   assert.deepEqual(readEnvironment({ configDir: dir }), { missing: true });
-  assert.deepEqual(forDir(dir), { environment: { value: "unknown", source: "setup" }, note: null });
+  assert.deepEqual(environmentFor({ configDir: dir, env: {}, home: empty, root: project }),
+    { environment: { value: "unknown", source: "setup" }, note: null, service: null }, "no binding, no service file and no mark: unknown, nothing to say");
+  writeFileSync(join(empty, ".pg_service.conf"), SERVICE);
+  const key = markKey(serviceFingerprint({ env, home: empty, service: "phisc" }), project);
+  assert.deepEqual(forDir(dir), { environment: { value: "unknown", source: "setup" }, note: null, service: "phisc" });
   assert.deepEqual(readEnvironment({ configDir: join(dir, "none") }), { missing: true });
-  assert.throws(() => writeEnvironment("prod", { configDir: dir }), /Unknown environment "prod"/);
-  assert.throws(() => writeEnvironment("staging", { configDir: dir, service: "x" }), /phisc entry can't be read/);
+  assert.throws(() => writeEnvironment("prod", { configDir: dir, key }), /Unknown environment "prod"/);
+  assert.throws(() => writeEnvironment("staging", { configDir: dir, key: "x" }), /database entry can't be read/);
+  assert.throws(() => writeEnvironment("staging", { configDir: dir }), /database entry can't be read/);
   assert.deepEqual(ENVIRONMENTS, ["development", "staging", "production", "unknown"]);
 
   const file = join(dir, "environment.json");
-  for (const text of ['{"value":"production","source":"answer","service":null}', '{"value":"prod","source":"setup","service":null}',
-    '{"value":"production","source":"setup","service":null,"extra":1}', '{"value":"production","source":"setup"}', '{"value":"production","source":"setup","service":"abc"}', "production"]) {
+  const marks = (m, extra = {}) => JSON.stringify({ source: "setup", marks: m, ...extra });
+  for (const text of [JSON.stringify({ source: "answer", marks: { [key]: "production" } }), marks({ [key]: "prod" }),
+    marks({ [key]: "production" }, { extra: 1 }), JSON.stringify({ source: "setup" }), marks({ abc: "production" }), marks([]), "production",
+    // the earlier single-mark file is not a mark any more: read as unknown until the project is marked again
+    '{"value":"production","source":"setup","service":null}']) {
     writeFileSync(file, text, { mode: 0o600 });
     assert.match(readEnvironment({ configDir: dir }).refused, /not an environment mark/, text);
     const r = forDir(dir);
     assert.equal(r.environment.value, "unknown");
     assert.match(r.note, /can't be used \(the environment file is not an environment mark\), so this check is judged as environment unknown/);
   }
-  writeFileSync(file, '{"value":"staging","source":"setup","service":null}', { mode: 0o600 });
+  writeFileSync(file, marks({ [key]: "staging" }), { mode: 0o600 });
   assert.deepEqual(forDir(dir).environment, { value: "staging", source: "setup" });
-  // production names a database: marked with no [phisc] entry, it is sent as unknown with a note
-  writeFileSync(file, '{"value":"production","source":"setup","service":null}', { mode: 0o600 });
+  // a mark for another key is not this project's
+  writeFileSync(file, marks({ ["0".repeat(64)]: "production" }), { mode: 0o600 });
   assert.deepEqual(forDir(dir).environment, { value: "unknown", source: "setup" });
-  assert.match(forDir(dir).note, /marked production at setup when there was no phisc database entry/);
+  assert.match(forDir(dir).note, /The \[phisc\] entry has no environment mark for this project/);
+  // with no entry, a mark names no database: unknown, with a note
+  writeFileSync(file, marks({ [key]: "production" }), { mode: 0o600 });
+  rmSync(join(empty, ".pg_service.conf"));
+  writeFileSync(join(empty, ".pg_service.conf"), "[other]\nhost=x\n");
+  assert.deepEqual(forDir(dir).environment, { value: "unknown", source: "setup" });
+  assert.match(forDir(dir).note, /There is no \[phisc\] entry in .*, the entry this project names/);
   // an entry that can't be parsed: "couldn't be read", not "has changed"
   writeFileSync(join(empty, ".pg_service.conf"), "[phisc]\nhost = x\n");
-  writeFileSync(file, '{"value":"staging","source":"setup","service":null}', { mode: 0o600 });
-  assert.match(forDir(dir).note, /The phisc database entry couldn't be read, so the environment marked staging at setup can't be checked/);
+  writeFileSync(file, marks({ [key]: "staging" }), { mode: 0o600 });
+  assert.match(forDir(dir).note, /The \[phisc\] database entry couldn't be read, so its environment mark can't be checked/);
   assert.doesNotMatch(forDir(dir).note, /has changed/);
-  rmSync(join(empty, ".pg_service.conf"));
-  writeFileSync(file, '{"value":"production","source":"setup","service":null}', { mode: 0o600 });
+  writeFileSync(join(empty, ".pg_service.conf"), SERVICE);
+  writeFileSync(file, marks({ [key]: "production" }), { mode: 0o600 });
   chmodSync(file, 0o644);
   assert.match(readEnvironment({ configDir: dir }).refused, /readable or writable by other users/);
+  assert.equal(forDir(dir).environment.value, "unknown");
 
   // a symlink is refused (O_NOFOLLOW), and writing replaces the link itself, never the file it points at
   const target = join(dir, "elsewhere.json");
-  writeFileSync(target, '{"value":"production","source":"setup","service":null}', { mode: 0o600 });
+  writeFileSync(target, marks({ [key]: "production" }), { mode: 0o600 });
   const link = mkdtempSync(join(tmpdir(), "custosa-env-"));
   chmodSync(link, 0o700);
   symlinkSync(target, join(link, "environment.json"));
   assert.match(readEnvironment({ configDir: link }).refused, /not a regular file/);
-  writeEnvironment("development", { configDir: link });
+  writeEnvironment("development", { configDir: link, key });
   assert.equal(lstatSync(join(link, "environment.json")).isSymbolicLink(), false);
-  assert.equal(readFileSync(target, "utf8"), '{"value":"production","source":"setup","service":null}');
-  assert.deepEqual(readEnvironment({ configDir: link }).mark, { value: "development", source: "setup", service: null });
+  assert.equal(readFileSync(target, "utf8"), marks({ [key]: "production" }));
+  assert.deepEqual(readEnvironment({ configDir: link }).marks, { [key]: "development" });
+  // writing keeps the other projects' marks
+  const otherKey = "f".repeat(64);
+  writeEnvironment("staging", { configDir: link, key: otherKey });
+  assert.deepEqual(readEnvironment({ configDir: link }).marks, { [key]: "development", [otherKey]: "staging" });
 
   // a FIFO in its place is refused without blocking
   const fifoDir = mkdtempSync(join(tmpdir(), "custosa-env-"));
@@ -459,7 +501,7 @@ test("keeps the environment mark to the sign-in file's safeguards", () => {
   const open = mkdtempSync(join(tmpdir(), "custosa-env-"));
   chmodSync(open, 0o777);
   assert.match(readEnvironment({ configDir: open }).refused, /writable by other users/);
-  assert.throws(() => writeEnvironment("staging", { configDir: open }), /Can't save the environment mark: the config folder is writable by other users/);
+  assert.throws(() => writeEnvironment("staging", { configDir: open, key }), /Can't save the environment mark: the config folder is writable by other users/);
   assert.equal(existsSync(join(open, "environment.json")), false);
 });
 
@@ -495,12 +537,12 @@ test("prints the read-only role, the Postgres 14 step and the read and write che
   const ready = computer({ dirs: [".cursor"], files: { ".pg_service.conf": "[other]\nhost=x\n\n[phisc]\nuser=phisc_ro\n" } });
   assert.equal(await main("setup", { yes: true }, ready.ctx), 0);
   assert.doesNotMatch(ready.output(), /CREATE ROLE/);
-  assert.match(ready.output(), /Your database  The phisc entry is in ~\/\.pg_service\.conf\. Its read and write checks: https:\/\/custosa\.com\/labs\/setup#database/);
+  assert.match(ready.output(), /Your database  The \[phisc\] entry is in ~\/\.pg_service\.conf\. Its read and write checks: https:\/\/custosa\.com\/labs\/setup#database/);
   // setup reads the entry as libpq, doctor and the inspector do (parseServiceEntry): a comment after the
   // header still names it.
   const commented = computer({ dirs: [".cursor"], files: { ".pg_service.conf": "[phisc] # dev\nuser=phisc_ro\n" } });
   assert.equal(await main("setup", { yes: true }, commented.ctx), 0);
-  assert.match(commented.output(), /The phisc entry is in ~\/\.pg_service\.conf\./);
+  assert.match(commented.output(), /The \[phisc\] entry is in ~\/\.pg_service\.conf\./);
   assert.doesNotMatch(commented.output(), /CREATE ROLE/);
 });
 
@@ -585,8 +627,8 @@ test("with no assistant found, setup still signs in, marks the environment and p
   assert.equal(await main("setup", {}, term.ctx), 0);
   assert.match(term.output(), /No supported assistants found\. To add PHI Schema Check to another tool by hand, follow https:\/\/custosa\.com\/labs\/setup/);
   assert.ok(term.calls.includes("custosa login (in terminal)"), term.calls.join(","));
-  assert.equal(term.json(ENV_FILE).value, "staging");
-  assert.match(term.output(), /Your database  The phisc entry is in ~\/\.pg_service\.conf/);
+  assert.equal(markOf(term), "staging");
+  assert.match(term.output(), /Your database  The \[phisc\] entry is in ~\/\.pg_service\.conf/);
   assert.match(term.output(), /Add credit  /);
 
   // without a terminal, --environment is refused out loud, as when an assistant is found
@@ -675,7 +717,7 @@ test("on Windows, starts npx through cmd /c in every assistant", async () => {
   pc.ctx.env = { APPDATA: join(pc.home, "AppData") };
   assert.equal(await main("setup", { yes: true }, pc.ctx), 0);
   assert.deepEqual(pc.calls.filter((c) => !c.startsWith("claude mcp get")), [
-    `claude mcp add --scope user ${NAME} -- cmd /c npx -y ${PKG} inspect --stdio`,
+    `claude mcp add --scope local ${NAME} -- cmd /c npx -y ${PKG} inspect --stdio`,
     `codex mcp add ${NAME} -- cmd /c npx -y ${PKG} inspect --stdio`,
     `code --add-mcp {"name":"${NAME}","type":"stdio","command":"cmd","args":["/c","npx","-y","${PKG}","inspect","--stdio"]}`,
   ]);
