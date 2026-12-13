@@ -61,6 +61,7 @@ test("a handler record id (the CLI's own 64-hex place) is not a secret in any fi
   assert.equal(findingsProblem(READ_NAME, { session, detail: id }), null);
   assert.equal(findingsProblem(ANSWER_NAME, { session, answers: [{ id, outcome: "ok" }] }), null);
   assert.equal(findingsProblem(QUERY_NAME, { session, place: "ab12cd34".repeat(8) }), null);
+  assert.match(findingsProblem(QUERY_NAME, { session, text: "ab12cd34".repeat(8) }), /^text holds/);
   assert.match(findingsProblem(READ_NAME, { session, ids: [`rls-enabled@${"ab12cd34".repeat(8)}0`] }), /^ids\[0\] holds/);
 });
 
