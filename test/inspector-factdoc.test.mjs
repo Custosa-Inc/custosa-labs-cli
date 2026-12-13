@@ -96,7 +96,9 @@ test("the shipped response schema takes exposure_suspected wherever it takes a r
     else if (x && typeof x === "object") Object.values(x).forEach(walk);
   };
   walk(RESPONSE_SCHEMA);
-  assert.equal(enums.length, 5);   // T29 o1b 3d-1 removed the answer block, and with it answer.holds[].reason
+  // T29 o1b 3d-1 removed the answer block, and with it answer.holds[].reason; the findings DB's detail read lines
+  // (findings_line) carry the result's reason enum and its allOf rule's copy, so 7
+  assert.equal(enums.length, 7);
   for (const e of enums) assert.ok(e.includes("exposure_suspected"), JSON.stringify(e));
 });
 
@@ -148,7 +150,9 @@ test("The response schema takes contract 2.2's result reasons, so a 2.2 core's a
     else if (x && typeof x === "object") Object.values(x).forEach(walk);
   };
   walk(RESPONSE_SCHEMA);
-  assert.equal(enums.length, 5);   // T29 o1b 3d-1 removed the answer block, and with it answer.holds[].reason
+  // T29 o1b 3d-1 removed the answer block, and with it answer.holds[].reason; the findings DB's detail read lines
+  // (findings_line) carry the result's reason enum and its allOf rule's copy, so 7
+  assert.equal(enums.length, 7);
   for (const e of enums) {
     for (const r of ["assistant_located", "code_not_verified", "answer_contradicted", "location_not_confirmed", "assistant_contested"]) {
       assert.ok(e.includes(r), `${r} missing from ${JSON.stringify(e)}`);
