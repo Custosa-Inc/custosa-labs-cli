@@ -54,6 +54,16 @@ test("answer refs, record-id places and the query's place and text get the value
 const GUIDANCE = { practice_id: "rls-enabled", why: "w", look_for: [{ stack: "any", items: ["a policy per table"] }],
   examples: { safe: "s", unsafe: "u" }, saw: ["public.patients has RLS off"], answer_with: ["control_missing"] };
 
+test("a handler record id (the CLI's own 64-hex place) is not a secret in any findings call", () => {
+  const session = "s1";
+  const id = `audit-patient-recorded@${"ab12cd34".repeat(8)}`;
+  assert.equal(findingsProblem(READ_NAME, { session, ids: [id] }), null);
+  assert.equal(findingsProblem(READ_NAME, { session, detail: id }), null);
+  assert.equal(findingsProblem(ANSWER_NAME, { session, answers: [{ id, outcome: "ok" }] }), null);
+  assert.equal(findingsProblem(QUERY_NAME, { session, place: "ab12cd34".repeat(8) }), null);
+  assert.match(findingsProblem(READ_NAME, { session, ids: [`rls-enabled@${"ab12cd34".repeat(8)}0`] }), /^ids\[0\] holds/);
+});
+
 test("a read is one text block: guidance once per practice, one JSON line per record, count first, unanswered ids last", () => {
   const rec = (id) => ({ id, place: id.split("@")[1], state: "fail", findings: 1, evidence: "1 evidence items: rule r at a.ts:1" });
   const read = { ...BASE, op: "read", is_fetch_only: true, records: "3 of 1,482",
