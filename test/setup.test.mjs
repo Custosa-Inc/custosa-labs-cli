@@ -10,7 +10,7 @@ import { INSPECT, NAME, VERSION } from "../lib/clients.mjs";
 const PKG = `custosa@${VERSION}`; // the pinned package the entries start (CC1)
 import { codexAdd, codexRemove, codexServer, codexSetCommand } from "../lib/toml.mjs";
 import { parse, winQuote } from "../lib/cli.mjs";
-import { ENVIRONMENTS, environmentFor, readEnvironment, serviceFingerprint, writeEnvironment } from "../lib/inspector/environment.mjs";
+import { ENVIRONMENTS, environmentFor, readEnvironment, saidProblem, serviceFingerprint, writeEnvironment } from "../lib/inspector/environment.mjs";
 import { spawnSync } from "node:child_process";
 
 const CURSOR = ".cursor/mcp.json";
@@ -368,15 +368,56 @@ test("a production mark is typed out in full by a person at the terminal", async
   assert.deepEqual(flagged.chose, []);
 });
 
+// T29 FR3 (T29-P3-C1259 med 1): words count only as a plain statement. A negation anywhere, a question mark, the
+// value joined to a hyphen, underscore or other letters, another environment word or a hedge, or a bidi or other
+// format character is refused, with a message asking for a plain statement.
+const PLAIN = (value) => `Words that deny it, hedge, ask, or join it to another word are refused: ask the person for a plain statement such as "this is ${value}"\\.`;
+test("--said words that deny, hedge, ask or join the value are refused; plain statements pass", () => {
+  const refused = {
+    production: ["this is not production, it is the dev copy", "non-production", "pre-production", "production-like data",
+      "production? no", "no, it isn't production", "it isnt production", "production, or maybe unknown", "never production",
+      "neither staging nor production", "production without real data", "everything except production", "this can't be production",
+      "production rather than our laptop", "use this instead of production", "production_db", "nonproduction", "a production clone",
+      "the production copy", "a replica of production", "production replica", "local production", "maybe production",
+      "production preview", "production sandbox", "demo production", "production test box", "it's prod, production",
+      "production uat", "qa production", "production\u202e", "production\u200b", "\u2066production\u2069", "pro\u00adduction",
+      "production\u2060 box", "production\ufeff"],
+    staging: ["it's prod, not staging", "this is not staging", "non-staging", "pre-staging", "staging-like", "staging? no",
+      "no, it isn't staging", "staging, or maybe unknown", "staging stage", "staging\u202e", "staging\u200b", "a copy of staging"],
+    development: ["not development", "development-like", "development, or unknown", "dev development", "development\u200b"],
+  };
+  for (const [value, words] of Object.entries(refused)) {
+    for (const said of words) {
+      const problem = saidProblem(value, said);
+      assert.ok(problem, `${value}: ${JSON.stringify(said)} must be refused`);
+      assert.match(problem, new RegExp(PLAIN(value)), JSON.stringify(said));
+    }
+  }
+  for (const [value, said] of [["production", "this is production"], ["production", "Production database for the clinic app"],
+    ["production", "PRODUCTION"], ["production", "Yes, phisc points at our production database"],
+    ["staging", "it is our staging environment"], ["staging", "Staging."], ["development", "it is our development database"]]) {
+    assert.equal(saidProblem(value, said), null, `${value}: ${JSON.stringify(said)} must pass`);
+  }
+});
+
+test("without a terminal, words that deny production mark nothing", async () => {
+  for (const said of ["this is not production, it is the dev copy", "non-production", "no, it isn't production"]) {
+    const pc = computer({ dirs: [".cursor"], files: { ".pg_service.conf": SERVICE } });
+    assert.equal(await main("setup", { yes: true, environment: "production", said }, pc.ctx), 1, said);
+    assert.equal(existsSync(join(pc.home, ENV_FILE)), false);
+    assert.match(pc.output(), new RegExp(PLAIN("production")));
+  }
+});
+
 // T29 FR3 (P5 C63 stall 3, T29-P1-C666): without a terminal, an assistant marks the environment with the person's own
 // words, quoted in --said and kept in the mark file; without the words, a claim is refused and nothing is marked.
-const LATER = /To mark it, run npx custosa setup in a terminal, or tell your assistant in your own words which one it is \(it passes them as --environment <e> --said "<your words>"\)\./;
+const LATER = /To mark it, run custosa setup in a terminal, or tell your assistant in your own words which one it is \(it passes them as --environment <e> --said "<your words>"\)\./;
 test("without a terminal, the mark takes the person's own words, and is refused without them", async () => {
   for (const value of ["production", "development"]) {
     const pc = computer({ dirs: [".cursor"], files: { ".pg_service.conf": SERVICE } });
     assert.equal(await main("setup", { yes: true, environment: value }, pc.ctx), 1);
     assert.equal(existsSync(join(pc.home, ENV_FILE)), false);
-    assert.match(pc.output(), /Environment not marked: without a terminal the mark needs the person's own words\. Ask them which environment the phisc entry points at, then run npx custosa setup --environment <e> --said "<their words>"\./);
+    assert.match(pc.output(), /Environment not marked: without a terminal the mark needs the person's own words\. Ask them which environment the phisc entry points at, then run custosa setup --environment <e> --said "<their words>"\./);
   }
   const unattended = computer({ dirs: [".cursor"] });
   assert.equal(await main("setup", { yes: true }, unattended.ctx), 0);
@@ -384,7 +425,7 @@ test("without a terminal, the mark takes the person's own words, and is refused 
   assert.match(unattended.output(), LATER);
 
   // with the words: marked, words kept as said, no prompt, and the inspector sends the mark as from setup
-  for (const [value, said] of [["development", "this is my local dev copy, development"], ["staging", "Staging."], ["production", "Yes, phisc points at our production database"]]) {
+  for (const [value, said] of [["development", "it is our development database"], ["staging", "Staging."], ["production", "Yes, phisc points at our production database"]]) {
     const pc = computer({ dirs: [".cursor"], files: { ".pg_service.conf": SERVICE } });
     signIn(cfg(pc));
     assert.equal(await main("setup", { yes: true, environment: value, said }, pc.ctx), 0, pc.output());
@@ -404,7 +445,7 @@ test("without a terminal, the mark takes the person's own words, and is refused 
     const pc = computer({ dirs: [".cursor"], files: { ".pg_service.conf": SERVICE } });
     assert.equal(await main("setup", { yes: true, environment: value, said }, pc.ctx), 1, JSON.stringify(said));
     assert.equal(existsSync(join(pc.home, ENV_FILE)), false);
-    assert.match(pc.output(), new RegExp(`Environment not marked: --said must be the person's own words, one line of at most 300 characters, naming ${value} and no other environment\\.`));
+    assert.match(pc.output(), new RegExp(`Environment not marked: --said must be the person's own words, one line of at most 300 characters, naming ${value} and no other environment\\. ${PLAIN(value)}`));
   }
 
   // production still names a database: no [phisc] entry, no production mark, words or not
@@ -431,7 +472,7 @@ test("without a terminal, the mark takes the person's own words, and is refused 
   assert.deepEqual(envFor(flaggedTerminal).environment, { value: "development", source: "setup" });
   writeFileSync(join(flaggedTerminal.home, ".pg_service.conf"), SERVICE);
   assert.equal(envFor(flaggedTerminal).environment.value, "unknown", "adding the entry later sets it back to unknown");
-  assert.match(envFor(flaggedTerminal).note, /Ask the user which environment the phisc entry points at, then run npx custosa setup --environment <e> --said "<their words>" to mark it again\./);
+  assert.match(envFor(flaggedTerminal).note, /Ask the user which environment the phisc entry points at, then run custosa setup --environment <e> --said "<their words>" to mark it again\./);
 
   const dry = computer({ dirs: [".cursor"], interactive: true });
   assert.equal(await main("setup", { environment: "staging" }, { ...dry.ctx, dryRun: true }), 0);
