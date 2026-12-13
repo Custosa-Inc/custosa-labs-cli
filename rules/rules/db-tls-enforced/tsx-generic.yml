@@ -425,6 +425,14 @@ rule:
               all:
               - {kind: string, regex: '(?i)^["''`]postgres(ql)?(\+\w+)?://'}
               - not: {kind: string, regex: '(?i)[?&]sslmode=(disable|allow|prefer|require|no-verify|verify-ca|verify-full)\b'}
+    # FP17 r2 (C1182 med 2): a template literal naming an sslmode is read by the rules above, or tls-from-env's when
+    # the mode is interpolated; one naming none stays unread, as a string does.
+    - not:
+        has:
+          field: arguments
+          has:
+            kind: template_string
+            regex: '(?i)[?&]sslmode=(\$\{|disable|allow|prefer|require|no-verify|verify-ca|verify-full\b)'
     - not:
         has:
           field: arguments
@@ -447,11 +455,14 @@ rule:
                     regex: '^connectionString$'
                 - has:
                     field: value
-                    kind: string
-                    not:
-                      all:
-                      - {kind: string, regex: '(?i)^["''`]postgres(ql)?(\+\w+)?://'}
-                      - not: {kind: string, regex: '(?i)[?&]sslmode=(disable|allow|prefer|require|no-verify|verify-ca|verify-full)\b'}
+                    any:
+                    - kind: string
+                      not:
+                        all:
+                        - {kind: string, regex: '(?i)^["''`]postgres(ql)?(\+\w+)?://'}
+                        - not: {kind: string, regex: '(?i)[?&]sslmode=(disable|allow|prefer|require|no-verify|verify-ca|verify-full)\b'}
+                    - kind: template_string
+                      regex: '(?i)[?&]sslmode=(\$\{|disable|allow|prefer|require|no-verify|verify-ca|verify-full\b)'
   - kind: call_expression
     all:
     - has:
@@ -466,6 +477,11 @@ rule:
           - kind: string
             regex: '(?i)^["''`]postgres(ql)?(\+\w+)?://'
             not: {kind: string, regex: '(?i)[?&]sslmode=(disable|allow|prefer|require|no-verify|verify-ca|verify-full)\b'}
+          # FP17 r2 (C1182 med 2): the same URL as a template literal (`kind: string` never holds one); an interpolated
+          # sslmode is tls-from-env's.
+          - kind: template_string
+            regex: '(?i)^`postgres(ql)?(\+\w+)?://'
+            not: {kind: template_string, regex: '(?i)[?&]sslmode=(\$\{|disable|allow|prefer|require|no-verify|verify-ca|verify-full\b)'}
           - kind: member_expression
           - kind: identifier
           - kind: subscript_expression
