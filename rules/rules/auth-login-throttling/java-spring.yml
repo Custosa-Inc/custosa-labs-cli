@@ -193,8 +193,10 @@ rule:
             regex: ^0$
         - has:
             field: array
-            kind: method_invocation
-            all: &rs27_header_split
+            any:
+            - kind: method_invocation
+            - kind: identifier
+        - all: &rs27_header_split
             - any:
               - has:
                   stopBy: end
@@ -223,6 +225,61 @@ rule:
                           field: value
                           kind: method_invocation
                           regex: (?i)\bgetHeader\(\s*"x-forwarded-for"\s*\)
+              - has:
+                  stopBy: end
+                  kind: identifier
+                  pattern:
+                    context: int $XFF_HELD = 0;
+                    selector: identifier
+                  inside:
+                    stopBy: end
+                    kind: method_declaration
+                    has:
+                      stopBy: end
+                      kind: variable_declarator
+                      all:
+                      - has:
+                          field: name
+                          kind: identifier
+                          pattern:
+                            context: int $XFF_HELD = 0;
+                            selector: identifier
+                      - any:
+                        - has:
+                            stopBy: end
+                            kind: method_invocation
+                            regex: (?i)\bgetHeader\(\s*"x-forwarded-for"\s*\)$
+                        - has:
+                            stopBy: end
+                            kind: identifier
+                            pattern:
+                              context: int $XFF_SRC = 0;
+                              selector: identifier
+                            inside:
+                              stopBy: end
+                              kind: method_declaration
+                              has:
+                                stopBy: end
+                                kind: variable_declarator
+                                all:
+                                - has:
+                                    field: name
+                                    kind: identifier
+                                    pattern:
+                                      context: int $XFF_SRC = 0;
+                                      selector: identifier
+                                - has:
+                                    field: value
+                                    kind: method_invocation
+                                    regex: (?i)\bgetHeader\(\s*"x-forwarded-for"\s*\)
+                      - not:
+                          has:
+                            stopBy: end
+                            any:
+                            - kind: string_literal
+                              regex: ^"(?:[^\w",\\]|\\.)+"$
+                            - kind: character_literal
+                              regex: ^'(?:[^\w',\\]|\\.)'$
             - not:
                 has:
                   stopBy: end
@@ -232,7 +289,7 @@ rule:
                   - kind: character_literal
                     regex: ^'(?:[^\w',\\]|\\.)'$
       - kind: method_invocation
-        regex: (?s)\.iterator\(\s*\)\s*\.next\(\s*\)$
+        regex: (?s)(?:\.iterator\(\s*\)\s*\.|^\w+\.)next\(\s*\)$
         all: *rs27_header_split
       - kind: method_invocation
         regex: (?s)\.nextToken\(\s*\)$
