@@ -1,0 +1,190 @@
+/* T29 CL2: one database entry per project. Before this, every project read the one global `phisc` entry and one global
+ * environment mark, so app A's catalog, RLS and fix proofs could be judged against app B's code with no error, and a
+ * production mark made for one app was sent for another. Now each project names its entry (.custosa/config.json
+ * {"pg_service": ...} or CUSTOSA_PG_SERVICE), an unbound project reads no entry at all, the environment mark is kept
+ * per entry and project, and setup adds Claude Code at local scope and binds the project it runs in.
+ *
+ * Temp folders, temp service files and stubbed commands only: nothing connects to a real database (an entry points
+ * at 127.0.0.1 port 1, where nothing listens). */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { buildFactDocuments, QUERY_IDS } from "../lib/inspector/factdoc.mjs";
+import { shippedQuerySql } from "../lib/inspector/catalogfacts.mjs";
+import { environmentFor } from "../lib/inspector/environment.mjs";
+import { main as setupMain } from "../lib/setup.mjs";
+import { runDoctor } from "../lib/doctor.mjs";
+import { makeRunCheck } from "../lib/inspector/tool.mjs";
+import { writeToken } from "../lib/inspector/auth.mjs";
+import { NAME, VERSION } from "../lib/clients.mjs";
+import { EVALUATE_OK, stub } from "./stub-evaluator.mjs";
+
+const temp = (prefix) => realpathSync(mkdtempSync(join(tmpdir(), prefix)));
+const NOWHERE = (db) => `host=127.0.0.1\nport=1\ndbname=${db}\nuser=phisc_ro\npassword=x\n`;
+const ENTRIES = `[phisc]\n${NOWHERE("global")}\n[phisc_a]\n${NOWHERE("app_a")}\n[phisc_b]\n${NOWHERE("app_b")}`;
+
+/* a git project folder, bound to `service` through .custosa/config.json when given */
+function project(name, service, files = {}) {
+  const root = join(temp(`cl2-${name}-`), name);
+  mkdirSync(join(root, ".git"), { recursive: true });
+  mkdirSync(join(root, "src"), { recursive: true });
+  writeFileSync(join(root, "src/a.ts"), "export const a = 1;\n");
+  if (service !== undefined) {
+    mkdirSync(join(root, ".custosa"), { recursive: true });
+    writeFileSync(join(root, ".custosa/config.json"), typeof service === "string" ? JSON.stringify({ pg_service: service }) : JSON.stringify(service));
+  }
+  for (const [f, text] of Object.entries(files)) writeFileSync(join(root, f), text);
+  return root;
+}
+
+/* ---------- the catalog: read from the project's own entry, never the global one ---------- */
+
+const QUERIES = QUERY_IDS.map((query_id) => ({ query_id, sql: shippedQuerySql(query_id) })).filter((q) => typeof q.sql === "string");
+async function catalogOf(root, service) {
+  const saved = { file: process.env.PGSERVICEFILE, name: process.env.CUSTOSA_PG_SERVICE, pass: process.env.PGPASSFILE };
+  const dir = temp("cl2-svc-");
+  process.env.PGSERVICEFILE = join(dir, "pg_service.conf");
+  process.env.PGPASSFILE = join(dir, "none.pgpass");
+  writeFileSync(process.env.PGSERVICEFILE, service);
+  delete process.env.CUSTOSA_PG_SERVICE;
+  try {
+    const out = await buildFactDocuments([root], { configDir: join(temp("cl2-cfg-"), "custosa"),
+      ruleset: { id: "2026-10-20.0123abcd", rules: [], queries: QUERIES },
+      collectPlatform: async () => ({ provider: null, status: "not_run", reason: "no_token", settings: {} }), includeOther: 0 });
+    return out.documents[0].document.collection.find((c) => c.collector === "catalog");
+  } finally {
+    for (const [k, v] of [["PGSERVICEFILE", saved.file], ["CUSTOSA_PG_SERVICE", saved.name], ["PGPASSFILE", saved.pass]]) {
+      if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    }
+  }
+}
+
+test("CL2: a project that names no entry never reads the global [phisc] entry", async () => {
+  const c = await catalogOf(project("unbound"), ENTRIES);
+  assert.deepEqual({ status: c.status, reason: c.reason }, { status: "not_run", reason: "service_missing" },
+    "an unbound project must not connect to another project's database");
+});
+
+test("CL2: a bound project reads its own entry, even when no [phisc] entry exists", async () => {
+  const c = await catalogOf(project("bound", "phisc_a"), `[phisc_a]\n${NOWHERE("app_a")}`);
+  assert.equal(c.status, "failed", "it tried the [phisc_a] entry (nothing listens there)");
+  assert.notEqual(c.reason, "service_missing");
+});
+
+test("CL2: a binding that can't be used is never read as 'no entry'", async () => {
+  for (const bad of [{ pg_service: "phisc_a", extra: 1 }, { pg_service: "x]y" }, ["phisc_a"]]) {
+    const c = await catalogOf(project("badbinding", bad), ENTRIES);
+    assert.deepEqual({ status: c.status, reason: c.reason }, { status: "failed", reason: "service_invalid" }, JSON.stringify(bad));
+  }
+});
+
+/* ---------- the environment mark: per entry and project ---------- */
+
+function terminal({ cwd, home, picks = [], typed = [], bins = [], env = {} }) {
+  const lines = [], calls = [];
+  const ctx = {
+    home, cwd, platform: "darwin", env, self: ["custosa"], interactive: true, dryRun: false, now: new Date("2026-12-12T12:00:00Z"),
+    style: { bold: (t) => t, dim: (t) => t, green: (t) => t, red: (t) => t, yellow: (t) => t },
+    which: (c) => (bins.includes(c) ? `/usr/local/bin/${c}` : null),
+    run(cmd, args) { const line = [cmd, ...args].join(" "); calls.push(line); return { status: line.startsWith("claude mcp get") ? 1 : 0, stdout: "" }; },
+    out: (l = "") => lines.push(l),
+    ask: async () => true,
+    input: async () => (typed.length ? typed.shift() : ""),
+    choose: async (q, choices, fallback) => (picks.length ? picks.shift() : fallback),
+  };
+  return { ctx, calls, output: () => lines.join("\n") };
+}
+
+test("CL2: a mark made in one project is never sent for another project's database", async () => {
+  const home = temp("cl2-home-");
+  writeFileSync(join(home, ".pg_service.conf"), ENTRIES);
+  const a = project("app-a", "phisc_a"), b = project("app-b", "phisc_b"), c = project("app-c");
+  const configDir = join(home, ".config", "custosa");
+  await setupMain("setup", {}, terminal({ cwd: a, home, picks: ["development"] }).ctx);
+  await setupMain("setup", {}, terminal({ cwd: b, home, picks: ["production"], typed: ["production"] }).ctx);
+  const envOf = (root) => environmentFor({ configDir, env: {}, home, root }).environment;
+  assert.deepEqual(envOf(a), { value: "development", source: "setup" }, "A keeps its own mark after B is marked");
+  assert.deepEqual(envOf(b), { value: "production", source: "setup" });
+  assert.deepEqual(envOf(c), { value: "unknown", source: "setup" }, "a project with no entry has no environment");
+});
+
+test("CL2: fix proofs run on the project's own entry", async () => {
+  const home = temp("cl2-home-");
+  writeFileSync(join(home, ".pg_service.conf"), ENTRIES);
+  const a = project("proofs-a", "phisc_a");
+  const configDir = join(home, ".config", "custosa");
+  await setupMain("setup", {}, terminal({ cwd: a, home, picks: ["development"] }).ctx);
+  const sql = "SET search_path = pg_catalog, pg_temp;\nSELECT 1;\nRESET search_path;";
+  const s = await stub((call) => {
+    if (call.body.select) {
+      return { status: 200, json: { goal: call.body.goal, session: call.body.session, select: call.body.select, part: "proof", matched: 1,
+        results: [{ finding: "rls-off@public.p", practice_id: "rls-off", object: "public.p", state: "fail", severity: "high",
+          proof: { test_sql: sql, proof_id: "0123456789abcdef" } }], is_fetch_only: true, charged_units: 0, correlation_id: "corr_12345678" } };
+    }
+    const fixes = call.body.goal === "fix" ? [{ finding: "rls-off@public.p", practice_id: "rls-off", object: "public.p", kind: "migration" }] : [];
+    return { status: 200, json: { ...EVALUATE_OK, index: { result_counts: { by_state: { pass: 0, fail: 1, not_applicable: 0, needs_review: 0, unknown: 0, error: 0 },
+      by_severity: {}, by_state_and_severity: [] }, practices: [], fails: [], open: [], questions: [], concerns: [], fixes, lists: [] } } };
+  });
+  writeToken(`phisc_${"t".repeat(43)}`, { configDir, host: new URL(s.url).origin });
+  const ran = [];
+  const runCheck = makeRunCheck({ configDir, localOnly: false,
+    buildOptions: { ruleset: { id: "2026-10-20.0123abcd", rules: [], queries: [] },
+      collectCatalog: async () => ({ status: "not_run", count: 0, reason: "service_missing", preflight: null, queries: [] }),
+      collectPlatform: async () => ({ provider: null, status: "not_run", reason: "no_token", settings: {} }) },
+    environmentFor: (o) => environmentFor({ ...o, env: {}, home }),
+    runProofs: async (proofs, opts) => { ran.push(opts); return proofs.map((p) => ({ object_id: p.object_id, proof_id: p.proof_id, result: "pass" })); },
+    evaluatorUrl: () => ({ url: s.url, origin: new URL(s.url).origin }), clientOptions: { sleep: async () => {} } });
+  try {
+    await runCheck({ goal: "fix", session: EVALUATE_OK.session, finding_ids: ["rls-off@public.p"] }, { roots: [a] });
+    await runCheck({ goal: "verify", session: EVALUATE_OK.session }, { roots: [a] });
+    assert.equal(ran.length, 1, "the proofs ran: A is marked development");
+    assert.equal(ran[0].service, "phisc_a", "on A's own entry, not the global one");
+  } finally { await s.close(); }
+});
+
+/* ---------- setup: local scope, and the project bound where it runs ---------- */
+
+test("CL2: setup adds Claude Code at local scope, never user scope", async () => {
+  const home = temp("cl2-home-");
+  const a = project("scope-a", "phisc_a");
+  const t = terminal({ cwd: a, home, bins: ["claude"] });
+  t.ctx.interactive = false;
+  assert.equal(await setupMain("setup", { yes: true }, t.ctx), 0);
+  assert.ok(t.calls.includes(`claude mcp add --scope local ${NAME} -- npx -y custosa@${VERSION} inspect --stdio`), t.calls.join("\n"));
+  assert.ok(!t.calls.some((c) => c.includes("--scope user")), t.calls.join("\n"));
+});
+
+test("CL2: setup binds the project it runs in to its own entry name", async () => {
+  const home = temp("cl2-home-");
+  const a = project("My App");
+  const t = terminal({ cwd: a, home });
+  t.ctx.interactive = false;
+  assert.equal(await setupMain("setup", { yes: true }, t.ctx), 0);
+  assert.deepEqual(JSON.parse(readFileSync(join(a, ".custosa/config.json"), "utf8")), { pg_service: "phisc_my_app" });
+  assert.match(t.output(), /\[phisc_my_app\]/, "the connection entry it prints carries the project's own name");
+  assert.doesNotMatch(t.output(), /^\s*\[phisc\]$/m);
+});
+
+test("CL2: setup without a project folder binds nothing", async () => {
+  const home = temp("cl2-home-");
+  const t = terminal({ cwd: undefined, home });
+  t.ctx.interactive = false;
+  assert.equal(await setupMain("setup", { yes: true }, t.ctx), 0);
+  assert.equal(existsSync(join(process.cwd(), ".custosa/config.json")), false);
+});
+
+/* ---------- doctor: the project's entry ---------- */
+
+test("CL2: doctor checks the project's own entry", async () => {
+  const home = temp("cl2-home-");
+  writeFileSync(join(home, ".pg_service.conf"), `[phisc_a]\n${NOWHERE("app_a")}`);
+  const a = project("doctor-a", "phisc_a");
+  const lines = [];
+  await runDoctor({ env: { CUSTOSA_CONFIG_DIR: join(home, ".config", "custosa"), CUSTOSA_EVALUATOR_URL: "http://127.0.0.1:9",
+    PGSERVICEFILE: join(home, ".pg_service.conf"), CUSTOSA_PROJECT_ROOT: a, npm_config_cache: join(home, ".npm") },
+  home, out: (l) => lines.push(l), offline: true, which: () => null, run: () => ({ status: 1, stdout: "" }),
+  preflight: async () => ({ status: "unreachable", reason: "test" }) });
+  assert.ok(lines.some((l) => /^PASS  \[phisc_a\] entry: phisc_ro@127\.0\.0\.1:1\/app_a/.test(l)), lines.join("\n"));
+});
