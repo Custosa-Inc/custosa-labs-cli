@@ -124,6 +124,8 @@ rule:
                       kind: interpolation
                 - kind: simple_symbol
                 - kind: delimited_symbol
+          # A URL whose sslmode the rules above judge, or any verifying sslmode. A key=value string with a weaker one is
+          # judged by no Ruby rule, so it stays unread, never clean (FP17).
           - kind: string
-            regex: '(?i)(sslmode=(disable|allow|prefer|require|verify-ca|verify-full)\b)'
+            regex: '(?i)(^["'']postgres(ql)?://[^"'']*[?&]sslmode=(disable|allow|prefer|require)\b|sslmode=verify-(ca|full)\b)'
 min_engine: 0.39.0
