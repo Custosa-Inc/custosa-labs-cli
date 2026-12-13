@@ -1318,13 +1318,13 @@
       }
     },
     "fix_cut": {
-      "description": "Why a fix is less than the whole fix the check could build (T29 H15): migration_too_long (the generated migration or its notes are longer than one fix carries, so the fix gives the steps to write it by hand), tables_past_limit (its table is past what one migration can be built from), steps_too_long (the practice's steps don't fit one fix, so it points to goal explain), files_past_limit (files lists the first 100), lines_past_limit (the lines step names those that fit and how many more), policies_past_limit (a policy step names five of the table's policies and how many more).",
+      "description": "Why a fix is less than the whole fix the check could build (T29 H15): migration_too_long (the generated migration or its notes are longer than one fix carries, so the fix gives the steps to write it by hand), tables_past_limit (its table is past what one migration can be built from), steps_too_long (the practice's steps don't fit one fix, so it points to goal explain), evidence_past_limit (the result's evidence is at its limit of 50 entries, so the fix's files and lines are the first 50 and a step says how many more objects the result names, or that there may be more), lines_past_limit (the lines step names those that fit and how many more), policies_past_limit (a policy step names five of the table's policies and how many more).",
       "type": "string",
       "enum": [
         "migration_too_long",
         "tables_past_limit",
         "steps_too_long",
-        "files_past_limit",
+        "evidence_past_limit",
         "lines_past_limit",
         "policies_past_limit"
       ]
