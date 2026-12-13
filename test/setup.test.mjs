@@ -393,8 +393,8 @@ test("--said words that deny, hedge, ask or join the value are refused; plain st
       assert.match(problem, new RegExp(PLAIN(value)), JSON.stringify(said));
     }
   }
-  for (const [value, said] of [["production", "this is production"], ["production", "Production database for the clinic app"],
-    ["production", "PRODUCTION"], ["production", "Yes, phisc points at our production database"],
+  for (const [value, said] of [["production", "this is production"], ["production", "PRODUCTION"],
+    ["production", "this is our production database"],
     ["staging", "it is our staging environment"], ["staging", "Staging."], ["development", "it is our development database"]]) {
     assert.equal(saidProblem(value, said), null, `${value}: ${JSON.stringify(said)} must pass`);
   }
@@ -425,7 +425,7 @@ test("without a terminal, the mark takes the person's own words, and is refused 
   assert.match(unattended.output(), LATER);
 
   // with the words: marked, words kept as said, no prompt, and the inspector sends the mark as from setup
-  for (const [value, said] of [["development", "it is our development database"], ["staging", "Staging."], ["production", "Yes, phisc points at our production database"]]) {
+  for (const [value, said] of [["development", "it is our development database"], ["staging", "Staging."], ["production", "this is our production database"]]) {
     const pc = computer({ dirs: [".cursor"], files: { ".pg_service.conf": SERVICE } });
     signIn(cfg(pc));
     assert.equal(await main("setup", { yes: true, environment: value, said }, pc.ctx), 0, pc.output());

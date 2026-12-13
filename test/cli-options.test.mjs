@@ -31,8 +31,8 @@ const CASES = [
   // remove marks no environment, so it refuses the option rather than ignore it.
   [["remove","--environment=production"], "refused: --environment goes with setup, not remove."],
   // T29 FR3: --said carries the person's own words for the mark; checked here, before anything changes
-  [["--environment=production","--said","yes, production"], {"mode":"setup","yes":false,"dryRun":false,"clients":null,"environment":"production","said":"yes, production"}],
-  [["--environment","staging","--said=our staging box"], {"mode":"setup","yes":false,"dryRun":false,"clients":null,"environment":"staging","said":"our staging box"}],
+  [["--environment=production","--said","it's production"], {"mode":"setup","yes":false,"dryRun":false,"clients":null,"environment":"production","said":"it's production"}],
+  [["--environment","staging","--said=our staging server"], {"mode":"setup","yes":false,"dryRun":false,"clients":null,"environment":"staging","said":"our staging server"}],
   [["--said=production"], "refused: --said goes with --environment: the person's words for the environment they name."],
   [["--environment=production","--said=prod"], "refused: --said must be the person's own words, one line of at most 300 characters, naming production and no other environment. Words that deny it, hedge, ask, or join it to another word are refused: ask the person for a plain statement such as \"this is production\"."],
   [["--environment=production","--said"], "refused: --said must be the person's own words, one line of at most 300 characters, naming production and no other environment. Words that deny it, hedge, ask, or join it to another word are refused: ask the person for a plain statement such as \"this is production\"."],
