@@ -63,20 +63,22 @@ async function catalogOf(root, service) {
 
 test("CL2: a project that names no entry never reads the global [phisc] entry", async () => {
   const c = await catalogOf(project("unbound"), ENTRIES);
-  assert.deepEqual({ status: c.status, reason: c.reason }, { status: "not_run", reason: "service_missing" },
+  // the document's collection reason for "no database entry" (catalogfacts.catalogReason: service_missing)
+  assert.deepEqual({ status: c.status, reason: c.reason }, { status: "not_run", reason: "not_configured" },
     "an unbound project must not connect to another project's database");
 });
 
 test("CL2: a bound project reads its own entry, even when no [phisc] entry exists", async () => {
   const c = await catalogOf(project("bound", "phisc_a"), `[phisc_a]\n${NOWHERE("app_a")}`);
   assert.equal(c.status, "failed", "it tried the [phisc_a] entry (nothing listens there)");
-  assert.notEqual(c.reason, "service_missing");
+  assert.notEqual(c.reason, "not_configured");
 });
 
 test("CL2: a binding that can't be used is never read as 'no entry'", async () => {
   for (const bad of [{ pg_service: "phisc_a", extra: 1 }, { pg_service: "x]y" }, ["phisc_a"]]) {
     const c = await catalogOf(project("badbinding", bad), ENTRIES);
-    assert.deepEqual({ status: c.status, reason: c.reason }, { status: "failed", reason: "service_invalid" }, JSON.stringify(bad));
+    // a broken entry's reason in the document (catalogfacts.catalogReason: service_invalid), as for a broken service file
+    assert.deepEqual({ status: c.status, reason: c.reason }, { status: "failed", reason: "internal_error" }, JSON.stringify(bad));
   }
 });
 
@@ -167,12 +169,74 @@ test("CL2: setup binds the project it runs in to its own entry name", async () =
   assert.doesNotMatch(t.output(), /^\s*\[phisc\]$/m);
 });
 
-test("CL2: setup without a project folder binds nothing", async () => {
+test("CL2: setup without a project folder binds nothing and marks nothing", async () => {
   const home = temp("cl2-home-");
-  const t = terminal({ cwd: undefined, home });
+  writeFileSync(join(home, ".pg_service.conf"), ENTRIES);
+  const t = terminal({ cwd: undefined, home, picks: ["production"], typed: ["production"] });
+  assert.equal(await setupMain("setup", {}, t.ctx), 0);
+  assert.match(t.output(), /Database entry  Run setup in your project's folder/);
+  assert.match(t.output(), /Environment  Not marked: this project names no database entry/);
+  assert.equal(existsSync(join(home, ".config", "custosa", "environment.json")), false);
+  // the home folder itself is never a project, even with a .git in it (a dotfiles repository)
+  mkdirSync(join(home, ".git"));
+  const inHome = terminal({ cwd: home, home });
+  inHome.ctx.interactive = false;
+  assert.equal(await setupMain("setup", { yes: true }, inHome.ctx), 0);
+  assert.equal(existsSync(join(home, ".custosa")), false);
+});
+
+test("CL2: setup never writes over a project's own config file, and a dry run writes nothing", async () => {
+  const home = temp("cl2-home-");
+  const a = project("dry-app");
+  const dry = terminal({ cwd: a, home });
+  assert.equal(await setupMain("setup", {}, { ...dry.ctx, dryRun: true }), 0);
+  assert.equal(existsSync(join(a, ".custosa")), false);
+  assert.match(dry.output(), /This project would read the \[phisc_dry_app\] entry/);
+  const b = project("kept-app", { pg_service: "x", other: 1 });
+  const t = terminal({ cwd: b, home });
   t.ctx.interactive = false;
-  assert.equal(await setupMain("setup", { yes: true }, t.ctx), 0);
-  assert.equal(existsSync(join(process.cwd(), ".custosa/config.json")), false);
+  await setupMain("setup", { yes: true }, t.ctx);
+  assert.equal(readFileSync(join(b, ".custosa/config.json"), "utf8"), JSON.stringify({ pg_service: "x", other: 1 }));
+  assert.match(t.output(), /must be exactly \{"pg_service": "<entry name>"\}/);
+});
+
+/* ---------- the binding itself ---------- */
+
+test("CL2: bindingFor reads the project file or CUSTOSA_PG_SERVICE, and refuses what it can't use", async () => {
+  const { bindingFor, projectServiceName } = await import("../lib/inspector/binding.mjs");
+  const { symlinkSync } = await import("node:fs");
+  const a = project("bind-a", "phisc_a");
+  const none = project("bind-none");
+  assert.deepEqual(bindingFor(a, { env: {} }), { service: "phisc_a", from: "project" });
+  assert.deepEqual(bindingFor(none, { env: {} }), { missing: true });
+  assert.deepEqual(bindingFor(null, { env: {} }), { missing: true });
+  assert.deepEqual(bindingFor(none, { env: { CUSTOSA_PG_SERVICE: "phisc_x" } }), { service: "phisc_x", from: "env" });
+  assert.deepEqual(bindingFor(none, { env: { CUSTOSA_PG_SERVICE: "" } }), { missing: true }, "empty counts as not set");
+  assert.deepEqual(bindingFor(a, { env: { CUSTOSA_PG_SERVICE: "phisc_a" } }), { service: "phisc_a", from: "env" });
+  assert.match(bindingFor(a, { env: { CUSTOSA_PG_SERVICE: "phisc_b" } }).problem, /names \[phisc_b\] but .* names \[phisc_a\]/, "two names: refused, never one picked");
+  assert.match(bindingFor(none, { env: { CUSTOSA_PG_SERVICE: "a]b" } }).problem, /isn't a service name/);
+  for (const bad of ["not json", JSON.stringify({ pg_service: 5 }), JSON.stringify({ pg_service: "" }), JSON.stringify({}), JSON.stringify(null), "x".repeat(5000)]) {
+    const r = project("bind-bad");
+    mkdirSync(join(r, ".custosa"), { recursive: true });
+    writeFileSync(join(r, ".custosa/config.json"), bad);
+    assert.ok(bindingFor(r, { env: {} }).problem, bad.slice(0, 30));
+  }
+  const linked = project("bind-link");
+  mkdirSync(join(linked, ".custosa"));
+  symlinkSync(join(a, ".custosa/config.json"), join(linked, ".custosa/config.json"));
+  assert.match(bindingFor(linked, { env: {} }).problem, /symbolic link/);
+  assert.equal(projectServiceName("/x/My App"), "phisc_my_app");
+  assert.equal(projectServiceName("/x/---"), "phisc_app");
+  assert.match(projectServiceName(`/x/${"a".repeat(80)}`), /^phisc_a{40}$/);
+});
+
+test("CL2: an unbound project with a service file gets a local note saying it reads no entry", () => {
+  const home = temp("cl2-home-");
+  writeFileSync(join(home, ".pg_service.conf"), ENTRIES);
+  const r = environmentFor({ configDir: join(home, "cfg"), env: {}, home, root: project("note") });
+  assert.deepEqual(r.environment, { value: "unknown", source: "setup" });
+  assert.equal(r.service, null);
+  assert.match(r.note, /This project names no database entry \(\.custosa\/config\.json/);
 });
 
 /* ---------- doctor: the project's entry ---------- */

@@ -119,7 +119,7 @@ test("readService falls back to home files when the env names none", () => {
   writeFileSync(join(home, ".pg_service.conf"), "[phisc]\nhost=127.0.0.1\nuser=phisc_ro\ndbname=d\n");
   writeFileSync(join(home, ".pgpass"), `127.0.0.1:5432:d:phisc_ro:${pw}\n`, { mode: 0o600 });
   chmodSync(join(home, ".pgpass"), 0o600);
-  const s = readService(undefined, { env: {}, home });
+  const s = readService("phisc", { env: {}, home }); // T29 CL2: the entry is always named (no default entry)
   assert.equal(s.password, pw);
 });
 
