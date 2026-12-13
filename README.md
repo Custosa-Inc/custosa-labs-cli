@@ -5,22 +5,24 @@ Check, which checks how a health app handles patient data from inside your AI co
 the AI assistants on your computer.
 
 ```bash
-npx custosa@latest setup
+npm i -g custosa
+custosa setup
 ```
 
-This README describes the version in this repository's package.json. If `npx custosa@latest --version` prints an
-older version, that is what npm installs today, and some of what follows (tool names, what is charged) is not in it
+Assistants start the installed `custosa` command, so a session never waits on a download. This README describes the
+version in this repository's package.json. If `npm view custosa version` prints an older version, that is what npm installs today, and some of what follows (tool names, what is charged) is not in it
 yet. Read that version's own README on its npm page, https://www.npmjs.com/package/custosa.
 
 It finds Claude Code, Codex, Cursor, VS Code, Antigravity (and Antigravity CLI) and Gemini CLI, shows what it will change, and asks before
 changing anything. Then it:
 
-1. registers the local inspector, `npx -y custosa@<version> inspect --stdio` (pinned to the version of custosa you
-   ran setup with), as a stdio MCP server named `custosa-phi-schema-check` in each assistant it found (an older entry
-   under that name, such as one pinned to another version, is replaced);
-2. signs you in once by running `npx custosa login` in your terminal: it gives you a code to enter in your browser and
+1. registers the local inspector, `custosa inspect --stdio`, as a stdio MCP server named `custosa-phi-schema-check` in
+   each assistant it found (an older entry under that name, such as an `npx` one, is replaced). Setup needs the
+   `custosa` command on your PATH at its own version; when it is missing or another version, setup changes nothing
+   and prints the command to run, `npm i -g custosa@<version>`;
+2. signs you in once by running `custosa login` in your terminal: it gives you a code to enter in your browser and
    saves the sign-in token itself, readable only by you. Setup itself writes no token and never prints it. Without a
-   terminal it tells you to run `npx custosa login` yourself;
+   terminal it tells you to run `custosa login` yourself;
 3. asks you to mark the environment your `phisc` database entry points at (development, staging, production or
    unknown), saved as `~/.config/custosa/environment.json`, mode 0600, with a fingerprint of the entry's host, port and
    database. The mark is asked at the terminal and production is typed out in full; the evaluator treats it as your
@@ -68,32 +70,33 @@ read in full (a shallow clone, objects borrowed from another repository, a binar
 says so and the check never reads the repository as free of secrets.
 
 ```bash
-npx custosa setup --client cursor,claude-code   # only these
-npx custosa setup --environment staging         # mark the environment (in a terminal)
-npx custosa setup --dry-run                      # show what would change
-npx custosa remove                               # take it out again
+custosa setup --client cursor,claude-code   # only these
+custosa setup --environment staging         # mark the environment (in a terminal)
+custosa setup --dry-run                      # show what would change
+custosa remove                               # take it out again
 ```
 
 ## What it changes
 
 | Assistant   | How                                                                    |
 | ----------- | ---------------------------------------------------------------------- |
-| Claude Code | `claude mcp add --scope user custosa-phi-schema-check -- npx -y custosa@<version> inspect --stdio` |
-| Codex       | `codex mcp add custosa-phi-schema-check -- npx -y custosa@<version> inspect --stdio` for a new entry, or `~/.codex/config.toml` when the command isn't installed; an existing entry is always updated in place in `config.toml`. Either way the table gets `startup_timeout_sec = 60` and `tool_timeout_sec = 300`, and a value you set yourself, and the entry's `env`, are kept |
+| Claude Code | `claude mcp add --scope user custosa-phi-schema-check -- custosa inspect --stdio` |
+| Codex       | `codex mcp add custosa-phi-schema-check -- custosa inspect --stdio` for a new entry, or `~/.codex/config.toml` when the command isn't installed; an existing entry is always updated in place in `config.toml`. Either way the table gets `startup_timeout_sec = 60` and `tool_timeout_sec = 300`, and a value you set yourself, and the entry's `env`, are kept |
 | Cursor      | `~/.cursor/mcp.json`                                                   |
 | VS Code     | `code --add-mcp`, or your user `mcp.json`                              |
 | Antigravity | `~/.gemini/config/mcp_config.json`, shared with Antigravity CLI (and the older `~/.gemini/antigravity/mcp_config.json` when present) |
 | Gemini CLI  | `~/.gemini/settings.json`                                              |
 
-On Windows every entry runs `cmd /c npx -y custosa@<version> inspect --stdio`, since an assistant can't start the npx script directly. Only the `custosa-phi-schema-check` entry is added or removed. Before a settings file is rewritten, the previous version
+On Windows every entry runs `cmd /c custosa inspect --stdio`, since an assistant can't start the `custosa.cmd` script npm installs directly. Only the `custosa-phi-schema-check` entry is added or removed. Before a settings file is rewritten, the previous version
 is saved next to it as `<file>.custosa-backup-<time>`. A file it can't rewrite exactly is left alone and you get the manual steps instead: one with comments or trailing commas,
 duplicate keys or a number it can't keep exactly, a read-only file, a link to a missing file, a Codex `config.toml` that isn't valid TOML, or one that
 writes `mcp_servers` as an inline table or dotted keys. When an entry is updated, only its command and args are replaced; anything else on it, such as `env`, `disabled`, `cwd` or `envFile`,
 is kept. An entry under that name that points at an address (`url`, or a `type` other than `stdio`) is someone else's
-server, and is replaced by ours with none of its keys. For Claude Code, an old entry is removed only from the scope `claude mcp get` reports, scope by scope; one in
-the project scope lives in the repository's shared `.mcp.json`, so setup says so and asks first (or needs `--yes`).
+server, and is replaced by ours with none of its keys. For Claude Code, setup adds and removes only the user-scope
+entry (an old one there is removed and added again, without its env); an entry in the local or project scope is
+yours to remove, and setup prints the `claude mcp remove` command for it and changes nothing.
 
-Setup itself sends nothing to Custosa; `npx custosa login` talks only to the evaluator that issues the sign-in. For other tools, follow https://custosa.com/labs/setup. When setup finds no assistant it
+Setup itself sends nothing to Custosa; `custosa login` talks only to the evaluator that issues the sign-in. For other tools, follow https://custosa.com/labs/setup. When setup finds no assistant it
 still signs you in, marks the environment and prints the database steps, so you add only the entry by hand. The prompt, price and steps it
 prints come from `lib/shared.json`, the same file the setup page uses.
 
@@ -123,7 +126,7 @@ Node.js 20.3 or later. The inspector checks this when it starts and exits with a
 
 A whole check can take a few minutes: up to about 140 seconds of local work (2 minutes of it collecting), then the evaluator's answer (the inspector waits up to 150 seconds for one request, matching the evaluator host's request timeout). An evaluation, or a retry of one, starts only while at least 90 seconds are left (the evaluator's own 60-second budget and a margin) of both its own 240 seconds and the call's 290; a further project folder is sent under the same rule, and the folders not sent are listed in the answer (`other_roots.not_sent_root_ids`), never dropped. A request already sent is never cut short by these limits, so one that starts near the end may finish after them (at most 150 seconds after it started).
 
-- Codex: setup writes `startup_timeout_sec = 60` (the first `npx` download can pass Codex's 10-second default) and
+- Codex: setup writes `startup_timeout_sec = 60` (a cold start can pass Codex's 10-second default) and
   `tool_timeout_sec = 300` (its default is 60) on the `custosa-phi-schema-check` table.
 - Claude Code: tool calls are limited by the `MCP_TOOL_TIMEOUT` environment variable (milliseconds), which applies to
   every server; set it to 300000 if a check is cut off. Its entry has no per-server timeout setting.
@@ -141,9 +144,9 @@ roots and is checked by the same rules; a missing or refused folder is an error,
 ## Commands
 
 ```bash
-npx custosa login      # sign in this computer (device code in your browser)
-npx custosa logout     # delete the sign-in here, and revoke it on the server where the evaluator offers that
-npx custosa doctor     # check this computer's setup; add --offline to skip the evaluator
+custosa login      # sign in this computer (device code in your browser)
+custosa logout     # delete the sign-in here, and revoke it on the server where the evaluator offers that
+custosa doctor     # check this computer's setup; add --offline to skip the evaluator
 ```
 
 `custosa logout` deletes the local copy of the token whatever happens, and first asks the evaluator to revoke it
@@ -153,9 +156,8 @@ page.
 
 ## Upgrading
 
-Run `npx custosa@latest setup`. Each entry is moved to the new pinned version and keeps what you set on it: its
-`env` (such as `CUSTOSA_PROJECT_ROOT`), Codex timeouts you changed, and, for Claude Code, the scope it was in (an
-earlier local inspector entry is written back with `claude mcp add-json` in the same scope).
+Run `npm i -g custosa@latest`, then start a new assistant session. The entries start the `custosa` command, so they
+need no change. `custosa setup` after an upgrade finds them already set up.
 
 ## Cancelling a check
 
@@ -166,21 +168,10 @@ that request's Idempotency-Key, so the evaluator answers it once and charges it 
 kept request is dropped and the answer carries a note with its session, whose results `get_result` reads
 without a charge.
 
-`custosa doctor` prints one PASS, WARN or FAIL line per check and exits 1 when any check fails: Node.js, the package
-version and the npx cache, each assistant's entry, the sign-in and its estimated expiry (the token itself is never
+`custosa doctor` prints one PASS, WARN or FAIL line per check and exits 1 when any check fails: Node.js, the custosa
+command and its version, each assistant's entry, the sign-in and its estimated expiry (the token itself is never
 printed), the evaluator's health check (one unauthenticated GET), the project root setting, the `[phisc]` entry, the
 database preflight (read-only, as `phisc_ro`), the environment mark, and the platform token's form.
-
-## Clearing the npx cache
-
-Assistants start the pinned version through `npx`, which keeps a copy in npm's cache. To remove old copies (after
-`custosa logout` and `npx custosa remove`, or when doctor reports several versions):
-
-```bash
-npm cache npx ls              # list the cached copies; note the keys of custosa ones (npm 11 and later)
-npm cache npx rm <key>        # remove one by its key (npm 11 and later)
-rm -rf ~/.npm/_npx            # or remove every npx copy (Windows: %LocalAppData%\npm-cache\_npx)
-```
 
 ## Platform tokens
 

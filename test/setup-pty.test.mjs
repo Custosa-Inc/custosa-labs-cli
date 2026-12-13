@@ -1,16 +1,24 @@
-/* `npx custosa setup` in a real terminal (a pty from python3): Ctrl-C while `custosa login` waits stops the sign-in,
+/* `custosa setup` in a real terminal (a pty from python3): Ctrl-C while `custosa login` waits stops the sign-in,
  * not the terminal, and setup carries on. The evaluator is the local stub; HOME and CUSTOSA_CONFIG_DIR are temporary. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { stub } from "./stub-evaluator.mjs";
 
 const BIN = fileURLToPath(new URL("../bin/custosa.mjs", import.meta.url));
 const HAS_PTY = process.platform !== "win32" && spawnSync("python3", ["-c", "import pty"]).status === 0;
+/* Setup needs the custosa command on the PATH at this version (T29 CL10): a stand-in that runs this checkout. */
+function custosaOnPath(home) {
+  const dir = join(home, "bin");
+  mkdirSync(dir);
+  writeFileSync(join(dir, "custosa"), `#!/bin/sh\nexec ${JSON.stringify(process.execPath)} ${JSON.stringify(BIN)} "$@"\n`);
+  chmodSync(join(dir, "custosa"), 0o755);
+  return `${dir}${delimiter}${process.env.PATH}`;
+}
 
 /* Runs argv in a pty. steps: [[text to wait for, bytes to send], ...]. Prints the transcript, then "EXIT <code>". */
 const DRIVER = String.raw`
@@ -65,7 +73,7 @@ test("Ctrl-C during custosa login stops the sign-in in a cooked terminal, and se
     mkdirSync(join(home, ".cursor"));
     const driver = join(home, "driver.py");
     writeFileSync(driver, DRIVER);
-    const env = { PATH: process.env.PATH, HOME: home, CUSTOSA_CONFIG_DIR: join(home, "cfg"), CUSTOSA_EVALUATOR_URL: s.url, NO_COLOR: "1", PGSERVICEFILE: join(home, "none.conf") };
+    const env = { PATH: custosaOnPath(home), HOME: home, CUSTOSA_CONFIG_DIR: join(home, "cfg"), CUSTOSA_EVALUATOR_URL: s.url, NO_COLOR: "1", PGSERVICEFILE: join(home, "none.conf") };
     const steps = [["Add PHI Schema Check to Cursor?", "\r"], ["Sign in to PHI Schema Check now?", "\r"], ["Waiting for you to approve", "\x03"], ["> ", "\r"]];
     const child = spawn("python3", [driver, JSON.stringify(steps), JSON.stringify([process.execPath, BIN, "setup", "--client", "cursor"])], { env });
     let text = "";
@@ -73,7 +81,7 @@ test("Ctrl-C during custosa login stops the sign-in in a cooked terminal, and se
     await new Promise((ok) => child.on("close", ok));
     assert.doesNotMatch(text, /MISSING/, text);
     assert.match(text, /EXIT 0/, text);
-    assert.match(text, /Sign in  Run npx custosa login in a terminal/, text);
+    assert.match(text, /Sign in  Run custosa login in a terminal/, text);
     assert.match(text, /Environment  marked unknown/, text);
     assert.doesNotMatch(text, /\^C.*\n.*Waiting/, "the sign-in stopped at Ctrl-C");
   } finally { await s.close(); }
@@ -89,7 +97,7 @@ test("when custosa login can't show the evaluator's sign-in page (not on the all
     mkdirSync(join(home, ".cursor"));
     const driver = join(home, "driver.py");
     writeFileSync(driver, DRIVER);
-    const env = { PATH: process.env.PATH, HOME: home, CUSTOSA_CONFIG_DIR: join(home, "cfg"), CUSTOSA_EVALUATOR_URL: s.url, NO_COLOR: "1", PGSERVICEFILE: join(home, "none.conf") };
+    const env = { PATH: custosaOnPath(home), HOME: home, CUSTOSA_CONFIG_DIR: join(home, "cfg"), CUSTOSA_EVALUATOR_URL: s.url, NO_COLOR: "1", PGSERVICEFILE: join(home, "none.conf") };
     const steps = [["Add PHI Schema Check to Cursor?", "\r"], ["Sign in to PHI Schema Check now?", "\r"], ["isn’t available yet", ""], ["> ", "\r"]];
     const child = spawn("python3", [driver, JSON.stringify(steps), JSON.stringify([process.execPath, BIN, "setup", "--client", "cursor"])], { env });
     let text = "";
@@ -97,7 +105,7 @@ test("when custosa login can't show the evaluator's sign-in page (not on the all
     await new Promise((ok) => child.on("close", ok));
     assert.doesNotMatch(text, /MISSING/, text);
     assert.match(text, /EXIT 0/, text);
-    assert.match(text, /Sign in  PHI Schema Check sign-in <?isn’t available yet>?\. Try again later with npx custosa login\./, text);
+    assert.match(text, /Sign in  PHI Schema Check sign-in <?isn’t available yet>?\. Try again later with custosa login\./, text);
     assert.equal(s.calls.filter((c) => c.url === "/v1/device/poll").length, 0, "nothing polled");
   } finally { await s.close(); }
 });
