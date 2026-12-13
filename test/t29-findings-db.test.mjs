@@ -30,6 +30,17 @@ test("arguments make core's requests", () => {
     { goal: "verify", session, answer: [{ id: "rls-enabled@public.patients", outcome: "problem" }] });
 });
 
+test("a detail read pages by offset, and nothing else takes one", () => {
+  const session = BASE.session;
+  const detail = "rls-enabled@public.patients";
+  assert.deepEqual(findingsArgs(READ_NAME, { session, detail, offset: 40 }), { goal: "check", session, read: { detail }, offset: 40 });
+  assert.deepEqual(findingsArgs(READ_NAME, { session, detail }), { goal: "check", session, read: { detail } });
+  assert.match(wrongToolProblem(READ_NAME, { session, unanswered: 25, offset: 40 }), /offset pages a detail read/);
+  assert.equal(wrongToolProblem(READ_NAME, { session, detail, offset: 40 }), null);
+  const props = toolsListResult().tools.find((t) => t.name === READ_NAME).inputSchema.properties;
+  assert.deepEqual(props.offset, { type: "integer", minimum: 0, maximum: 1000000, description: props.offset.description });
+});
+
 test("read_findings takes exactly one of ids, unanswered or detail", () => {
   assert.match(wrongToolProblem(READ_NAME, { session: BASE.session }), /exactly one of ids, unanswered or detail/);
   assert.match(wrongToolProblem(READ_NAME, { session: BASE.session, unanswered: 25, detail: "x" }), /exactly one/);
