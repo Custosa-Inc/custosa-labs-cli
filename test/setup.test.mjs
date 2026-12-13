@@ -322,7 +322,8 @@ test("asks which environment the phisc entry points at, ties the mark to that en
   assert.match(pc.chose[0].q, /this project's \[phisc\] database entry \(~\/\.pg_service\.conf\)/);
   assert.match(pc.chose[0].q, /the evaluator treats production as your own statement/);
   const saved = pc.json(ENV_FILE);
-  assert.deepEqual(Object.keys(saved), ["source", "marks"], "a mark picked at the terminal prompt has no quoted words");
+  assert.deepEqual(Object.keys(saved), ["source", "marks", "said"]);
+  assert.deepEqual(saved.said, {}, "a mark picked at the terminal prompt has no quoted words");
   assert.equal(saved.source, "setup");
   assert.deepEqual(saved.marks, { [keyOf(pc)]: "staging" }, "one mark, keyed by the entry's fingerprint and the project");
   assert.match(keyOf(pc), /^[0-9a-f]{64}$/);
@@ -461,7 +462,7 @@ test("without a terminal, the mark takes the person's own words, and is refused 
   // unknown is no claim: it needs no words, and takes none
   const clear = computer({ dirs: [".cursor"], files: { ".pg_service.conf": SERVICE } });
   assert.equal(await main("setup", { yes: true, environment: "unknown" }, clear.ctx), 0);
-  assert.deepEqual(clear.json(ENV_FILE), { source: "setup", marks: { [keyOf(clear)]: "unknown" } });
+  assert.deepEqual(clear.json(ENV_FILE), { source: "setup", marks: { [keyOf(clear)]: "unknown" }, said: {} });
 
   // in a terminal the words stand in for the prompts, production's typed word too
   const termWords = computer({ dirs: [".cursor"], interactive: true, files: { ".pg_service.conf": SERVICE } });
@@ -512,8 +513,10 @@ test("keeps the environment mark to the sign-in file's safeguards", () => {
   assert.deepEqual(ENVIRONMENTS, ["development", "staging", "production", "unknown"]);
 
   const file = join(dir, "environment.json");
-  const marks = (m, extra = {}) => JSON.stringify({ source: "setup", marks: m, ...extra });
-  for (const text of [JSON.stringify({ source: "answer", marks: { [key]: "production" } }), marks({ [key]: "prod" }),
+  const marks = (m, extra = {}) => JSON.stringify({ source: "setup", marks: m, said: {}, ...extra });
+  for (const text of [JSON.stringify({ source: "answer", marks: { [key]: "production" }, said: {} }), marks({ [key]: "prod" }),
+    // no back-compat (T29 FR3): a file without said is not a mark file
+    JSON.stringify({ source: "setup", marks: { [key]: "staging" } }), JSON.stringify({ source: "setup", said: {} }),
     marks({ [key]: "production" }, { extra: 1 }), JSON.stringify({ source: "setup" }), marks({ abc: "production" }), marks([]), "production",
     // T29 FR3: words that don't name their mark's value, words for unknown or for a key with no mark, or words that
     // are not a map of strings make the file no mark file
@@ -530,6 +533,7 @@ test("keeps the environment mark to the sign-in file's safeguards", () => {
   }
   writeFileSync(file, marks({ [key]: "staging" }), { mode: 0o600 });
   assert.deepEqual(forDir(dir).environment, { value: "staging", source: "setup" });
+  assert.deepEqual(readEnvironment({ configDir: dir }), { marks: { [key]: "staging" }, said: {} });
   // T29 FR3: a mark's words, a plain statement of its value, are read with it
   writeFileSync(file, marks({ [key]: "staging" }, { said: { [key]: "our staging server" } }), { mode: 0o600 });
   assert.deepEqual(readEnvironment({ configDir: dir }), { marks: { [key]: "staging" }, said: { [key]: "our staging server" } });
