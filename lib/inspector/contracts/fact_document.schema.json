@@ -4101,14 +4101,26 @@
     "data_type": {
       "type": "string",
       "maxLength": 120,
-      "pattern": "^(?:character varying|bit varying|double precision|(?:timestamp|time)(?:\\([0-6]\\))? with(?:out)? time zone|interval(?: (?:year|month|day|hour|minute|second)(?: to (?:month|hour|minute|second))?)?|\"?[A-Za-z_][A-Za-z0-9_$]{0,62}\"?(?:\\.\"?[A-Za-z_][A-Za-z0-9_$]{0,62}\"?)?)(?:\\([0-9]{1,4}(?:,[0-9]{1,4})?\\))?(?:\\[\\])*$",
-      "description": "format_type() output. A type that fits none of these forms is sent hashed as one name (see pg_name)."
+      "pattern": "^(?:u_[0-9a-f]{16}|(?:character varying|bit varying|double precision|(?:timestamp|time)(?:\\([0-6]\\))? with(?:out)? time zone|interval(?: (?:year|month|day|hour|minute|second)(?: to (?:month|hour|minute|second))?)?|(?:\"?[A-Za-z_][A-Za-z0-9_$]{0,62}\"?\\.)?\"?(?:datemultirange|int4multirange|int8multirange|tstzmultirange|nummultirange|regdictionary|txid_snapshot|regcollation|regnamespace|regprocedure|tsmultirange|pg_snapshot|regoperator|smallserial|timestamptz|int2vector|bigserial|character|daterange|geography|int4range|int8range|oidvector|regconfig|sparsevec|timestamp|tstzrange|geometry|interval|jsonpath|macaddr8|numrange|regclass|smallint|tsvector|boolean|decimal|halfvec|integer|macaddr|numeric|polygon|regoper|regproc|regrole|regtype|tsquery|tsrange|varchar|bigint|bpchar|circle|citext|float4|float8|hstore|lquery|pg_lsn|serial|timetz|varbit|vector|box2d|box3d|bytea|earth|jsonb|ltree|money|point|bool|char|cidr|cube|date|inet|int2|int4|int8|json|line|lseg|name|path|real|text|time|uuid|xid8|bit|box|cid|oid|tid|xid|xml)\"?)(?:\\([0-9]{1,4}(?:,[0-9]{1,4})?\\))?(?:\\[\\])*)$",
+      "description": "format_type() output, T29 RS29: a built-in PostgreSQL type, or one of the extension types core reads (citext, hstore, ltree, PostGIS, cube, vector, halfvec, sparsevec), optionally schema-qualified, with its modifier and array dimensions. Any other type, a user-defined enum, domain or composite, is sent hashed as one name (u_ plus 16 hex, see pg_name), never clear: its name may hold words. An unhashed user-defined type name is refused."
     },
-    "setting": {
+    "setting_boolean": {
+      "type": "string",
+      "maxLength": 5,
+      "pattern": "^(?:[oO][nN]|[oO][fF][fF]|[tT][rR][uU][eE]|[fF][aA][lL][sS][eE]|[yY][eE][sS]|[nN][oO]|1|0)$",
+      "description": "T29 RS29: a boolean server setting's value (log_disconnections, rds.force_ssl), one of PostgreSQL's boolean spellings, any case. Any other value leaves its row out with value_out_of_pattern, read as unknown."
+    },
+    "setting_log_connections": {
+      "type": "string",
+      "maxLength": 120,
+      "pattern": "^(?:[oO][nN]|[oO][fF][fF]|[tT][rR][uU][eE]|[fF][aA][lL][sS][eE]|[yY][eE][sS]|[nN][oO]|1|0|(?:[rR][eE][cC][eE][iI][pP][tT]|[aA][uU][tT][hH][eE][nN][tT][iI][cC][aA][tT][iI][oO][nN]|[aA][uU][tT][hH][oO][rR][iI][zZ][aA][tT][iI][oO][nN]|[sS][eE][tT][uU][pP]_[dD][uU][rR][aA][tT][iI][oO][nN][sS]|[aA][lL][lL])(?:, ?(?:[rR][eE][cC][eE][iI][pP][tT]|[aA][uU][tT][hH][eE][nN][tT][iI][cC][aA][tT][iI][oO][nN]|[aA][uU][tT][hH][oO][rR][iI][zZ][aA][tT][iI][oO][nN]|[sS][eE][tT][uU][pP]_[dD][uU][rR][aA][tT][iI][oO][nN][sS]|[aA][lL][lL])){0,4})?$",
+      "description": "T29 RS29: log_connections, a boolean spelling (PostgreSQL 17 and earlier), empty, or PostgreSQL 18's list of connection stages, any case. Any other value leaves its row out with value_out_of_pattern, read as unknown."
+    },
+    "setting_pgaudit_log": {
       "type": "string",
       "maxLength": 200,
-      "pattern": "^(?:[A-Za-z0-9_.\\-]{1,40}(?:, ?[A-Za-z0-9_.\\-]{1,40}){0,15})?$",
-      "description": "A server setting's value. One outside this pattern leaves its row out with value_out_of_pattern (not hashed: it is a value, not a name)."
+      "pattern": "^(?:-?(?:[rR][eE][aA][dD]|[wW][rR][iI][tT][eE]|[fF][uU][nN][cC][tT][iI][oO][nN]|[rR][oO][lL][eE]|[dD][dD][lL]|[mM][iI][sS][cC]_[sS][eE][tT]|[mM][iI][sS][cC]|[aA][lL][lL]|[nN][oO][nN][eE])(?:, ?-?(?:[rR][eE][aA][dD]|[wW][rR][iI][tT][eE]|[fF][uU][nN][cC][tT][iI][oO][nN]|[rR][oO][lL][eE]|[dD][dD][lL]|[mM][iI][sS][cC]_[sS][eE][tT]|[mM][iI][sS][cC]|[aA][lL][lL]|[nN][oO][nN][eE])){0,15})?$",
+      "description": "T29 RS29: pgaudit.log, empty or a list of pgaudit's own class names, each optionally excluded with -, any case (as pgaudit reads them). Any other value leaves its row out with value_out_of_pattern, read as unknown."
     },
     "collection_status": {
       "type": "string",
@@ -6632,7 +6644,7 @@
         "rds_force_ssl": {
           "anyOf": [
             {
-              "$ref": "#/$defs/setting"
+              "$ref": "#/$defs/setting_boolean"
             },
             {
               "type": "null"
@@ -6790,10 +6802,10 @@
       ],
       "properties": {
         "log_connections": {
-          "$ref": "#/$defs/setting"
+          "$ref": "#/$defs/setting_log_connections"
         },
         "log_disconnections": {
-          "$ref": "#/$defs/setting"
+          "$ref": "#/$defs/setting_boolean"
         },
         "log_statement": {
           "type": "string",
@@ -7034,7 +7046,7 @@
           "type": "boolean"
         },
         "pgaudit_log": {
-          "$ref": "#/$defs/setting"
+          "$ref": "#/$defs/setting_pgaudit_log"
         },
         "audit_role": {
           "anyOf": [
