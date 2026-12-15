@@ -1,4 +1,5 @@
-/* T29 CL11 (R4-F13, E2E d14): the four tool names are frozen for launch. A client's permission allowlist names a tool
+/* T29 CL11 (R4-F13, E2E d14): the tool names are frozen for launch: seven, the last three added on purpose by the
+ * findings database (query_findings, read_findings, answer_findings). A client's permission allowlist names a tool
  * by its name (Claude Code: mcp__<server>__<tool>), so a rename or a removal silently breaks every allowlist that
  * names it, as the get_result rename (T29 o2) did. tool.mjs exports TOOL_NAMES; this test pins it, so a tool is added,
  * renamed or removed only by changing that list and this test on purpose. No old name is answered (no back-compat in
@@ -14,7 +15,7 @@ import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import * as tool from "../lib/inspector/tool.mjs";
 import { toolsListResult } from "../lib/inspector/server.mjs";
 
-const FROZEN = ["check_schema", "schema_guidance", "get_result", "record"];
+const FROZEN = ["check_schema", "schema_guidance", "get_result", "record", "query_findings", "read_findings", "answer_findings"];
 const WHY = "the tool names are frozen: a permission allowlist names each tool, so adding, renaming or removing one "
   + "breaks users' allowlists. Change TOOL_NAMES in lib/inspector/tool.mjs and this test only on purpose.";
 const BIN = fileURLToPath(new URL("../bin/custosa.mjs", import.meta.url));
