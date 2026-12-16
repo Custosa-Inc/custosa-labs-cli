@@ -50,3 +50,16 @@ for (const [argv, expected] of CASES) {
     assert.deepEqual(got, expected);
   });
 }
+
+/* T29-P5-C73 low 23 (T29-P1-C918 CN8): `custosa --help` names every command bin/custosa.mjs answers, inspect
+   --document included, since the README and the client setup guide document it. */
+test("custosa --help names inspect --document", async () => {
+  const { spawnSync } = await import("node:child_process");
+  const { fileURLToPath } = await import("node:url");
+  const bin = fileURLToPath(new URL("../bin/custosa.mjs", import.meta.url));
+  const out = spawnSync(process.execPath, [bin, "--help"], { encoding: "utf8", env: { PATH: process.env.PATH ?? "" } });
+  assert.equal(out.status, 0, out.stderr);
+  for (const command of ["custosa login | logout", "custosa doctor [--offline]", "custosa inspect --document <folder>"]) {
+    assert.ok(out.stdout.includes(command), `--help should name ${command}`);
+  }
+});
