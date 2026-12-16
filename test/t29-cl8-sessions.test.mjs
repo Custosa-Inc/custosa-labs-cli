@@ -11,7 +11,9 @@ import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { fileURLToPath } from "node:url";
 import AjvModule from "ajv";
-import { makeRunCheck, TOOLS, TOOL_ERRORS } from "../lib/inspector/tool.mjs";
+import { makeRunCheck, PROOF_NOTES, TOOLS, TOOL_ERRORS } from "../lib/inspector/tool.mjs";
+import * as S from "../lib/inspector/sessions.mjs";
+import { loadInstallKey } from "../lib/inspector/secrets.mjs";
 import { startServer } from "../lib/inspector/server.mjs";
 import { writeToken } from "../lib/inspector/auth.mjs";
 import { loadRules } from "../lib/inspector/rules.mjs";
@@ -128,19 +130,28 @@ test("CL8: an unknown session id is refused with the id to use, and nothing is s
   } finally { await s.close(); }
 });
 
-test("CL8: another root's session is refused, and a root with no session never falls back to another root's", async () => {
+test("CL8: another root's session is refused for an evaluation and read by get_result while live, and a root with no session never falls back to another root's", async () => {
   const a = repo(), b = repo(), c = repo();
   const { s, runCheck } = await setup();
   try {
     await runCheck({ goal: "check" }, { roots: [a] });   // ps_..1
     await runCheck({ goal: "check" }, { roots: [b] });   // ps_..2
     const n = s.calls.length;
-    const out = await runCheck({ goal: "check", session: ses(1), select: { state: "fail" } }, { roots: [b] });
+    // T29-P3-C1442 low 1: an evaluation with another root's session is refused; a get_result with it, while it is live,
+    // reads it (the same chat checked both roots); an unknown id is still refused, never swapped for another root's
+    const out = await runCheck({ goal: "check", session: ses(1) }, { roots: [b] });
     assert.equal(out.error, "session_other_root", JSON.stringify(out));
     assert.ok(out.next_step.includes(ses(2)), out.next_step);
+    assert.equal(s.calls.length, n);
+    const read = await runCheck({ goal: "check", session: ses(1), select: { state: "fail" } }, { roots: [b] });
+    assert.equal(read.error, undefined, JSON.stringify(read));
+    assert.equal(s.calls.at(-1).body.session, ses(1), "an explicit live session of another root is read");
+    const unknown = await runCheck({ goal: "check", session: ses(99), select: { state: "fail" } }, { roots: [b] });
+    assert.equal(unknown.error, "session_unknown", JSON.stringify(unknown));
+    assert.equal(s.calls.length, n + 1);
     // root c has no session: get_result can't default, and never takes a's or b's
     assert.equal((await runCheck({ goal: "check", select: { state: "fail" } }, { roots: [c] })).next_step, TOOL_ERRORS.needs_session);
-    assert.equal(s.calls.length, n);
+    assert.equal(s.calls.length, n + 1);
     // and a check on c starts its own session
     await runCheck({ goal: "check" }, { roots: [c] });
     assert.equal(evaluations(s).at(-1).session, undefined);
@@ -274,5 +285,145 @@ test("CL8: the server passes get_result and record without a session to the hand
     await request("tools/call", { name: "get_result", arguments: { select: { state: "fail" } } });
     assert.deepEqual(got.map((g) => g.roots), [[root], [root], [root], [root]]);
     assert.equal(got[2].args.session, undefined);
+  } finally { stdin.end(); await done; }
+});
+
+/* T29-P3-C1442 med 1: a big fix's proofs never make a file the reader refuses. A fix of 150 findings whose proofs are
+ * about 12 KB each (1.8 MB) wrote sessions.json past its 1 MB read cap, so after a restart verify went out with no
+ * session and no proof_results. */
+const FIXES = (n) => Array.from({ length: n }, (_, i) => ({ ...FIX, finding: `rls-off@public.t${String(i).padStart(3, "0")}`, object: `public.t${i}` }));
+const BIG_SQL = (i) => `SET search_path = pg_catalog, pg_temp;\n-- ${i}\n${"SELECT 1;\n".repeat(1200)}RESET search_path;`;
+function bigEvaluator(n) {
+  let next = 0;
+  return (call) => {
+    const b = call.body;
+    if (b.select) {
+      const results = b.part === "proof" ? FIXES(n).map((f, i) => ({ finding: f.finding, practice_id: f.practice_id, object: f.object,
+        state: "fail", severity: "high", proof: { test_sql: BIG_SQL(i), proof_id: `${String(i).padStart(4, "0")}456789abcdef` } })) : [];
+      return { status: 200, json: { goal: b.goal, session: b.session, select: b.select, part: b.part ?? "detail", matched: results.length,
+        results, is_fetch_only: true, charged_units: 0, correlation_id: "corr_12345678" } };
+    }
+    const session = b.session ?? ses(++next);
+    return { status: 200, json: { ...EVALUATE_OK, goal: b.goal, session, index: INDEX(b.goal === "fix" ? FIXES(n) : []) } };
+  };
+}
+const notesOf = (out) => JSON.stringify(out?.local_notes ?? out?.results?.map((r) => r.response?.local_notes) ?? []);
+
+test("CL8 r2: a fix with 150 proofs of about 12 KB each survives a restart: verify with no session sends all 150", async () => {
+  const root = repo();
+  const { s, make, ran } = await setup({ handler: bigEvaluator(150) });
+  try {
+    await make()({ goal: "fix", finding_ids: FIXES(150).map((f) => f.finding) }, { roots: [root] });
+    assert.ok(BIG_SQL(0).length > 12000, String(BIG_SQL(0).length));
+    assert.ok(lstatSync(sessionFile(root)).size <= 1024 * 1024, `sessions.json is ${lstatSync(sessionFile(root)).size} bytes`);
+    const after = make(); // a restart
+    await after({ goal: "verify" }, { roots: [root] });
+    const verify = evaluations(s).at(-1);
+    assert.equal(verify.session, ses(1));
+    assert.equal(verify.proof_results?.length, 150);
+    assert.equal(ran.length, 1);
+    assert.equal(ran[0][0].test_sql, BIG_SQL(0));
+  } finally { await s.close(); }
+});
+
+test("CL8 r2: proofs past their own cap are not kept, the file is never past what the reader takes, and verify says so", async () => {
+  assert.equal(typeof S.MAX_PROOF_BYTES, "number");
+  assert.ok(S.MAX_PROOF_BYTES >= 4 * 1024 * 1024, "150 proofs of 12 KB fit");
+  assert.equal(typeof PROOF_NOTES.not_kept, "string");
+  const configDir = join(temp("cl8-cfg-"), "custosa");
+  const key = loadInstallKey({ configDir });
+  const proofs = FIXES(20).map((f, i) => ({ object_id: f.finding, proof_id: `${String(i).padStart(4, "0")}456789abcdef`, test_sql: BIG_SQL(i) }));
+  const store = (maxProofBytes) => new S.SessionStore({ persist: () => true, key: () => key, maxProofBytes });
+  // the file's size with no cap in the way is the boundary
+  const probe = repo();
+  store(1e9).record(probe, ses(1), { proofs }, { last: true });
+  const file = join(probe, ".custosa/local", S.PROOFS_FILE);
+  const size = lstatSync(file).size;
+  assert.ok(size > 20 * 12000, String(size));
+  // just under (at) the cap: kept and read back after a restart
+  const under = repo();
+  store(size).record(under, ses(1), { proofs }, { last: true });
+  assert.deepEqual(store(size).proofsOf(under, ses(1)), { proofs, lost: false });
+  // one byte over: not written, and the restart knows the proofs were not kept
+  const over = repo();
+  store(size - 1).record(over, ses(1), { proofs }, { last: true });
+  assert.equal(existsSync(join(over, ".custosa/local", S.PROOFS_FILE)), false);
+  assert.deepEqual(store(size - 1).proofsOf(over, ses(1)), { proofs: null, lost: true });
+  // a file past the reader's cap (planted, or the cap went down) reads as lost, never a crash
+  assert.deepEqual(store(size - 1).proofsOf(under, ses(1)), { proofs: null, lost: true });
+  // and verify after the restart sends no proof_results, runs nothing, and says the proofs were not kept
+  const root = repo();
+  const { s, ran } = await setup({ handler: bigEvaluator(20), configDir });
+  const run = (cap) => makeRunCheck({ configDir, localOnly: false, buildOptions: quiet, stateEnv: {}, sessions: store(cap),
+    environmentFor: () => ({ environment: { value: "development", source: "setup" }, note: null }),
+    runProofs: async (p) => { ran.push(p); return p.map((x) => ({ object_id: x.object_id, proof_id: x.proof_id, result: "pass" })); },
+    evaluatorUrl: () => ({ url: s.url, origin: new URL(s.url).origin }), clientOptions: { sleep: async () => {} } });
+  try {
+    await run(size - 1)({ goal: "fix", finding_ids: proofs.map((p) => p.object_id) }, { roots: [root] });
+    const out = await run(size - 1)({ goal: "verify" }, { roots: [root] });
+    const verify = evaluations(s).at(-1);
+    assert.equal(verify.session, ses(1), "verify still goes on in the fix's session");
+    assert.equal(verify.proof_results, undefined);
+    assert.equal(ran.length, 0);
+    assert.ok(notesOf(out).includes(PROOF_NOTES.not_kept.slice(0, 40)), notesOf(out));
+  } finally { await s.close(); }
+});
+
+test("CL8 r2: sessions.json is never written past the reader's cap, even with large handler maps on the last session", () => {
+  const key = loadInstallKey({ configDir: join(temp("cl8-cfg-"), "custosa") });
+  const root = repo();
+  const store = new S.SessionStore({ persist: () => true, key: () => key });
+  const handlers = Object.fromEntries(Array.from({ length: 3000 }, (_, i) => [`h${i}`, "x".repeat(500)]));
+  store.record(root, ses(1), { handlers }, { last: true });
+  const size = lstatSync(sessionFile(root)).size;
+  assert.ok(size <= S.MAX_BYTES, String(size));
+  assert.equal(new S.SessionStore({ persist: () => true, key: () => key }).lastLive(root), ses(1));
+});
+
+/* T29-P3-C1442 low 2: two chats on one root each keep their own last session; the file's last is used only by a
+ * process that has none yet (after a restart). */
+test("CL8 r2: two processes on one root keep their own last session", async () => {
+  const root = repo();
+  let next = 100;
+  const base = evaluator();
+  const handler = (call) => (call.body.select ? base(call) : { status: 200, json: { ...EVALUATE_OK, session: ses(++next), index: INDEX() } });
+  const { s, make } = await setup({ handler });
+  try {
+    const a = make(), b = make();
+    await a({ goal: "check" }, { roots: [root] });   // a: ses(101)
+    await b({ goal: "check" }, { roots: [root] });   // b: ses(102), the file's last
+    await a({ goal: "check", select: { state: "fail" } }, { roots: [root] });
+    assert.equal(s.calls.at(-1).body.session, ses(101), "chat a reads its own last session");
+    await b({ goal: "check", select: { state: "fail" } }, { roots: [root] });
+    assert.equal(s.calls.at(-1).body.session, ses(102));
+    await make()({ goal: "check", select: { state: "fail" } }, { roots: [root] });
+    assert.equal(s.calls.at(-1).body.session, ses(102), "a restarted process takes the file's last");
+  } finally { await s.close(); }
+});
+
+/* T29-P3-C1442 low 3: schema_guidance with no session before any check asks the host for roots, as get_result does. */
+test("CL8 r2: the server gives schema_guidance without a session the project's roots before any check", async () => {
+  const root = repo();
+  mkdirSync(join(root, ".git"), { recursive: true });
+  const got = [];
+  const stdin = new PassThrough(), stdout = new PassThrough();
+  const done = startServer({ stdin, stdout, root, runCheck: async (args, ctx) => { got.push({ args, roots: ctx.roots }); return { ...EVALUATE_OK }; } });
+  let buffer = "", id = 1;
+  const pending = new Map();
+  stdout.on("data", (d) => {
+    buffer += d;
+    let nl;
+    while ((nl = buffer.indexOf("\n")) >= 0) {
+      const msg = JSON.parse(buffer.slice(0, nl)); buffer = buffer.slice(nl + 1);
+      if (msg.id !== undefined && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); }
+    }
+  });
+  const request = (method, params) => { const n = id++; const p = new Promise((ok) => pending.set(n, ok)); stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id: n, method, params })}\n`); return p; };
+  await request("initialize", { protocolVersion: "2025-06-18", clientInfo: { name: "test", version: "0" }, capabilities: {} });
+  stdin.write(`${JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" })}\n`);
+  try {
+    const out = (await request("tools/call", { name: "schema_guidance", arguments: { goal: "explain", practice_id: "rls-off" } })).result;
+    assert.equal(out.isError, undefined, JSON.stringify(out));
+    assert.deepEqual(got.map((g) => g.roots), [[root]]);
   } finally { stdin.end(); await done; }
 });
