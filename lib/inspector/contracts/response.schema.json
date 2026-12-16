@@ -265,7 +265,7 @@
               "fields": {
                 "type": "array",
                 "minItems": 1,
-                "maxItems": 4,
+                "maxItems": 5,
                 "uniqueItems": true,
                 "items": {
                   "type": "string",
@@ -278,6 +278,7 @@
                     "parser",
                     "owner_source",
                     "server_fields_source",
+                    "linked_ids_source",
                     "table",
                     "rls_enabled",
                     "per_user_columns"

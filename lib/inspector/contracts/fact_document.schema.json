@@ -3236,6 +3236,7 @@
               "parser",
               "owner_source",
               "server_fields_source",
+              "linked_ids_source",
               "table",
               "rls_enabled",
               "per_user_columns"
@@ -3340,7 +3341,8 @@
                     "data_shape",
                     "parser",
                     "owner_source",
-                    "server_fields_source"
+                    "server_fields_source",
+                    "linked_ids_source"
                   ]
                 },
                 "candidate": {
@@ -3556,6 +3558,31 @@
               "properties": {
                 "value": {
                   "enum": [
+                    "server",
+                    "request",
+                    "none",
+                    "unknown"
+                  ]
+                },
+                "column_names": {
+                  "maxItems": 0
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "field": {
+                  "const": "linked_ids_source"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "value": {
+                  "enum": [
+                    "session",
                     "server",
                     "request",
                     "none",
