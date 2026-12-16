@@ -2,7 +2,7 @@
  * concern note with screen.mjs, on the snapshot ids of the first root's fact document and the session's previous
  * accepted note. A refused call sends nothing and names each refused note and its rules, never the note itself. A
  * session has two refused calls; on the third, each note still refused is withheld (note_withheld: true) and kept only
- * in .custosa/local/withheld.jsonl, and the call goes on. Rules here are S3's made-up parity rule file, since the
+ * in withheld.jsonl in the project's state folder (T29 CL9), and the call goes on. Rules here are S3's made-up parity rule file, since the
  * shipped one waits on the evaluator's rule file. Stub evaluator and temp folders only. */
 import { test } from "node:test";
 import assert from "node:assert/strict";

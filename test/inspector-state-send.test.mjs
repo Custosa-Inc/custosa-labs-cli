@@ -55,13 +55,11 @@ test("no file: no block, no note", async () => {
   assert.equal(out.local_notes, undefined);
 });
 
-test("no file on a developer machine: no block, and the only note is the dated report's", async () => {
+test("no file on a developer machine: no block, and no note: no report was asked for (T29 CL9)", async () => {
   const h = harness({ roots: [rootWith()], stateEnv: {} });
   const out = await h.runCheck({ goal: "check" }, { roots: ["A"] });
   assert.equal(h.bodies[0].committed, undefined);
-  assert.equal(out.local_notes.length, 1);
-  assert.match(out.local_notes[0], /^report_not_written: /, "the stub keeps no stored result, so the report says why");
-  assert.ok(!out.local_notes.some((n) => n.startsWith("state_")), "no state note for a root with no file");
+  assert.equal(out.local_notes, undefined);
 });
 
 test("the body cap holds the committed block", () => {

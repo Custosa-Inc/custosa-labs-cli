@@ -1,6 +1,6 @@
 /* T29-P1-C119: get_result is marked readOnlyHint true, because no path of it writes on this computer. A get_result
- * call, finished or cancelled, leaves state.json, the local store (.custosa/local) and every other file under the
- * project root and the config folder byte for byte the same, with the same modes. The writes come only from an
+ * call, finished or cancelled, leaves state.json, the local store (the project's state folder outside it, T29 CL9) and
+ * every other file under the project root and the config folder byte for byte the same, with the same modes. The writes come only from an
  * evaluation (state.json's to_commit, the raise texts), as P2's C116 says. Stub evaluator and temp folders only. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -12,6 +12,7 @@ import { makeRunCheck, RESULT_ANNOTATIONS } from "../lib/inspector/tool.mjs";
 import { writeToken } from "../lib/inspector/auth.mjs";
 import { readTexts } from "../lib/inspector/concerns.mjs";
 import { readState } from "../lib/inspector/state.mjs";
+import { localDirOf } from "../lib/inspector/localstate.mjs";
 import { EVALUATE_OK, stub } from "./stub-evaluator.mjs";
 
 const TOKEN = `phisc_${"t".repeat(43)}`;
@@ -65,7 +66,7 @@ test("C119: get_result is marked read-only, and stays idempotent and open-world"
   assert.equal(RESULT_ANNOTATIONS.openWorldHint, true);
 });
 
-test("C119: get_result calls, finished or cancelled, leave every file under the root and the config folder the same", async () => {
+test("C119: get_result calls, finished or cancelled, leave every file under the root, the state folder and the config folder the same", async () => {
   const root = temp("custosa-ro-");
   mkdirSync(join(root, "src"), { recursive: true });
   writeFileSync(join(root, "src/db.ts"), "export const x = 1;\n");
@@ -82,7 +83,7 @@ test("C119: get_result calls, finished or cancelled, leave every file under the 
     await runCheck({ goal: "check", concerns: [{ ...A, note: TEXT_A }] }, { roots: [root] });
     assert.equal(readState(root).state.decisions.length, 1);
     assert.equal(readTexts(root).get(ID_A).text, TEXT_A);
-    const before = { root: snapshot(root), config: snapshot(configDir) };
+    const before = { root: snapshot(root), config: snapshot(configDir), local: snapshot(localDirOf(root)) };
     for (const [select, part] of [[{ list: "concerns.unconfirmed" }, undefined], [{ list: "state.to_commit" }, undefined],
       [{ finding: "rls-enabled@public.a" }, "detail"], [{ practice: "rls-enabled" }, "proof"], [{ list: "questions.x" }, undefined]]) {
       const out = await runCheck({ goal: "check", session: SESSION, select, ...(part ? { part } : {}) }, { roots: [root] });
@@ -93,5 +94,6 @@ test("C119: get_result calls, finished or cancelled, leave every file under the 
     await assert.rejects(runCheck({ goal: "check", session: SESSION, select: { list: "state.to_commit" } }, { roots: [root], signal: c.signal }));
     assert.deepEqual(snapshot(root), before.root);
     assert.deepEqual(snapshot(configDir), before.config);
+    assert.deepEqual(snapshot(localDirOf(root)), before.local);
   } finally { await s.close(); }
 });
