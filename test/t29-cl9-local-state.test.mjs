@@ -21,6 +21,7 @@ import { writeToken } from "../lib/inspector/auth.mjs";
 import { loadRules } from "../lib/inspector/rules.mjs";
 import { readTexts, rememberRaised } from "../lib/inspector/concerns.mjs";
 import { keepWithheld } from "../lib/inspector/withheld.mjs";
+import { clearOldLocal } from "../lib/inspector/localstate.mjs";
 import { EVALUATE_OK, stub } from "./stub-evaluator.mjs";
 
 const temp = (prefix) => realpathSync(mkdtempSync(join(tmpdir(), prefix)));
@@ -146,9 +147,12 @@ test("a concern text is kept in the state folder, never in the project", () => {
   assert.equal(JSON.parse(readFileSync(file, "utf8")).concerns[ID_A].text, TEXT_A);
 });
 
-test("a concern text in the old .custosa/local/concerns.json is read, then moved on the next write, never lost", () => {
+test("a concern text in the old .custosa/local/concerns.json is read, then moved on the next write, never lost", async () => {
   const root = repo();
   oldConcerns(root);
+  // T29 CL9 r2: an old file is read or moved only once clearOldLocal has found git doesn't track it (each evaluation runs it)
+  assert.equal(readTexts(root).has(ID_OLD), false, "not read before the tracked check");
+  assert.equal(await clearOldLocal(root, { env: {} }), true);
   assert.equal(readTexts(root).get(ID_OLD)?.text, TEXT_OLD, "read from the old place before it moves");
   rememberRaised(root, [{ ...A, note: TEXT_A }], { concerns: [listed(ID_A, A, { raised_now: true })] });
   assert.equal(existsSync(join(root, ".custosa/local/concerns.json")), false, "the old file is gone");
