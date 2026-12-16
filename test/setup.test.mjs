@@ -999,3 +999,57 @@ test("upgrade, Codex with its command installed: config.toml is edited in place;
   assert.equal(await main("setup", { yes: true, clients: ["codex"] }, pc.ctx), 0);
   assert.match(pc.output(), /Codex\s+already set up/);
 });
+
+// T29 C918 CN15 (P5 cold check C73 low 18): setup printed the database steps last, after the sign-in and after the
+// environment question had already been refused for want of the entry, so a first run could not mark the environment
+// and a sign-in left waiting hid the database steps. Now the database steps come first, the person at the terminal can
+// add the entry while setup waits, and the sign-in comes after both.
+test("with no database entry yet, one run prints the database steps, waits for the entry and marks the environment", async () => {
+  const pc = computer({ dirs: [".cursor"], interactive: true, picks: ["development"] });
+  signIn(cfg(pc));
+  let printedWhenAsked = null;
+  const input = async (q) => {
+    pc.asked.push(q);
+    printedWhenAsked = pc.output();
+    writeFileSync(join(pc.home, ".pg_service.conf"), SERVICE); // the person adds step 5's entry while setup waits
+    return "";
+  };
+  assert.equal(await main("setup", {}, { ...pc.ctx, input }), 0, pc.output());
+  assert.ok(printedWhenAsked !== null, `setup never waited for the entry:\n${pc.output()}`);
+  assert.match(printedWhenAsked, /CREATE ROLE phisc_ro/, "the role SQL is printed before setup waits for the entry");
+  assert.ok(printedWhenAsked.includes("[phisc]\n"), "step 5's entry is printed before setup waits for it");
+  assert.equal(pc.chose.length, 1, "the environment is asked once the entry is there");
+  assert.equal(markOf(pc), "development");
+  assert.doesNotMatch(pc.output(), /run setup again/);
+
+  // the same with the value given as a flag in a terminal
+  const flagged = computer({ dirs: [".cursor"], interactive: true });
+  signIn(cfg(flagged));
+  const add = async (q) => { flagged.asked.push(q); writeFileSync(join(flagged.home, ".pg_service.conf"), SERVICE); return ""; };
+  assert.equal(await main("setup", { yes: true, environment: "staging" }, { ...flagged.ctx, input: add }), 0, flagged.output());
+  assert.equal(markOf(flagged), "staging");
+
+  // left for later: nothing marked, and it says to add the entry printed above
+  const later = computer({ dirs: [".cursor"], interactive: true, picks: ["development"] });
+  signIn(cfg(later));
+  assert.equal(await main("setup", {}, later.ctx), 0);
+  assert.equal(existsSync(join(later.home, ENV_FILE)), false);
+  assert.match(later.output(), /Not marked: there is no \[phisc\] entry in ~\/\.pg_service\.conf yet\. Add it \(step 5 above\), then run setup again\./);
+});
+
+test("the database steps and the environment come before the sign-in, so a sign-in left waiting hides neither", async () => {
+  let printedAtLogin = null;
+  const pc = computer({ dirs: [".cursor"], interactive: true, picks: ["staging"], files: { ".pg_service.conf": SERVICE },
+    replies: { "custosa login": () => { printedAtLogin = pc.output(); return { status: 1 }; } } });
+  assert.equal(await main("setup", { yes: true }, pc.ctx), 0);
+  assert.ok(printedAtLogin !== null, "custosa login ran");
+  assert.match(printedAtLogin, /Your database  The \[phisc\] entry is in ~\/\.pg_service\.conf/);
+  assert.match(printedAtLogin, /Environment  /);
+
+  let missingAtLogin = null;
+  const none = computer({ dirs: [".cursor"], interactive: true,
+    replies: { "custosa login": () => { missingAtLogin = none.output(); return { status: 1 }; } } });
+  assert.equal(await main("setup", { yes: true }, none.ctx), 0);
+  assert.match(missingAtLogin ?? "", /CREATE ROLE phisc_ro/, "the role SQL is printed before the sign-in starts");
+  assert.ok((missingAtLogin ?? "").includes(`5. The connection entry for this project: add this to ~/.pg_service.conf`));
+});
