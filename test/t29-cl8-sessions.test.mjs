@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { fileURLToPath } from "node:url";
 import AjvModule from "ajv";
-import { makeRunCheck, PROOF_NOTES, TOOLS, TOOL_ERRORS } from "../lib/inspector/tool.mjs";
+import { FINDINGS_NAMES, makeRunCheck, PROOF_NOTES, TOOLS, TOOL_ERRORS } from "../lib/inspector/tool.mjs";
 import * as S from "../lib/inspector/sessions.mjs";
 import { loadInstallKey } from "../lib/inspector/secrets.mjs";
 import { startServer } from "../lib/inspector/server.mjs";
@@ -37,7 +37,7 @@ function repo() {
 const sessionFile = (root) => join(root, ".custosa/local/sessions.json");
 const ses = (n) => `ps_s${n}x`.padEnd(25, "q");
 const INDEX = (fixes = []) => ({ result_counts: { by_state: { pass: 0, fail: 1, not_applicable: 0, needs_review: 0, unknown: 0, error: 0 },
-  by_severity: {}, by_state_and_severity: [] }, practices: [], fails: [], open: [], questions: [], concerns: [], fixes, lists: [] });
+  by_severity: {}, by_state_and_severity: [] }, practices: [], questions: [], concerns: [], fixes, lists: [] });
 const SQL = "SET search_path = pg_catalog, pg_temp;\nSELECT 1;\nRESET search_path;";
 const FIX = { finding: "rls-off@public.patients", practice_id: "rls-off", object: "public.patients", kind: "migration", cut: [] };
 
@@ -71,7 +71,8 @@ const evaluations = (s) => s.calls.filter((c) => !c.body.select).map((c) => c.bo
 
 test("CL8: session is optional in every tool's input schema", () => {
   const ajv = new Ajv({ strict: false });
-  for (const tool of TOOLS) {
+  // The findings tools came with the findings DB after CL8 and keep their session required (CL8 r3 restack).
+  for (const tool of TOOLS.filter((t) => !FINDINGS_NAMES.includes(t.name))) {
     assert.ok(!(tool.inputSchema.required ?? []).includes("session"), `${tool.name} requires session`);
     assert.ok(tool.inputSchema.properties.session, `${tool.name} takes a session`);
   }
