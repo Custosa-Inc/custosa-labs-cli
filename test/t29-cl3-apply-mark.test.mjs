@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { chmodSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { makeRunCheck, TOOL_ERRORS } from "../lib/inspector/tool.mjs";
 import { writeToken } from "../lib/inspector/auth.mjs";
@@ -162,6 +162,103 @@ test("CL3: a mark from any source but setup, or no mark object at all, reads unk
       assert.equal(out.error, "fix_not_development", JSON.stringify(out));
       assert.ok(out.next_step.includes("marked unknown"));
       assert.equal(s.calls.length, 0);
+    } finally { await s.close(); }
+  }
+});
+
+/* T29-P3-C1446 med 1: with several roots (include_other_roots), each root that would get a fix call is held to its own
+ * mark, not the first root's. If any of them is not development, the whole call is refused, naming that root's mark
+ * and its folder by name (never a full path), and nothing is sent. */
+function twoProjects() {
+  const home = temp("cl3-home-");
+  writeFileSync(join(home, ".pg_service.conf"), "[phisc_a]\nhost=localhost\nport=54322\ndbname=postgres\nuser=phisc_ro\n"
+    + "[phisc_b]\nhost=localhost\nport=54323\ndbname=postgres\nuser=phisc_ro\n", { mode: 0o600 });
+  const a = repo(), b = repo();
+  for (const [r, svc] of [[a, "phisc_a"], [b, "phisc_b"]]) {
+    mkdirSync(join(r, ".custosa"));
+    writeFileSync(join(r, ".custosa/config.json"), `{"pg_service": "${svc}"}\n`);
+  }
+  const mark = (configDir, value, r, svc) => writeEnvironment(value, { configDir,
+    key: markKey(serviceFingerprint({ env: {}, home, service: svc }), r), said: value === "development" ? null : `this is ${value}` });
+  return { home, a, b, mark, env: (o) => realEnvironmentFor({ ...o, env: {}, home }) };
+}
+const fixCalls = (s) => s.calls.filter((c) => c.body.goal === "fix" && !c.body.select);
+
+test("CL3 r2 (C1446 med 1): roots [a development, b production] or [b, a], include_other_roots: refused, naming b's mark and folder; no fix sent", async () => {
+  const p = twoProjects();
+  const { s, runCheck, configDir } = await setup(p.env);
+  try {
+    p.mark(configDir, "development", p.a, "phisc_a");
+    p.mark(configDir, "production", p.b, "phisc_b");
+    for (const roots of [[p.a, p.b], [p.b, p.a]]) {
+      const out = await runCheck({ goal: "fix", include_other_roots: true }, { roots });
+      assert.equal(out.error, "fix_not_development", JSON.stringify(out));
+      assert.equal(out.local, true);
+      assert.ok(out.next_step.includes("marked production"), out.next_step);
+      if (roots[0] === p.a) {
+        assert.ok(out.next_step.includes(basename(p.b)), `names b's folder: ${out.next_step}`);
+        assert.ok(!out.next_step.includes(p.b) && !out.next_step.includes(tmpdir()), "never a full path");
+      }
+      for (const k of ["status", "score", "findings", "fixes"]) assert.equal(out[k], undefined, k);
+    }
+    assert.equal(fixCalls(s).length, 0, "no fix body went out");
+    for (const c of s.calls) assert.notEqual(c.body.fact_document?.environment?.value, "development", "no body carries development for b");
+  } finally { await s.close(); }
+});
+
+test("CL3 r2 (C1446 med 1): without include_other_roots, b is not sent and a's fix goes out alone; both development: two fixes", async () => {
+  const p = twoProjects();
+  const { s, runCheck, configDir } = await setup(p.env);
+  try {
+    p.mark(configDir, "development", p.a, "phisc_a");
+    p.mark(configDir, "production", p.b, "phisc_b");
+    const one = await runCheck({ goal: "fix" }, { roots: [p.a, p.b] });
+    assert.equal(one.error, undefined, JSON.stringify(one));
+    assert.equal(fixCalls(s).length, 1, "only a's document went out");
+    p.mark(configDir, "development", p.b, "phisc_b");
+    const both = await runCheck({ goal: "fix", include_other_roots: true }, { roots: [p.a, p.b] });
+    assert.equal(both.error, undefined, JSON.stringify(both));
+    assert.equal(fixCalls(s).length, 3, "a's and b's documents went out");
+    for (const c of fixCalls(s)) assert.deepEqual(c.body.fact_document.environment, { value: "development", source: "setup" });
+  } finally { await s.close(); }
+});
+
+test("CL3 r2 (C1446 med 1): a nested repository with no entry of its own reads unknown: a fix with include_other_roots is refused", async () => {
+  const p = twoProjects();
+  mkdirSync(join(p.a, "inner", ".git", "objects"), { recursive: true });
+  writeFileSync(join(p.a, "inner", ".git", "HEAD"), "ref: refs/heads/main\n");
+  writeFileSync(join(p.a, "inner", "x.ts"), "export const x = 1;\n");
+  const { s, runCheck, configDir } = await setup(p.env);
+  try {
+    p.mark(configDir, "development", p.a, "phisc_a");
+    const out = await runCheck({ goal: "fix", include_other_roots: true }, { roots: [p.a] });
+    assert.equal(out.error, "fix_not_development", JSON.stringify(out));
+    assert.ok(out.next_step.includes("marked unknown") && out.next_step.includes("inner"), out.next_step);
+    assert.equal(fixCalls(s).length, 0);
+  } finally { await s.close(); }
+});
+
+/* T29-P3-C1446 low 1: the rewrite of a refused fix reuses the kept build, but reads the mark again (it collects
+ * nothing), so a mark changed to production since is refused. */
+test("CL3 r2 (C1446 low 1): the rewrite of a fix refused for its finding_ids reads the mark again", async () => {
+  const p = twoProjects();
+  for (const change of [false, true]) {
+    const { s, runCheck, builds, configDir } = await setup(p.env);
+    try {
+      p.mark(configDir, "development", p.a, "phisc_a");
+      const bad = await runCheck({ goal: "fix", finding_ids: ["authz-every-handler@src/missing.ts:3"] }, { roots: [p.a] });
+      assert.equal(bad.error, "finding_ids_refused", JSON.stringify(bad));
+      if (change) p.mark(configDir, "production", p.a, "phisc_a");
+      const out = await runCheck({ goal: "fix", finding_ids: ["authz-every-handler@src/db.ts:1"] }, { roots: [p.a] });
+      assert.equal(builds.length, 1, "the rewrite reused the kept build");
+      if (change) {
+        assert.equal(out.error, "fix_not_development", JSON.stringify(out));
+        assert.ok(out.next_step.includes("marked production"));
+        assert.equal(fixCalls(s).length, 0, "nothing sent");
+      } else {
+        assert.equal(out.error, undefined, JSON.stringify(out));
+        assert.equal(fixCalls(s).length, 1);
+      }
     } finally { await s.close(); }
   }
 });
