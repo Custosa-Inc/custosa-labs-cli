@@ -126,11 +126,14 @@ test("answer_findings takes nothing_found, the outcomes core's answers list", ()
   assert.ok(valid({ session: BASE.session, answers: [{ id: "audit-log@code", outcome: "nothing_found" }] }), JSON.stringify(valid.errors));
   const answerEnums = [];
   const walk = (x) => {
-    if (Array.isArray(x)) { if (x[0] === "problem" && x.includes("not_applicable")) answerEnums.push(x); x.forEach(walk); }
-    else if (x && typeof x === "object") Object.values(x).forEach(walk);
+    if (Array.isArray(x)) x.forEach(walk);
+    else if (x && typeof x === "object") {
+      if (Array.isArray(x.enum) && x.enum[0] === "problem" && x.enum.includes("not_applicable")) answerEnums.push(x.enum);
+      Object.values(x).forEach(walk);
+    }
   };
   walk(RESPONSE_SCHEMA);
-  assert.ok(answerEnums.length >= 2);
+  assert.equal(answerEnums.length, 3);
   for (const e of answerEnums) assert.deepEqual(e.filter((o) => o !== "unanswered"), outcomes, JSON.stringify(e));
   assert.equal(findingsProblem(ANSWER_NAME, { session: BASE.session, answers: [{ id: "audit-log@code", outcome: "nothing_found" }] }), null);
 });
