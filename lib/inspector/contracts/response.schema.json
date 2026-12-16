@@ -6322,6 +6322,7 @@
         "problems",
         "ok",
         "not_applicable",
+        "nothing_found",
         "open",
         "done"
       ],
@@ -6350,6 +6351,10 @@
           "type": "integer",
           "minimum": 0
         },
+        "nothing_found": {
+          "type": "integer",
+          "minimum": 0
+        },
         "open": {
           "type": "integer",
           "minimum": 0
@@ -6371,6 +6376,7 @@
         "problems",
         "ok",
         "not_applicable",
+        "nothing_found",
         "open",
         "done",
         "by_state",
@@ -6399,6 +6405,10 @@
           "minimum": 0
         },
         "not_applicable": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "nothing_found": {
           "type": "integer",
           "minimum": 0
         },
@@ -7419,6 +7429,7 @@
                   "problem",
                   "ok",
                   "not_applicable",
+                  "nothing_found",
                   "unanswered"
                 ]
               }
@@ -7655,7 +7666,8 @@
                           "enum": [
                             "problem",
                             "ok",
-                            "not_applicable"
+                            "not_applicable",
+                            "nothing_found"
                           ]
                         }
                       }
@@ -7728,7 +7740,8 @@
                               "enum": [
                                 "problem",
                                 "ok",
-                                "not_applicable"
+                                "not_applicable",
+                                "nothing_found"
                               ]
                             },
                             "reason_code": {
@@ -7819,7 +7832,9 @@
                   "not_cleared",
                   "not_at_place",
                   "detail_not_read",
-                  "second_look_needed"
+                  "second_look_needed",
+                  "code_record_outcome",
+                  "nothing_found_code_only"
                 ]
               },
               "do": {
