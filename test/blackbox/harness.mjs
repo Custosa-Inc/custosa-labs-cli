@@ -238,9 +238,12 @@ export function assertNoNetwork(events, { allowEvaluate = false } = {}) {
 }
 
 export function assertWritesConfined(events, home) {
-  const allowed = [path.join(home, '.cache', 'custosa'), path.join(home, '.config', 'custosa')];
+  // T29 CL9 (T29-P1-C845): Custosa's own local files for a project (concern texts, withheld notes, reports asked for)
+  // live in the state folder, $XDG_STATE_HOME/custosa, else ~/.local/state/custosa (localstate.mjs). baseEnv sets no
+  // XDG_STATE_HOME, so the child uses the default under the throwaway HOME. Allowed on purpose; the project still isn't.
+  const allowed = [path.join(home, '.cache', 'custosa'), path.join(home, '.config', 'custosa'), path.join(home, '.local', 'state', 'custosa')];
   const bad = events.filter((e) => e.kind === 'write' && !allowed.some((a) => path.resolve(e.path) === a || path.resolve(e.path).startsWith(a + path.sep)));
-  assert.deepEqual(bad, [], `wrote outside ~/.cache/custosa and ~/.config/custosa: ${JSON.stringify(bad).slice(0, 600)}`);
+  assert.deepEqual(bad, [], `wrote outside ~/.cache/custosa, ~/.config/custosa and ~/.local/state/custosa: ${JSON.stringify(bad).slice(0, 600)}`);
 }
 
 export function assertBounded(r, { timeoutMs = DEFAULT_TIMEOUT_MS, maxRss = DEFAULT_MAX_RSS } = {}) {
