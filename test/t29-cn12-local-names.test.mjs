@@ -1,0 +1,135 @@
+/* T29-P1-C918 item 5 (CN12; P5 cold check T29-P5-C73 finding 15): a Postgres name outside pg_name (a policy called
+ * "Anyone can update") is sent to core as u_ and 16 hex, and core's lines name it so. The real name never leaves this
+ * computer, yet this computer knows it: the inspector keeps the names it hashed in the run (catalog names only), and
+ * the local report under .custosa/local/ and the answer shown to the assistant name each one, beside its hash. Nothing
+ * new is sent: every request body still holds only the hash. A name the value screen holds (an email) or that looks
+ * like a secret stays hashed everywhere. The report's lines are core's own (test/fixtures/report/check-done.json), one
+ * of them moved onto public.patients and naming the policy the way core's fix text does ("`<name>` (update) ...").
+ * Real fact document build with a stubbed catalog, stub evaluator and temp folders only. */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { makeRunCheck } from "../lib/inspector/tool.mjs";
+import { buildFactDocuments } from "../lib/inspector/factdoc.mjs";
+import { judgePreflight } from "../lib/inspector/catalog.mjs";
+import { loadRules } from "../lib/inspector/rules.mjs";
+import { writeToken } from "../lib/inspector/auth.mjs";
+import { stub } from "./stub-evaluator.mjs";
+
+const TOKEN = `phisc_${"t".repeat(43)}`;
+const RULESET = { id: "2026-10-20.0123abcd", rules: loadRules(fileURLToPath(new URL("./fixtures/rules/", import.meta.url))), queries: [] };
+const FIXTURE = JSON.parse(readFileSync(new URL("./fixtures/report/check-done.json", import.meta.url), "utf8"));
+const temp = (prefix) => realpathSync(mkdtempSync(join(tmpdir(), prefix)));
+const clone = (x) => JSON.parse(JSON.stringify(x));
+const keyOf = (select, part) => JSON.stringify([Object.fromEntries(Object.entries(select).sort()), part ?? "detail"]);
+const HASH = /^u_[0-9a-f]{16}$/;
+const MOVED = "rls-policies-scoped@public.clinicians";
+const PATIENTS = "rls-policies-scoped@public.patients";
+
+const PREFLIGHT = judgePreflight({
+  role: "phisc_ro", session_role: "phisc_ro", database: "postgres", system_identifier: "7", settings_mismatched: [],
+  superuser: false, bypassrls: false, replication: false, createrole: false, readable_tables: 0, writable_tables: 0,
+  extension_relations_readable: [], catalog_tables: [], predefined_roles: [], dangerous_functions: [],
+  catalog_extensions: [], owned_objects: 0, definer_functions_executable: 0, readable_large_objects: 0,
+  lo_compat_privileges: false, write_relations: 0, write_large_objects: 0, write_schemas: 0, write_database: 0,
+  write_default_privileges: 0, write_createdb: 0, write_foreign_servers: 0, write_fdw: 0, user_casts: 0,
+  user_casts_implicit: 0, user_operators: 0,
+});
+const policy = (name) => ({ schema_name: "public", table_name: "patients", policy_name: name, command: "update",
+  permissive: true, always_true: true, reads_user_metadata: false, trusted_routes: [], owner_match: false,
+  roles: ["authenticated"], using_expression: "true", check_expression: null });
+const catalogWith = (names) => async () => ({ status: "ok", count: names.length, reason: null, preflight: PREFLIGHT, queries: [
+  { query_id: "rls_policies", status: "ok", reason: null, rows: names.map(policy) }] });
+
+/* Core's record, with one fail line moved onto public.patients; its how names each hashed policy name the body sent
+ * the way core's fix text does. The evaluation's own answer names them in its next_step too. */
+function evaluator(seen) {
+  return (call) => {
+    const b = call.body;
+    if (!b.select) {
+      const rows = b.fact_document.catalog.queries.find((q) => q.query_id === "rls_policies").rows;
+      seen.hashes = rows.map((r) => r.policy_name);
+      const page = clone(FIXTURE.page);
+      page.next_step = `${page.next_step} Policies on public.patients: ${seen.hashes.map((h) => `\`${h}\``).join(", ")}.`;
+      seen.page = page;
+      return { status: 200, json: page };
+    }
+    const got = clone(findRead(b) ?? { matched: 0, part: b.part ?? "detail", results: [], select: b.select });
+    for (const r of got.results ?? []) {
+      if (r.finding !== MOVED) continue;
+      r.finding = PATIENTS; r.object = "public.patients";
+      r.detail.object_id = PATIENTS; r.detail.objects = ["public.patients"];
+      r.detail.how = `${seen.hashes.map((h) => `\`${h}\` (update) lets every signed-in user change any row.`).join(" ")} ${r.detail.how}`;
+    }
+    return { status: 200, json: { goal: b.goal, session: FIXTURE.page.session, ...got, is_fetch_only: true, charged_units: 0,
+      correlation_id: "corr_12345678" } };
+  };
+}
+function findRead(b) {
+  for (const [k, v] of Object.entries(FIXTURE.reads)) {
+    const [s, p] = JSON.parse(k);
+    if (keyOf(s, p) === keyOf(b.select, b.part)) return v;
+  }
+  return null;
+}
+
+async function run(names) {
+  const root = temp("custosa-cn12-");
+  mkdirSync(join(root, "src"), { recursive: true });
+  writeFileSync(join(root, "src/db.ts"), 'export async function save(p) { await db.from("patients").insert(p); }\n');
+  const configDir = join(temp("custosa-cn12-cfg-"), "custosa");
+  const seen = {};
+  const s = await stub(evaluator(seen));
+  writeToken(TOKEN, { configDir, host: new URL(s.url).origin });
+  const runCheck = makeRunCheck({ configDir, localOnly: false, stateEnv: {},
+    buildOptions: { ruleset: RULESET, collectCatalog: catalogWith(names),
+      collectPlatform: async () => ({ provider: null, status: "not_run", reason: "no_token", settings: {} }) },
+    evaluatorUrl: () => ({ url: s.url, origin: new URL(s.url).origin }), clientOptions: { sleep: async () => {} },
+    environmentFor: () => ({ environment: { value: "unknown", source: "setup" }, note: null }),
+    build: (roots, opts) => buildFactDocuments(roots, opts) });
+  try {
+    const out = await runCheck({ goal: "check" }, { roots: [root] });
+    const report = readFileSync(join(root, ".custosa", "local", "reports", "latest.md"), "utf8");
+    return { out, report, calls: s.calls, seen };
+  } finally {
+    await s.close();
+  }
+}
+
+const lineOf = (report, id) => {
+  const at = report.indexOf(`- \`${id}\``);
+  assert.ok(at >= 0, `the report has a line for ${id}`);
+  return report.slice(at, report.indexOf("\n- ", at + 1));
+};
+
+test("CN12: the local report names the policy 'Anyone can update' on public.patients; core is sent only its hash", async () => {
+  const { report, calls, seen } = await run(["Anyone can update"]);
+  assert.equal(seen.hashes.length, 1);
+  assert.match(seen.hashes[0], HASH, "the fact document sends the policy name hashed");
+  for (const c of calls) assert.ok(!JSON.stringify(c.body).includes("Anyone can update"), `request ${c.url} holds no real name`);
+  const line = lineOf(report, PATIENTS);
+  assert.ok(line.includes("Anyone can update"), line);
+  assert.ok(line.includes(seen.hashes[0]), "the hash stays beside the name, so it matches what get_result says");
+});
+
+test("CN12: the answer shown to the assistant names the policy in its prose; ids it sends back keep core's form", async () => {
+  const { out, seen } = await run(["Anyone can update"]);
+  assert.match(out.next_step, /Anyone can update/);
+  assert.equal(out.session, FIXTURE.page.session);
+  assert.equal(out.ruleset_id, seen.page.ruleset_id);
+});
+
+test("CN12: a name the value screen holds, or a secret-like one, stays hashed in the report and the answer", async () => {
+  const email = "ann.lee@example.com", secret = `sk_live_${"a1B2c3D4e5F6g7H8".repeat(2)}`;
+  const { out, report, calls, seen } = await run([email, secret]);
+  assert.equal(seen.hashes.length, 2);
+  for (const h of seen.hashes) assert.match(h, HASH);
+  for (const c of calls) for (const n of [email, secret]) assert.ok(!JSON.stringify(c.body).includes(n));
+  for (const n of [email, secret]) {
+    assert.ok(!report.includes(n), `the report never prints ${n}`);
+    assert.ok(!JSON.stringify(out).includes(n), `the answer never shows ${n}`);
+  }
+});
