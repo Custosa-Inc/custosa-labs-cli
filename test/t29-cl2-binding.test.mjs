@@ -137,7 +137,7 @@ test("CL2: fix proofs run on the project's own entry", async () => {
     // a fix line carries cut, empty when the fix is whole (the response schema since T29 H15)
     const fixes = call.body.goal === "fix" ? [{ finding: "rls-off@public.p", practice_id: "rls-off", object: "public.p", kind: "migration", cut: [] }] : [];
     return { status: 200, json: { ...EVALUATE_OK, index: { result_counts: { by_state: { pass: 0, fail: 1, not_applicable: 0, needs_review: 0, unknown: 0, error: 0 },
-      by_severity: {}, by_state_and_severity: [] }, practices: [], fails: [], open: [], questions: [], concerns: [], fixes, lists: [] } } };
+      by_severity: {}, by_state_and_severity: [] }, practices: [], questions: [], concerns: [], fixes, lists: [] } } };
   });
   writeToken(`phisc_${"t".repeat(43)}`, { configDir, host: new URL(s.url).origin });
   const ran = [];
