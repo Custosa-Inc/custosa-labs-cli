@@ -231,7 +231,7 @@
           ]
         },
         "facts_needed": {
-          "description": "Contract 2.6 (T29 line item h): on an authz-every-handler, write-fields-allowlisted or rls-policies-scoped line, the candidates the inspector listed whose deciding facts are still missing, each with those fields (enums.FACT_FIELDS); the next step asks for them. It names a field and its values, never the values that pass. Absent when nothing is needed.",
+          "description": "Contract 2.6 (T29 line item h): on an authz-every-handler, write-fields-allowlisted or rls-policies-scoped line, the candidates whose deciding facts are still missing, each with those fields (enums.FACT_FIELDS); the next step asks for them. On a listed object's line they are the candidates tied to it; on the practice's own line they are candidates the assistant sent that no match covers (T29 unlisted-ask). It names a field and its values, never the values that pass. Absent when nothing is needed.",
           "type": "array",
           "minItems": 1,
           "maxItems": 200,

@@ -2214,7 +2214,7 @@
           ]
         },
         "source": {
-          "description": "Contract 2.8 (T29 gap 2): where this catalog was read. live (absent means live): the database phisc_ro reaches. migrations: a throwaway database the inspector built on this machine by applying the repo's own migration set in its tool's order, then read as phisc_ro with the same preflight and queries. A migrations catalog shows what the repo's migrations build, never what is deployed: core takes only enums.REPLAY_QUERY_IDS from it, for enums.REPLAY_PRACTICES only, and grades a pass on it custosa_on_migrations (E3).",
+          "description": "Contract 2.8 (T29 gap 2): where this catalog was read. live (absent means live): the database phisc_ro reaches. migrations: a throwaway database the inspector built on this machine by applying the repo's own migration set in its tool's order, then read as phisc_ro with the same preflight and queries. A migrations catalog shows what the repo's migrations build, never what is deployed: core takes only enums.REPLAY_QUERY_IDS from it, for enums.REPLAY_PRACTICES only, and holds every pass or not_applicable on it as needs_review read_from_migrations (T29-P1-C553).",
           "type": "string",
           "enum": [
             "live",
@@ -2222,7 +2222,7 @@
           ]
         },
         "replay": {
-          "description": "Contract 2.8: present exactly when source is migrations. kind: the migration set read (supabase: supabase/migrations; prisma: prisma/migrations; plain: a SQL migrations folder). files: how many files the set holds; applied: how many applied before the replay stopped. conditional_ddl: some file in the set holds SQL whose effect can differ in production (a DO block, dynamic EXECUTE, DDL inside a function body, a psql meta-command); core then holds every pass on this catalog. outcome: applied (every file applied, then the catalog was read), not_applied (a file failed or the time cap hit; failed_file names it), no_postgres (the inspector's in-process engine couldn't start or be set up), refused (the order or the set couldn't be told, a symlink, or a size cap). Only applied carries catalog rows.",
+          "description": "Contract 2.8: present exactly when source is migrations. kind: the migration set read (supabase: supabase/migrations; prisma: prisma/migrations; plain: a SQL migrations folder). files: how many files the set holds; applied: how many applied before the replay stopped. conditional_ddl: some file in the set holds SQL whose effect can differ in production (a DO block, dynamic EXECUTE, DDL inside a function body, a psql meta-command, or a setup script beside the SQL such as a compose service's initdb mount); core then says so on every pass it holds on this catalog. outcome: applied (every file applied, then the catalog was read), not_applied (a file failed or the time cap hit; failed_file names it), no_postgres (the inspector's in-process engine couldn't start or be set up), refused (the order or the set couldn't be told, a symlink, or a size cap). Only applied carries catalog rows.",
           "type": "object",
           "additionalProperties": false,
           "required": [
@@ -4428,7 +4428,7 @@
       ]
     },
     "environment": {
-      "description": "Which environment this is. source setup: the person flagged the phisc entry at setup; answer: the assistant said so (graded E4). Production readiness is judged only with value production from source setup. unknown when neither said.",
+      "description": "Which environment this is. source setup: the person flagged the project's service entry ([phisc_<database>], named by CUSTOSA_PG_SERVICE) at setup; answer: the assistant said so (graded E4). Production readiness is judged only with value production from source setup. unknown when neither said.",
       "type": "object",
       "additionalProperties": false,
       "required": [
