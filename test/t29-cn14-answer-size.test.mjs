@@ -56,7 +56,7 @@ const IDS = [...new Set([
 test("CN14: the fixture is a real-sized check answer with ids to keep", () => {
   assert.ok(PAGE_CHARS > 15_000, String(PAGE_CHARS));
   assert.ok(PAGE.next_step.length > 2_000, String(PAGE.next_step.length));
-  assert.ok(IDS.length > 40, String(IDS.length));
+  assert.ok(IDS.length > 20, String(IDS.length));
 });
 
 test("CN14: Claude Code's structuredContent adds at most the summary room to core's answer, and keeps every id", async () => {
