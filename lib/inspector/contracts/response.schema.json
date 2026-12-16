@@ -578,8 +578,8 @@
                   "fact_missing",
                   "cited_pass_held",
                   "read_from_migrations",
-                "assistant_review_needed",
-                "assistant_reviewed"
+                  "assistant_review_needed",
+                  "assistant_reviewed"
                 ]
               }
             }
@@ -979,8 +979,8 @@
             "fact_missing",
             "cited_pass_held",
             "read_from_migrations",
-          "assistant_review_needed",
-          "assistant_reviewed"
+            "assistant_review_needed",
+            "assistant_reviewed"
           ]
         },
         "look_for": {
@@ -1184,8 +1184,8 @@
             "fact_missing",
             "cited_pass_held",
             "read_from_migrations",
-          "assistant_review_needed",
-          "assistant_reviewed"
+            "assistant_review_needed",
+            "assistant_reviewed"
           ]
         },
         "look_for": {
@@ -1239,7 +1239,7 @@
       }
     },
     "fix": {
-      "description": "A fix for one finding, in our words and code: steps to follow, the migration SQL where there is one, the files it touches, how to undo it and how the next check confirms it.",
+      "description": "A fix for one finding, in our words and code: steps to follow, the migration SQL where there is one, the files it touches, how to undo it and how the next check confirms it, and `cut`: why it is less than the whole fix the check could build (fix_cut), empty when it is whole (T29 H15). A cut fix's steps say what was left out and where it is.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -1251,7 +1251,8 @@
         "sql",
         "files",
         "rollback",
-        "verify"
+        "verify",
+        "cut"
       ],
       "properties": {
         "object_id": {
@@ -1305,8 +1306,28 @@
         "verify": {
           "type": "string",
           "maxLength": 2000
+        },
+        "cut": {
+          "type": "array",
+          "maxItems": 6,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/fix_cut"
+          }
         }
       }
+    },
+    "fix_cut": {
+      "description": "Why a fix is less than the whole fix the check could build (T29 H15): migration_too_long (the generated migration or its notes are longer than one fix carries, so the fix gives the steps to write it by hand), tables_past_limit (its table is past what one migration can be built from), steps_too_long (the practice's steps don't fit one fix, so it points to goal explain), evidence_past_limit (the result's evidence is at its limit of 50 entries, so the fix's files and lines are the first 50 and a step says how many more objects the result names, or that there may be more), lines_past_limit (the lines step names those that fit and how many more), policies_past_limit (a policy step names five of the table's policies and how many more).",
+      "type": "string",
+      "enum": [
+        "migration_too_long",
+        "tables_past_limit",
+        "steps_too_long",
+        "evidence_past_limit",
+        "lines_past_limit",
+        "policies_past_limit"
+      ]
     },
     "readiness": {
       "description": "Contract A (T29 r1): readiness counts practices, not objects. A practice's state is the worst of its results: fail, then open (needs_review, unknown or error), then pass, then not_applicable; a practice whose registry applies_to matches the app with no reading is unread, never pass, and one whose applies_to doesn't match is out of the practice counts, the score and ready (unless any of its results is other than a pass or not_applicable, or is a hold; a practice is out only on a positive read of another platform or stack by the inspector's own collectors (an empty, unrecognised or assistant-written read takes nothing out)); counts and by_severity still count every result, as the findings lines list them. ready only with at least one pass practice, every practice pass or not_applicable (no fail, no open item at any severity, no unread practice) and no unresolved assistant concern; a confirmed open concern makes the practice it names open, or counts as one more open line. percent is verified by Custosa (E1 or E2); score counts every pass practice and always travels with score_label; pass_by_grade and breakdown say who decided; practice_counts counts the practices by state and severity, and by_practice gives each practice's line. A person's decision recorded without an option is shown, never counted. Production readiness (ready with environment production) needs environment value production from source setup; from source answer the state is not_ready in production. T29-P1-C255 (a): its practice lines (by_practice, one per practice counted: state, the weakest grade its pass or not_applicable rests on, severity) are the named list readiness.by_practice, not on the reply; index.practices has each practice's state, severity and grade.",
@@ -3335,8 +3356,8 @@
                     "fact_missing",
                     "cited_pass_held",
                     "read_from_migrations",
-                  "assistant_review_needed",
-                  "assistant_reviewed"
+                    "assistant_review_needed",
+                    "assistant_reviewed"
                   ]
                 }
               },
@@ -5805,7 +5826,8 @@
               "finding",
               "practice_id",
               "object",
-              "kind"
+              "kind",
+              "cut"
             ],
             "properties": {
               "finding": {
@@ -5825,6 +5847,14 @@
                   "string",
                   "null"
                 ]
+              },
+              "cut": {
+                "type": "array",
+                "maxItems": 6,
+                "uniqueItems": true,
+                "items": {
+                  "$ref": "#/$defs/fix_cut"
+                }
               }
             }
           }
