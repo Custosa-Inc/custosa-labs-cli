@@ -1,6 +1,7 @@
 /* T29 narrow plan build 3, slice 2 (T29-P1-C590, plan T29-P2-C813): the dated report.
  *
- * After a check or verify ends with status done, the inspector writes .custosa/local/reports/custosa-report-<stamp>.md
+ * When the person asks (report: true, T29 CL9) and a check or verify ends with status done, the inspector writes
+ * reports/custosa-report-<stamp>.md in the project's state folder, outside the project (localstate.mjs),
  * and latest.md from free get_result reads of the session's stored result: every practice that applies with its line
  * (an unread one stays unread), each result line with who settled it, the unknowns as unknown, and each practice's
  * dated sources. Never in CI, never before done, never through a symlink, and never a value-like text.
@@ -20,6 +21,7 @@ const { makeRunCheck, REPORT_READS } = TOOL;
 import { writeToken } from "../lib/inspector/auth.mjs";
 import { stub } from "./stub-evaluator.mjs";
 import { coreSkip, requireCore } from "./core-checkout.mjs";
+import { localDirOf } from "../lib/inspector/localstate.mjs";
 import Ajv2020Module from "ajv/dist/2020.js";
 
 const Ajv2020 = Ajv2020Module.default ?? Ajv2020Module;
@@ -45,7 +47,7 @@ function answers({ page = FIXTURE.page, reads = READS, fail = null } = {}) {
   };
 }
 
-async function run(handler, { env = {}, root = temp("custosa-report-"), goal = "check" } = {}) {
+async function run(handler, { env = {}, root = temp("custosa-report-"), goal = "check", report = true } = {}) {
   const configDir = join(temp("custosa-report-cfg-"), "custosa");
   const s = await stub(handler);
   writeToken(TOKEN, { configDir, host: new URL(s.url).origin });
@@ -55,14 +57,14 @@ async function run(handler, { env = {}, root = temp("custosa-report-"), goal = "
     build: async () => ({ notes: [], documents: [{ project: 0, label: "", nested: false, other: false, skipped: false,
       root_id: "0".repeat(64), abs: root, document: { session: null } }] }) });
   try {
-    const out = await runCheck({ goal }, { roots: [root] });
+    const out = await runCheck({ goal, ...(report === undefined ? {} : { report }) }, { roots: [root] });
     return { out, root, calls: s.calls };
   } finally {
     await s.close();
   }
 }
 
-const reportsOf = (root) => join(root, ".custosa", "local", "reports");
+const reportsOf = (root) => join(localDirOf(root), "reports");
 const listed = (root) => (existsSync(reportsOf(root)) ? readdirSync(reportsOf(root)).sort() : []);
 
 test("a done check writes the dated report and latest.md, and a local note says where", async () => {
@@ -73,7 +75,7 @@ test("a done check writes the dated report and latest.md, and a local note says 
   assert.equal(readFileSync(join(reportsOf(root), "latest.md"), "utf8"), dated);
   assert.equal(lstatSync(join(reportsOf(root), "latest.md")).mode & 0o777, 0o600);
   assert.ok(out.local_notes.some((n) => n.startsWith("report_written:") && n.includes("custosa-report-20300110T091530Z.md")));
-  assert.match(readFileSync(join(root, ".custosa", ".gitignore"), "utf8"), /^local\/$/m);
+  assert.equal(existsSync(join(root, ".custosa")), false, "nothing in the project (T29 CL9)");
 });
 
 test("every practice that applies is listed with its line, and an unread one stays unread", async () => {
@@ -129,14 +131,23 @@ test("the run's ruleset, registry, date and the dated sources are in it", async 
   assert.ok(text.includes(`- Review by: ${ref.reference.review_by}`));
 });
 
-test("no report before a run is done, and none in CI", async () => {
+test("no report before a run is done, and none in CI; asked for, each says why", async () => {
   const page = { ...clone(FIXTURE.page), status: "in_progress" };
   const notDone = await run(answers({ page }));
   assert.deepEqual(listed(notDone.root), []);
   assert.equal(notDone.calls.some((c) => c.body?.select?.list === "readiness.by_practice"), false);
+  assert.ok(notDone.out.local_notes.some((n) => n.startsWith("report_not_written:") && n.includes("not done yet")));
   const ci = await run(answers(), { env: { CI: "true" } });
   assert.deepEqual(listed(ci.root), []);
-  assert.equal((ci.out.local_notes ?? []).some((n) => n.startsWith("report_")), false);
+  assert.ok(ci.out.local_notes.some((n) => n.startsWith("report_not_written:") && n.includes("never written in CI")));
+});
+
+test("T29 CL9: a done check that didn't ask for a report reads nothing for one and writes none", async () => {
+  const { out, root, calls } = await run(answers(), { report: undefined });
+  assert.equal(out.error, undefined);
+  assert.deepEqual(listed(root), []);
+  assert.equal(calls.some((c) => c.body?.select), false);
+  assert.equal((out.local_notes ?? []).some((n) => n.startsWith("report_")), false);
 });
 
 test("a failed read writes nothing, and the note says so", async () => {
@@ -149,8 +160,8 @@ test("a failed read writes nothing, and the note says so", async () => {
 test("a symlink in the way gets nothing written through it", async () => {
   const root = temp("custosa-report-link-");
   const elsewhere = temp("custosa-report-elsewhere-");
-  mkdirSync(join(root, ".custosa"), { recursive: true });
-  symlinkSync(elsewhere, join(root, ".custosa", "local"));
+  mkdirSync(join(localDirOf(root), ".."), { recursive: true });
+  symlinkSync(elsewhere, localDirOf(root));
   const { out } = await run(answers(), { root });
   assert.deepEqual(readdirSync(elsewhere), []);
   assert.ok(out.local_notes.some((n) => n.startsWith("report_not_written:")));

@@ -1,11 +1,12 @@
 /* Screening design §8 and §13 item 16: a note the CLI withholds on the third refusal is kept only on this
- * computer, in .custosa/local/withheld.jsonl: mode 0600, at most 200 entries and none older than 30 days (the oldest go
+ * computer, in withheld.jsonl in the project's state folder, outside the project (T29 CL9, localstate.mjs): mode 0600, at most 200 entries and none older than 30 days (the oldest go
  * first), written whole through a temp file and a rename, never through a symlink. Temp folders only. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { localDirOf } from "../lib/inspector/localstate.mjs";
 import { keepWithheld, readWithheld, WITHHELD_FILE, MAX_WITHHELD, WITHHELD_DAYS } from "../lib/inspector/withheld.mjs";
 
 const temp = () => realpathSync(mkdtempSync(join(tmpdir(), "withheld-")));
@@ -20,12 +21,12 @@ test("the bounds are the design's", () => {
   assert.equal(WITHHELD_DAYS, 30);
 });
 
-test("a withheld note is kept as one JSON line with its time, mode 0600, and .custosa/.gitignore leaves it out of git", () => {
+test("a withheld note is kept as one JSON line with its time, mode 0600, in the state folder and not the project", () => {
   const root = temp();
   assert.equal(keepWithheld(root, [entry(0), entry(1)], { now: T0 }), true);
-  const file = join(root, ".custosa/local", WITHHELD_FILE);
+  const file = join(localDirOf(root), WITHHELD_FILE);
   assert.equal(lstatSync(file).mode & 0o777, 0o600);
-  assert.equal(readFileSync(join(root, ".custosa/.gitignore"), "utf8"), "local/\n*.custosa-tmp\n");
+  assert.equal(existsSync(join(root, ".custosa")), false);
   const lines = readFileSync(file, "utf8").trimEnd().split("\n");
   assert.equal(lines.length, 2);
   assert.deepEqual(JSON.parse(lines[0]), { at: "2026-11-06T18:00:00.000Z", ...entry(0) });
@@ -48,17 +49,29 @@ test("past 200 entries the oldest go first, and an entry older than 30 days is d
   assert.equal(again.at(-1).note, "newest");
 });
 
-test("a symlinked .custosa/local or file is never written through, and an unreadable file reads as empty", () => {
+test("a symlinked state folder or file is never written through, and an unreadable file reads as empty", () => {
   const root = temp();
   const elsewhere = temp();
-  mkdirSync(join(root, ".custosa"), { recursive: true });
-  symlinkSync(elsewhere, join(root, ".custosa/local"));
+  mkdirSync(join(localDirOf(root), ".."), { recursive: true });
+  symlinkSync(elsewhere, localDirOf(root));
   assert.equal(keepWithheld(root, [entry(0)], { now: T0 }), false);
   assert.deepEqual(readWithheld(root), []);
   const other = temp();
-  mkdirSync(join(other, ".custosa/local"), { recursive: true });
-  writeFileSync(join(other, ".custosa/local", WITHHELD_FILE), "not json\n{\"at\":1}\n");
+  mkdirSync(localDirOf(other), { recursive: true });
+  writeFileSync(join(localDirOf(other), WITHHELD_FILE), "not json\n{\"at\":1}\n");
   assert.deepEqual(readWithheld(other), []);
   assert.equal(keepWithheld(other, [entry(0)], { now: T0 }), true);
   assert.deepEqual(readWithheld(other).map((e) => e.note), ["note 0"]);
+});
+
+test("T29 CL9: an old .custosa/local/withheld.jsonl is read, then moved on the next write with its entries first", () => {
+  const root = temp();
+  const old = join(root, ".custosa/local", WITHHELD_FILE);
+  mkdirSync(join(root, ".custosa/local"), { recursive: true });
+  writeFileSync(old, `${JSON.stringify({ at: new Date(T0 - DAY).toISOString(), ...entry(0, { note: "kept earlier" }) })}\n`);
+  assert.deepEqual(readWithheld(root).map((e) => e.note), ["kept earlier"]);
+  assert.equal(existsSync(old), true, "a read moves nothing");
+  assert.equal(keepWithheld(root, [entry(1)], { now: T0 }), true);
+  assert.equal(existsSync(join(root, ".custosa/local")), false, "the old file and its emptied folder are gone");
+  assert.deepEqual(readWithheld(root).map((e) => e.note), ["kept earlier", "note 1"]);
 });
