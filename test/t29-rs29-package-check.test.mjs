@@ -2,8 +2,9 @@
  * - An SDK table pattern with an open suffix (@sentry/.+, cordova-.+, langchain-.+) would also fit a local module, so a
  *   package that matches only through such an alternative is listed only when the app's manifest declares it.
  * - An exact-name match (openai) is listed as before, with or without a manifest.
- * - An undeclared open-suffix import is left out whole: no import row and no fingerprint from it. Evidence only adds,
- *   so leaving it out never makes a pass. */
+ * - An undeclared open-suffix import sends no import row (a row must name its package), but its fingerprint kind is
+ *   kept in files.fingerprints: the kind is structure, not a name, and core's use_fingerprints needs it to keep an
+ *   assistant's not_applicable open (T29-P1-C859). */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
@@ -50,11 +51,19 @@ test("RS29: an open-suffix Python import declared in requirements.txt is listed"
   assert.deepEqual(rows(f), [["ai_sdk", "langchain-community"]]);
 });
 
-test("RS29: the same open-suffix imports with no manifest entry are left out, row and fingerprint", async () => {
+test("RS29: the same open-suffix imports with no manifest entry send no row, but keep the fingerprint kind (C859)", async () => {
   let f = await filesOf({ "package.json": JSON.stringify({ dependencies: { express: "4" } }), "src/app.ts": "import * as Sentry from '@sentry/node';\n" });
-  assert.deepEqual([rows(f), f.fingerprints], [[], []]);
+  assert.deepEqual([rows(f), f.fingerprints], [[], ["error_tracking_sdk"]]);
+  assert.ok(!JSON.stringify(f).includes("@sentry/node"));
   f = await filesOf({ "app/chain.py": "from langchain_community.chat_models import ChatOllama\n" });
-  assert.deepEqual(rows(f), []);
+  assert.deepEqual([rows(f), f.fingerprints], [[], ["ai_sdk"]]);
+  assert.ok(!JSON.stringify(f).includes("langchain"));
+});
+
+test("RS29: a nameless fingerprint does not take the row from a later declared import of the same kind (C859)", async () => {
+  const f = await filesOf({ "package.json": JSON.stringify({ dependencies: { "@bugsnag/js": "7" } }),
+    "src/a.ts": "import * as Sentry from '@sentry/node';\n", "src/b.ts": "import Bugsnag from '@bugsnag/js';\n" });
+  assert.deepEqual([rows(f), f.fingerprints], [[["error_tracking_sdk", "@bugsnag/js"]], ["error_tracking_sdk"]]);
 });
 
 test("RS29: an exact-name import with no manifest is still listed", async () => {
