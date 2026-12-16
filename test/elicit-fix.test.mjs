@@ -85,7 +85,7 @@ test("A fix accepted with yes makes exactly one evaluator call, confirmed by the
   await h.end();
 });
 
-test("Accepting with no, or cancelling, is a decline", async () => {
+test("Accepting with no, or cancelling, gives no fixes and makes no call", async () => {
   for (const answer of [{ action: "accept", content: { apply: false } }, { action: "cancel" }]) {
     const h = harness({ elicitation: true, answer });
     await h.open();
