@@ -6,7 +6,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { findingsText, toolsListResult } from "../lib/inspector/server.mjs";
 import { ANSWER_NAME, QUERY_NAME, READ_NAME, SECOND_LOOK_SENT_REASON, findingsArgs, findingsProblem, wrongToolProblem } from "../lib/inspector/tool.mjs";
-import { validateResponse } from "../lib/inspector/schema.mjs";
+import { RESPONSE_SCHEMA, validateResponse } from "../lib/inspector/schema.mjs";
+import AjvModule from "ajv";
 
 const LEDGER = { records: 1482, answered: 0, unanswered: 1482, problems: 1400, ok: 0, not_applicable: 0, nothing_found: 0, open: 82, done: false };
 const BASE = { goal: "check", session: "ps_" + "a".repeat(22), ledger: LEDGER, charged_units: 0,
@@ -111,4 +112,25 @@ test("a second look sends whether it agrees and a fixed reason, never the model'
     second_look: { agree: true, reason: "`public.patients` has RLS on with a policy per role." } }] });
   assert.deepEqual(sent.answer[0].second_look, { agree: true, reason: SECOND_LOOK_SENT_REASON });
   assert.doesNotMatch(JSON.stringify(sent), /policy per role/);
+});
+
+// T29 H17 slice 2: a code_side practice's <pid>@code record takes problem or nothing_found; core's request schema lists
+// nothing_found as an answer outcome, so the tool's input schema does too, and every outcome enum the response schema
+// gives an answer is the tool's own list.
+test("answer_findings takes nothing_found, the outcomes core's answers list", () => {
+  const tool = toolsListResult().tools.find((t) => t.name === ANSWER_NAME);
+  const outcomes = tool.inputSchema.properties.answers.items.properties.outcome.enum;
+  assert.deepEqual(outcomes, ["problem", "ok", "not_applicable", "nothing_found"]);
+  const Ajv = AjvModule.default ?? AjvModule;
+  const valid = new Ajv({ strict: true }).compile(tool.inputSchema);
+  assert.ok(valid({ session: BASE.session, answers: [{ id: "audit-log@code", outcome: "nothing_found" }] }), JSON.stringify(valid.errors));
+  const answerEnums = [];
+  const walk = (x) => {
+    if (Array.isArray(x)) { if (x[0] === "problem" && x.includes("not_applicable")) answerEnums.push(x); x.forEach(walk); }
+    else if (x && typeof x === "object") Object.values(x).forEach(walk);
+  };
+  walk(RESPONSE_SCHEMA);
+  assert.ok(answerEnums.length >= 2);
+  for (const e of answerEnums) assert.deepEqual(e.filter((o) => o !== "unanswered"), outcomes, JSON.stringify(e));
+  assert.equal(findingsProblem(ANSWER_NAME, { session: BASE.session, answers: [{ id: "audit-log@code", outcome: "nothing_found" }] }), null);
 });
