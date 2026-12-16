@@ -1,7 +1,6 @@
-/* T29 RS29 hosted (T29-P1-C849 item 2): the value-class catalog fields carry no words.
- * - data_type: a built-in PostgreSQL type (or an extension type core reads: citext, PostGIS, vector, ...) is sent as
- *   it is; any other type name, a user-defined enum, domain or composite, is sent hashed (u_ plus 16 hex), since the
- *   fact schema's data_type pattern now names only those types and the row mapper hashes every value outside it.
+/* T29 RS29 hosted (T29-P1-C849 item 2, ruled by C705 and C853): the setting fields carry no words.
+ * - data_type is not screened (C853): a type name is structure, like a table or column name, and is sent as it is,
+ *   built-in or user-defined. Only a name outside the data_type forms is hashed, as before.
  * - Each setting field keeps to its own allow-list (the fact schema's setting_boolean, setting_log_connections and
  *   setting_pgaudit_log): a value outside it leaves its row out with value_out_of_pattern, so core reads the query as
  *   truncated (unknown), never as a pass. */
@@ -26,15 +25,15 @@ const sent = (query_id, rows) => toFactCatalog({ status: "ok", count: 0, reason:
 
 const CLEAR = ["text", "uuid", "character varying(255)[]", "timestamp(3) with time zone", "double precision[]",
   "numeric(10,2)", "\"char\"", "vector(1536)", "extensions.vector(1536)", "public.citext", "geometry", "jsonb"];
-const WORDS = ["patient_hiv_status", "public.diagnosis_code", "hiv_positive[]", "\"Text\"", "mood(3)"];
+const USER = ["patient_status", "public.diagnosis_code", "hiv_positive[]", "\"Text\"", "mood(3)"];
 
-test("RS29: a built-in data type is sent as it is; a user-defined type name is sent hashed, never clear", () => {
+test("RS29 (C853): a data type is sent as it is, built-in or user-defined, as table and column names are", () => {
   assert.equal(PRE.passed, true);
-  const rows = [...CLEAR, ...WORDS].map((data_type, i) => ({ schema_name: "public", table_name: "t", column_name: `c${i}`, data_type }));
+  const rows = [...CLEAR, ...USER].map((data_type, i) => ({ schema_name: "public", table_name: "t", column_name: `c${i}`, data_type }));
   const q = sent("table_columns", rows);
   assert.equal(q.status, "ok");
-  assert.deepEqual(q.rows.map((r) => r.data_type), [...CLEAR, ...WORDS.map((w) => hashed(KEY, w))]);
-  assert.ok(!JSON.stringify(q).includes("hiv"));
+  assert.deepEqual(q.rows.map((r) => r.data_type), [...CLEAR, ...USER]);
+  assert.ok(!q.rows.some((r) => r.data_type === hashed(KEY, "patient_status")));
 });
 
 const LOGGING = { log_connections: "on", log_disconnections: "on", log_statement: "none", log_parameter_max_length: 0,
