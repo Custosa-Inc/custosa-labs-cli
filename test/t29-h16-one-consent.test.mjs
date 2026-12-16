@@ -9,6 +9,7 @@ import { PassThrough } from "node:stream";
 import { mkdirSync, mkdtempSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { startServer } from "../lib/inspector/server.mjs";
 import * as tool from "../lib/inspector/tool.mjs";
 
@@ -18,10 +19,11 @@ const S1 = "ps_AbCdEfGhIjKlMnOpQrStUv";
 const S2 = "ps_ZyXwVuTsRqPoNmLkJiHgFe";
 const mark = (value, source = "setup") => () => ({ environment: { value, source }, note: null, service: "app" });
 
-function harness({ answer = { action: "accept", content: { apply: true } }, modern = false, markFor = mark("development") } = {}) {
+// `roots`: a box whose `roots` (folder paths) a roots-capable host answers to roots/list; none: a host without roots.
+function harness({ answer = { action: "accept", content: { apply: true } }, modern = false, markFor = mark("development"), roots = null, runCheck: given = null } = {}) {
   const stdin = new PassThrough(), stdout = new PassThrough();
   const fetches = [], marked = [];
-  const runCheck = async (args) => { fetches.push(args); return { goal: args.goal ?? "check", status: "done", ...(args.session ? { session: args.session } : {}), next_step: "x", charged_units: 1 }; };
+  const runCheck = given ?? (async (args) => { fetches.push(args); return { goal: args.goal ?? "check", status: "done", ...(args.session ? { session: args.session } : {}), next_step: "x", charged_units: 1 }; });
   const done = startServer({ stdin, stdout, root: repo(), runCheck, markFor: (root) => { marked.push(root); return markFor(root); } });
   let buffer = "", nextId = 1;
   const pending = new Map(), asked = [];
@@ -31,12 +33,13 @@ function harness({ answer = { action: "accept", content: { apply: true } }, mode
     let nl;
     while ((nl = buffer.indexOf("\n")) >= 0) {
       const msg = JSON.parse(buffer.slice(0, nl)); buffer = buffer.slice(nl + 1);
-      if (msg.method === "elicitation/create") { asked.push(msg.params); send({ jsonrpc: "2.0", id: msg.id, result: answer }); }
+      if (msg.method === "elicitation/create") { asked.push(msg.params); send({ jsonrpc: "2.0", id: msg.id, result: typeof answer === "function" ? answer() : answer }); }
+      else if (msg.method === "roots/list") send({ jsonrpc: "2.0", id: msg.id, result: { roots: roots.roots.map((r) => ({ uri: pathToFileURL(r).href })) } });
       else if (msg.id !== undefined && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); }
     }
   });
   const request = (method, params) => new Promise((ok) => { const id = nextId++; pending.set(id, ok); send({ jsonrpc: "2.0", id, method, params }); });
-  const caps = { elicitation: {} };
+  const caps = { elicitation: {}, ...(roots ? { roots: {} } : {}) };
   const envelope = (extra = {}) => ({ _meta: { "io.modelcontextprotocol/protocolVersion": MODERN,
     "io.modelcontextprotocol/clientInfo": { name: "h16-test", version: "0" }, "io.modelcontextprotocol/clientCapabilities": caps }, ...extra });
   const open = async () => {
@@ -68,6 +71,62 @@ test("the yes is the session's: another session asks its own question once", asy
   await h.call({ goal: "fix", session: S1 });
   assert.equal(h.asked.length, 2);
   assert.equal(h.fetches.length, 4);
+  await h.end();
+});
+
+test("C1452 low 1: the yes is the session's for the project it was given for: roots changed to another project ask again", async () => {
+  const a = repo(), b = repo();
+  const box = { roots: [a] };
+  const h = harness({ roots: box });
+  await h.open();
+  const first = await h.call({ goal: "fix", session: S1 });
+  assert.equal(first.structuredContent.confirmed_by, "person");
+  assert.equal(h.asked.length, 1);
+  box.roots = [b];
+  const other = await h.call({ goal: "fix", session: S1 });
+  assert.equal(h.asked.length, 2, "a yes given for one project root does not carry to another");
+  assert.equal(other.structuredContent.confirmed_by, "person");
+  assert.equal(h.marked.at(-1), b, "the mark read is the new root's");
+  // each root's yes stays its own: back to the first root, no new question
+  box.roots = [a];
+  await h.call({ goal: "fix", session: S1 });
+  assert.equal(h.asked.length, 2);
+  assert.equal(h.fetches.length, 3);
+  await h.end();
+});
+
+test("C1452 low 1: a host declining the new root's question sends nothing, though the session said yes for another root", async () => {
+  const a = repo(), b = repo();
+  const box = { roots: [a] };
+  let answer = { action: "accept", content: { apply: true } };
+  const h = harness({ roots: box, answer: () => answer });
+  await h.open();
+  await h.call({ goal: "fix", session: S1 });
+  assert.equal(h.fetches.length, 1);
+  box.roots = [b];
+  answer = { action: "decline" };
+  const r = await h.call({ goal: "fix", session: S1 });
+  assert.equal(h.asked.length, 2);
+  assert.equal(h.fetches.length, 1, "nothing sent for the root with no yes");
+  assert.equal(r.structuredContent.headline, "The person did not approve fixes.");
+  await h.end();
+});
+
+test("C1452 low 2: the kept yeses drop the least recently used session, not the oldest yes", async () => {
+  const h = harness();
+  await h.open();
+  const id = (i) => `ps_${String(i).padStart(22, "0")}`;
+  await h.call({ goal: "fix", session: S1 }); // S1's yes is the oldest
+  for (let i = 0; i < 49; i++) await h.call({ goal: "fix", session: id(i) }); // 50 kept: the cap
+  assert.equal(h.asked.length, 50);
+  await h.call({ goal: "fix", session: S1 }); // S1 used again: now the most recent
+  assert.equal(h.asked.length, 50);
+  await h.call({ goal: "fix", session: id(49) }); // the 51st yes drops one: the least recently used, id(0)
+  assert.equal(h.asked.length, 51);
+  await h.call({ goal: "fix", session: S1 });
+  assert.equal(h.asked.length, 51, "S1 was used since id(0), so it is kept");
+  await h.call({ goal: "fix", session: id(0) });
+  assert.equal(h.asked.length, 52, "id(0) was the least recently used, so it asks again");
   await h.end();
 });
 
