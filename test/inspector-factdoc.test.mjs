@@ -529,9 +529,10 @@ test("Imports add to the fingerprint and are sent as evidence, even with no mani
   assert.deepEqual(d.document.files.fingerprints, ["ai_sdk"]);
   assert.deepEqual(d.document.files.imports, [{ fingerprint: "ai_sdk", package: "openai", path: "src/ai.ts", line: 2 }]);
   assert.deepEqual(d.document.files.frameworks, []); // frameworks from imports are a later slice
-  // With a manifest: the imports add to what it declares.
+  // With a manifest: the imports add to what it declares. An undeclared import adds only by an exact name (cordova):
+  // one that fits only an open suffix (@capacitor/.+) counts only when declared (T29-P1-C705, t29-rs29-package-check).
   d = (await build(repo({ "package.json": JSON.stringify({ dependencies: { express: "4", "@sentry/node": "8" } }),
-    "src/app.ts": "import * as Sentry from '@sentry/node';\nimport { App } from '@capacitor/app';\n" }))).out.documents[0];
+    "src/app.ts": "import * as Sentry from '@sentry/node';\nimport { App } from 'cordova';\n" }))).out.documents[0];
   assert.equal(d.problem, null, JSON.stringify(d.problem));
   assert.deepEqual(d.document.files.fingerprints, ["error_tracking_sdk", "mobile_hybrid"]);
   assert.deepEqual(d.document.files.imports.map((i) => [i.fingerprint, i.line]), [["error_tracking_sdk", 1], ["mobile_hybrid", 2]]);
