@@ -28,7 +28,8 @@ function harness({ elicitation, answer = null, modern = false }) {
       const msg = JSON.parse(buffer.slice(0, nl)); buffer = buffer.slice(nl + 1);
       if (msg.method === "elicitation/create") {
         asked.push(msg.params);
-        send({ jsonrpc: "2.0", id: msg.id, result: answer ?? { action: "decline" } });
+        if (answer?.rpcError) send({ jsonrpc: "2.0", id: msg.id, error: answer.rpcError });
+        else send({ jsonrpc: "2.0", id: msg.id, result: answer ?? { action: "decline" } });
       } else if (msg.id !== undefined && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); }
     }
   });
@@ -91,6 +92,38 @@ test("Accepting with no, or cancelling, is a decline", async () => {
     const r = await h.call({ goal: "fix" });
     assert.equal(h.fetches.length, 0, JSON.stringify(answer));
     assert.equal(r.structuredContent.charged_units, 0);
+    await h.end();
+  }
+});
+
+// T29 CN9 (P5 C73 finding 12): in a claude -p session no one can answer the question. A question that was never
+// answered (cancel, an error from the host, or the 2026-07-28 retry's cancel) says no one could be asked and is never
+// confirmed by the person; only a real no (decline, or accept with no) says the person did not approve.
+test("An unanswered fix question says no one could be asked, never that the person refused", async () => {
+  const cases = [
+    [false, { action: "cancel" }, {}],
+    [false, { rpcError: { code: -32603, message: "elicitation is not available in non-interactive mode" } }, {}],
+    [true, null, { inputResponses: { confirm_fix: { action: "cancel" } } }],
+  ];
+  for (const [modern, answer, extra] of cases) {
+    const h = harness({ elicitation: true, answer, modern });
+    await h.open();
+    const r = await h.call({ goal: "fix" }, extra);
+    const what = JSON.stringify({ modern, answer });
+    assert.equal(h.fetches.length, 0, what);
+    assert.equal(r.structuredContent.charged_units, 0, what);
+    assert.match(r.content[0].text, /no one could be asked/i, what);
+    assert.doesNotMatch(r.content[0].text, /did not approve/, what);
+    assert.notEqual(r.structuredContent.confirmed_by, "person", what);
+    assert.match(r.structuredContent.next_step, /ask the person in chat/i, what);
+    await h.end();
+  }
+  for (const answer of [{ action: "decline" }, { action: "accept", content: { apply: false } }]) {
+    const h = harness({ elicitation: true, answer });
+    await h.open();
+    const r = await h.call({ goal: "fix" });
+    assert.match(r.content[0].text, /The person did not approve fixes/, JSON.stringify(answer));
+    assert.equal(r.structuredContent.confirmed_by, "person", JSON.stringify(answer));
     await h.end();
   }
 });
