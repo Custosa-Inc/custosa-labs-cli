@@ -72,8 +72,11 @@ Each refuses a goal or argument that belongs to another and names the right one.
 Names and paths that look like a record value or a secret (an email address, a phone number, an SSN or another long
 number, a card number, an IP address, a date beside a name, a key or token) are hashed before anything is sent, with
 the folders around them and a plain extension kept: `patients/john.doe@example.com.json` is sent as
-`patients/u_<16 hex>.json`, the same text on every run. The inspector screens the whole fact document the way the
-evaluator does and never sends one it would refuse.
+`patients/u_<16 hex>.json`, the same text on every run. A database name outside Postgres's plain name pattern (a
+policy called "Anyone can update") is hashed the same way. The inspector keeps the names it hashed in the run on this
+computer only, and the dated report in `.custosa/local/` and the answers shown to your assistant name each one beside
+its hash: "Anyone can update (u_<16 hex>)". A name that looks like a record value or a secret stays hashed there too.
+The inspector screens the whole fact document the way the evaluator does and never sends one it would refuse.
 
 The secret scan reads the project's files and its git history: every earlier version of a file that any branch,
 tag or other ref still reaches, read from `.git` in plain JavaScript (git itself is never run). A secret committed and
