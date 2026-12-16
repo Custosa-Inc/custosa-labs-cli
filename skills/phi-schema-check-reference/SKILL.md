@@ -59,7 +59,7 @@ project: the check reads the project, and a finding's `reference` part carries t
 
 | service | page | checked |
 | --- | --- | --- |
-| anthropic-api | [source](https://privacy.claude.com/en/articles/8114513-business-associate-agreements-baa-for-commercial-customers) | 2026-11-10 |
+| anthropic-api | [source](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention) | 2026-12-12 |
 | aws | [source](https://aws.amazon.com/compliance/hipaa-eligible-services-reference/) | 2026-11-10 |
 | azure | [source](https://learn.microsoft.com/en-us/azure/compliance/offerings/offering-hipaa-us) | 2026-11-10 |
 | gemini-developer-api | [source](https://developers.google.com/terms) | 2026-11-10 |
