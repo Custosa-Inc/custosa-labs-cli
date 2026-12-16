@@ -12,12 +12,14 @@ import { startServer } from "../lib/inspector/server.mjs";
 
 const repo = () => { const dir = realpathSync(mkdtempSync(join(tmpdir(), "custosa-elicit-"))); mkdirSync(join(dir, ".git")); return dir; };
 const MODERN = "2026-07-28";
+// T29 H16: the question is offered only on an entry marked development; these tests stand on one
+const DEV = () => ({ environment: { value: "development", source: "setup" }, note: null, service: "app" });
 
 function harness({ elicitation, answer = null, modern = false }) {
   const stdin = new PassThrough(), stdout = new PassThrough();
   const fetches = [];
   const runCheck = async (args) => { fetches.push(args); return { goal: args.goal ?? "check", status: "done", next_step: "show the person the fixes", charged_units: 1 }; };
-  const done = startServer({ stdin, stdout, root: repo(), runCheck });
+  const done = startServer({ stdin, stdout, root: repo(), runCheck, markFor: DEV });
   let buffer = "", nextId = 1;
   const pending = new Map(), asked = [];
   const send = (msg) => stdin.write(JSON.stringify(msg) + "\n");
@@ -116,7 +118,7 @@ test("Only fix asks; check and verify never do", async () => {
 });
 
 // The box shows no count of findings; it points to the report and asks once.
-const NO_LINK = "Your PHI Schema Check report is ready in this chat. Do you want to start making the changes it recommends to your code and local development database?";
+const NO_LINK = "Your PHI Schema Check report is ready in this chat. Do you want to make changes to solve these problems? On yes, each fix is made in your code and local development database and then verified, with no further question.";
 test("The question points to the report, with no number of findings and no table, column or file", async () => {
   const h = harness({ elicitation: true, answer: { action: "decline" } });
   await h.open();
@@ -154,14 +156,14 @@ test("The fix question names the check's report link in that session, and only t
   const runCheck = async (args) => (args.goal === "check"
     ? { goal: "check", status: "done", session: SESSION, report_url: LINK, next_step: "show the person", charged_units: 1 }
     : { goal: args.goal, status: "done", next_step: "x", charged_units: 1 });
-  const done = startServer({ stdin, stdout, root: repo(), runCheck });
+  const done = startServer({ stdin, stdout, root: repo(), runCheck, markFor: DEV });
   const h = wire(stdin, stdout, asked);
   await h.open();
   await h.call({ goal: "fix", session: SESSION });
   assert.equal(asked.at(-1).message, NO_LINK);
   await h.call({ goal: "check" });
   await h.call({ goal: "fix", session: SESSION });
-  assert.equal(asked.at(-1).message, `Your PHI Schema Check report is ready: ${LINK}. Do you want to start making the changes it recommends to your code and local development database?`);
+  assert.equal(asked.at(-1).message, `Your PHI Schema Check report is ready: ${LINK}. Do you want to make changes to solve these problems? On yes, each fix is made in your code and local development database and then verified, with no further question.`);
   assert.doesNotMatch(asked.at(-1).message.replace(LINK, ""), /[0-9]/);
   await h.call({ goal: "fix", session: "ps_ZyXwVuTsRqPoNmLkJiHgFe" });
   assert.equal(asked.at(-1).message, NO_LINK);
@@ -173,7 +175,7 @@ test("A report_url that isn't an https link is never shown", async () => {
     const stdin = new PassThrough(), stdout = new PassThrough();
     const asked = [];
     const runCheck = async (args) => ({ goal: args.goal, status: "done", session: SESSION, report_url: bad, next_step: "x", charged_units: 1 });
-    const done = startServer({ stdin, stdout, root: repo(), runCheck });
+    const done = startServer({ stdin, stdout, root: repo(), runCheck, markFor: DEV });
     const h = wire(stdin, stdout, asked);
     await h.open();
     await h.call({ goal: "check" });
@@ -206,3 +208,41 @@ function wire(stdin, stdout, asked) {
     call: async (args) => (await request("tools/call", { name: "check_schema", arguments: args })).result,
   };
 }
+
+// T29 H16: on 2026-07-28 with a roots-capable host the question waits for the project (its entry's mark decides
+// whether there is one): the first round asks for the roots alone, the next asks again for them with the question,
+// and a round that answers both goes on with one evaluator call.
+test("2026-07-28 with roots: the roots come first, then the roots again with the question", async () => {
+  const stdin = new PassThrough(), stdout = new PassThrough();
+  const fetches = [], marked = [];
+  const root = repo();
+  const runCheck = async (args) => { fetches.push(args); return { goal: args.goal, status: "done", next_step: "x", charged_units: 1 }; };
+  const done = startServer({ stdin, stdout, root: null, runCheck, markFor: (dir) => { marked.push(dir); return DEV(); } });
+  let buffer = "", nextId = 1;
+  const pending = new Map();
+  stdout.on("data", (d) => {
+    buffer += d;
+    let nl;
+    while ((nl = buffer.indexOf("\n")) >= 0) {
+      const msg = JSON.parse(buffer.slice(0, nl)); buffer = buffer.slice(nl + 1);
+      if (msg.id !== undefined && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); }
+    }
+  });
+  const call = (extra = {}) => new Promise((ok) => {
+    const id = nextId++; pending.set(id, (m) => ok(m.result));
+    stdin.write(JSON.stringify({ jsonrpc: "2.0", id, method: "tools/call", params: { name: "check_schema", arguments: { goal: "fix", session: SESSION },
+      _meta: { "io.modelcontextprotocol/protocolVersion": MODERN, "io.modelcontextprotocol/clientInfo": { name: "elicit-test", version: "0" },
+        "io.modelcontextprotocol/clientCapabilities": { elicitation: {}, roots: {} } }, ...extra } }) + "\n");
+  });
+  const roots = { roots: { roots: [{ uri: `file://${root}` }] } };
+  const first = await call();
+  assert.deepEqual(Object.keys(first.inputRequests ?? {}), ["roots"], JSON.stringify(first));
+  const second = await call({ inputResponses: roots });
+  assert.deepEqual(Object.keys(second.inputRequests ?? {}).sort(), ["confirm_fix", "roots"], JSON.stringify(second));
+  assert.deepEqual(marked, [root]);
+  assert.equal(fetches.length, 0);
+  const third = await call({ inputResponses: { ...roots, confirm_fix: { action: "accept", content: { apply: true } } } });
+  assert.equal(third.structuredContent?.confirmed_by, "person", JSON.stringify(third));
+  assert.equal(fetches.length, 1);
+  stdin.end(); await done;
+});
