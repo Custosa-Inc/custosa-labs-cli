@@ -42,7 +42,7 @@ changing anything. Then it:
    development database: a fix call (`check_schema` goal fix) for an entry with any other mark, unknown included, is
    refused with a message naming the mark, and nothing is sent or charged. On an entry marked development, the
    first fix call of a session asks you once, in your editor, whether to make changes to solve the problems found;
-   your yes covers every fix of that session, with no question per fix. Only an entry
+   your yes covers every fix of that session in that project, with no question per fix. Only an entry
    marked development runs fix proofs: on verify, the inspector runs the test SQL the last fix call gave, as
    `phisc_ro` inside a read-only transaction that is rolled back, and sends only pass, fail or unread for each. On any
    other mark it runs none and sends each as unread;
