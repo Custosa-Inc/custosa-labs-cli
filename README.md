@@ -113,6 +113,19 @@ Setup itself sends nothing to Custosa; `custosa login` talks only to the evaluat
 still signs you in, marks the environment and prints the database steps, so you add only the entry by hand. The prompt, price and steps it
 prints come from `lib/shared.json`, the same file the setup page uses.
 
+## What the inspector writes
+
+The inspector never changes your database. In your project it writes only in its own `.custosa/` folder:
+
+- `.custosa/state.json`: the decisions a result asks it to keep (a person's decisions, suppressions and grant
+  baselines, sealed by Custosa). Commit it, so teammates and CI read the same decisions. It is never written in CI.
+- `.custosa/local/`: a report of each run (`reports/custosa-report-<time>.md` and `latest.md`), the last run's
+  snapshot, concern texts and notes it held back from sending. They stay on this computer.
+- `.custosa/.gitignore`, written only when missing, which leaves `local/` out of git.
+
+Setup writes `.custosa/config.json` (step 3 above). Outside the project the inspector writes only in
+`~/.config/custosa/`.
+
 ## What the inspector won't read
 
 The inspector reads the project folder your assistant shares (or the git repository you start it in) and nothing
@@ -160,6 +173,7 @@ roots and is checked by the same rules; a missing or refused folder is an error,
 custosa login      # sign in this computer (device code in your browser)
 custosa logout     # delete the sign-in here, and revoke it on the server where the evaluator offers that
 custosa doctor     # check this computer's setup; add --offline to skip the evaluator
+custosa inspect --document <folder>   # print the fact document for a folder, built here; no sign-in, nothing sent
 ```
 
 `custosa logout` deletes the local copy of the token whatever happens, and first asks the evaluator to revoke it
