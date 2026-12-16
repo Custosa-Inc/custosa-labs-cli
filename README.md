@@ -58,7 +58,7 @@ Use PHI Schema Check to review how this app handles patient data. Run the check 
 
 ## The tools
 
-The inspector offers four MCP tools:
+The inspector offers seven MCP tools:
 
 | Tool | Goals | What it sends | Cost |
 | ---- | ----- | ------------- | ---- |
@@ -66,6 +66,9 @@ The inspector offers four MCP tools:
 | `record` | the rows for the checklist a check_schema answer gave: one per place checked, in that answer's session | the fact document again, with the rows: practice ids, file places and database object names; never a note | charged as a check |
 | `schema_guidance` | plan, pattern, explain | only the advice request: planned table and column names, a stack and need, or a practice id | the advice rate: the same $0.003 per work unit, where a call costs 1 unit per practice check plus 1 unit per started 1,000 characters of content (a guidance answer runs no practice checks), charged exactly the work units it used |
 | `get_result` | a read of a result already returned: one selector its index names, and one part | only the goal, session, selector and part | not charged |
+| `query_findings` | the records of the session's last check: every fail and open item, by practice, area, state, severity, place or text | only the goal, session and filters | not charged |
+| `read_findings` | records of the last check by id or unanswered, one short line each; or one record's every finding in full (detail) | only the goal, session, ids or detail and offset | not charged |
+| `answer_findings` | answers to records of the last check: problem, or ok or not_applicable with an answer code and refs; the check is done only when every record has an answer | the answers: record ids, outcomes, reason codes, refs and second looks | not charged |
 
 Each refuses a goal or argument that belongs to another and names the right one.
 
