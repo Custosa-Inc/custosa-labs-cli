@@ -1,6 +1,6 @@
 /* T29 narrow plan build 3, slice 3 (T29-P1-C590, plan T29-P2-C813): what changed since the last run.
  *
- * Each report keeps .custosa/local/reports/last.json: the run's ruleset, registry and date, each practice's state,
+ * Each report keeps reports/last.json in the project's state folder (T29 CL9): the run's ruleset, registry and date, each practice's state,
  * and each line's object id, practice, state and who settled it. Ids and enums only. The next report compares with
  * it: practices whose state moved, lines new, gone or moved (state or who settled), and a ruleset change first. The
  * first run says there is no earlier run on this computer; an unreadable file is said so and replaced.
@@ -14,6 +14,7 @@ import { join } from "node:path";
 import { makeRunCheck } from "../lib/inspector/tool.mjs";
 import { writeToken } from "../lib/inspector/auth.mjs";
 import { stub } from "./stub-evaluator.mjs";
+import { localDirOf } from "../lib/inspector/localstate.mjs";
 
 const TOKEN = `phisc_${"t".repeat(43)}`;
 const FIXTURE = JSON.parse(readFileSync(new URL("./fixtures/report/check-done.json", import.meta.url), "utf8"));
@@ -42,10 +43,10 @@ async function run(world, root, { at = "2030-01-10T09:15:30Z", env = {} } = {}) 
     environmentFor: () => ({ environment: { value: "unknown", source: "setup" }, note: null }),
     build: async () => ({ notes: [], documents: [{ project: 0, label: "", nested: false, other: false, skipped: false,
       root_id: "0".repeat(64), abs: root, document: { session: null } }] }) });
-  try { return await runCheck({ goal: "check" }, { roots: [root] }); } finally { await s.close(); }
+  try { return await runCheck({ goal: "check", report: true }, { roots: [root] }); } finally { await s.close(); }
 }
 
-const reports = (root) => join(root, ".custosa", "local", "reports");
+const reports = (root) => join(localDirOf(root), "reports");
 const latest = (root) => readFileSync(join(reports(root), "latest.md"), "utf8");
 const section = (text) => {
   const at = text.indexOf("## What changed since the last run");

@@ -1,4 +1,5 @@
-/* T29 conventions audit row B4: a failed read never rewrites a record. .custosa/local/withheld.jsonl and concerns.json
+/* T29 conventions audit row B4: a failed read never rewrites a record. withheld.jsonl and concerns.json (in the
+ * project's state folder since T29 CL9, localstate.mjs)
  * are read, added to and written whole, so a read that fails must leave the file as it is, not replace it with only
  * this call's entries. No file yet is not a failed read. Temp folders only. */
 import { test } from "node:test";
@@ -6,6 +7,7 @@ import assert from "node:assert/strict";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { localDirOf } from "../lib/inspector/localstate.mjs";
 import { keepWithheld, readWithheld, WITHHELD_FILE } from "../lib/inspector/withheld.mjs";
 import { CONCERN_NOTES, CONCERNS_FILE, forgetRefused, readTexts, rememberRaised } from "../lib/inspector/concerns.mjs";
 
@@ -20,8 +22,8 @@ const RAISED = { concerns: [{ concern_id: ID, ...META, raised_now: true }] };
 const SENT = [{ ...META, note: "Failed sign-ins are not recorded anywhere the team can read." }];
 
 function local(root, name, body) {
-  mkdirSync(join(root, ".custosa/local"), { recursive: true });
-  const file = join(root, ".custosa/local", name);
+  mkdirSync(localDirOf(root), { recursive: true });
+  const file = join(localDirOf(root), name);
   writeFileSync(file, body);
   return file;
 }
@@ -47,7 +49,7 @@ test("withheld: a file past the size cap is not rewritten from nothing", () => {
 
 test("withheld: a folder in the file's place is not replaced", () => {
   const root = temp();
-  mkdirSync(join(root, ".custosa/local", WITHHELD_FILE), { recursive: true });
+  mkdirSync(join(localDirOf(root), WITHHELD_FILE), { recursive: true });
   assert.equal(keepWithheld(root, [entry], { now: T0 }), false);
 });
 
@@ -98,13 +100,23 @@ test("concerns: no file yet is written, and a readable one keeps what it held", 
   assert.deepEqual([...readTexts(other).keys()], ["cn_00000000000000a1", ID]);
 });
 
-test("concerns: when .custosa/local is a plain file, the note says to move it, and it is left as it is", () => {
+test("concerns: when the state folder is a plain file, the note says to move it, and it is left as it is", () => {
   const root = temp();
-  mkdirSync(join(root, ".custosa"));
-  const file = join(root, ".custosa/local");
+  mkdirSync(join(localDirOf(root), ".."), { recursive: true });
+  const file = localDirOf(root);
   writeFileSync(file, "not a folder\n");
   const out = rememberRaised(root, SENT, RAISED);
   assert.deepEqual(out, { note: CONCERN_NOTES.concern_texts_unread, pending: null });
-  assert.match(out.note, /\.custosa\/local itself, if it is a file/);
+  assert.match(out.note, /its folder itself, if it is a file/);
   assert.equal(readFileSync(file, "utf8"), "not a folder\n");
+});
+
+test("T29 CL9: an old concerns file that can't be read is left where it is, and the new texts are kept", () => {
+  const root = temp();
+  mkdirSync(join(root, ".custosa/local"), { recursive: true });
+  const old = join(root, ".custosa/local", CONCERNS_FILE);
+  writeFileSync(old, "{not json");
+  assert.deepEqual(rememberRaised(root, SENT, RAISED), { note: null, pending: null });
+  assert.equal(readFileSync(old, "utf8"), "{not json");
+  assert.deepEqual([...readTexts(root).keys()], [ID]);
 });
