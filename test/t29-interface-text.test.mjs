@@ -34,8 +34,10 @@ test("the check's description and the instructions open with what grep and psql 
   }
 });
 
-test("a fix is information the assistant may apply in whole or in part", () => {
-  assert.match(flat(INSTRUCTIONS), /in whole or in part/);
+// T29 H16 (owner 12-11, one consent): the person's one yes covers every fix, built, applied and verified with no
+// further question; this replaces "a fix is information, in whole or in part"
+test("a yes to fixes covers every fix", () => {
+  assert.match(flat(INSTRUCTIONS), /A yes to fixes covers every fix/);
   // the safety line stays: fixes go to a development database
   assert.match(flat(INSTRUCTIONS), /development database/);
 });
