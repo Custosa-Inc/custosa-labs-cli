@@ -133,3 +133,16 @@ test("CN12: a name the value screen holds, or a secret-like one, stays hashed in
     assert.ok(!JSON.stringify(out).includes(n), `the answer never shows ${n}`);
   }
 });
+
+test("CN12: prose shows the name beside its hash; an id field the assistant sends back keeps core's form", async () => {
+  const { withHandlerNames, withLocalNames } = await import("../lib/inspector/handlernames.mjs");
+  const h = "u_0123456789abcdef", odd = "u_fedcba9876543210", gone = "u_1111111111111111";
+  const names = new Map([[h, "Anyone can update"], [odd, "two\nlines"]]);
+  const answer = { session: "ps_abcdefghijklmnopqrstuv", object_id: `p@public.${h}`, objects: [h],
+    detail: { how: `\`${h}\` (update), \`${odd}\` and \`${gone}\`.`, object: h } };
+  const out = withHandlerNames(answer, undefined, names);
+  assert.equal(out.detail.how, `\`Anyone can update (${h})\` (update), \`${odd}\` and \`${gone}\`.`);
+  assert.deepEqual([out.object_id, out.objects, out.detail.object, out.session], [answer.object_id, [h], h, answer.session]);
+  assert.equal(withHandlerNames(answer, undefined, new Map()), answer, "no names: the answer as core wrote it");
+  assert.equal(withLocalNames(`x${h}`, names), `x${h}`, "a hash inside a longer word is not a name");
+});
