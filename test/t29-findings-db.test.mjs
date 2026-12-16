@@ -9,7 +9,7 @@ import { ANSWER_NAME, QUERY_NAME, READ_NAME, SECOND_LOOK_SENT_REASON, findingsAr
 import { RESPONSE_SCHEMA, validateResponse } from "../lib/inspector/schema.mjs";
 import AjvModule from "ajv";
 
-const LEDGER = { records: 1482, answered: 0, unanswered: 1482, problems: 1400, ok: 0, not_applicable: 0, open: 82, done: false };
+const LEDGER = { records: 1482, answered: 0, unanswered: 1482, problems: 1400, ok: 0, not_applicable: 0, nothing_found: 0, open: 82, done: false };
 const BASE = { goal: "check", session: "ps_" + "a".repeat(22), ledger: LEDGER, charged_units: 0,
   next_step: "1,482 of 1,482 records have no answer.", correlation_id: "corr_12345678" };
 
