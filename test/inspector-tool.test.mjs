@@ -20,6 +20,8 @@ const RULES = loadRules(fileURLToPath(new URL("./fixtures/rules/", import.meta.u
 const RULESET = { id: "2026-10-20.0123abcd", rules: RULES, queries: [] };
 const TOKEN = `phisc_${"t".repeat(43)}`;
 const temp = (prefix) => realpathSync(mkdtempSync(join(tmpdir(), prefix)));
+// T29 CL3: a fix goes out only for an entry marked development at setup
+const DEVELOPMENT = () => ({ environment: { value: "development", source: "setup" }, note: null, service: "phisc_app" });
 const quiet = {
   ruleset: RULESET,
   collectCatalog: async () => ({ status: "not_run", count: 0, reason: "service_missing", preflight: null, queries: [] }),
@@ -117,7 +119,7 @@ test("a check carrying the answers, with the location confirmed and its path has
 
 test("fix sends finding_ids; verify sends none and refuses them; advice and get_result collect nothing", async () => {
   const root = repo();
-  const { s, runCheck, builds } = await setup();
+  const { s, runCheck, builds } = await setup(undefined, { environmentFor: DEVELOPMENT });
   try {
     await runCheck({ goal: "fix", finding_ids: ["rls-forced@public-patients", "rls-enabled@public.care_messages"] }, { roots: [root] });
     assert.deepEqual(s.calls[0].body.finding_ids, ["rls-forced@public-patients", "rls-enabled@public.care_messages"]);
@@ -157,7 +159,7 @@ test("nested repositories: listed and not sent by default; include_other_roots s
   mkdirSync(join(root, ".git"), { recursive: true });
   writeFileSync(join(root, ".git", "HEAD"), "ref: refs/heads/main\n");
   const catalogCalls = [];
-  const deps = { buildOptions: { ...quiet, collectCatalog: async (q) => { catalogCalls.push(q.length); return quiet.collectCatalog(); } } };
+  const deps = { buildOptions: { ...quiet, collectCatalog: async (q) => { catalogCalls.push(q.length); return quiet.collectCatalog(); } }, environmentFor: DEVELOPMENT };
   let { s, runCheck } = await setup(undefined, deps);
   try {
     const out = await runCheck({ goal: "fix", session: "ps_abcdefghijklmnopqrstuv", finding_ids: ["rls-forced"],
