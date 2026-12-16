@@ -1,6 +1,6 @@
 /* Concerns, the tool half (contract 2.4, evaluator_api.md 1.11): the assistant raises concerns and decides them through
- * check_schema. A concern's text goes out once, in the raising call, and is kept only in .custosa/local/concerns.json;
- * later responses show it from there and no later body carries it. Every test uses a stub evaluator and temp
+ * check_schema. A concern's text goes out once, in the raising call, and is kept only in concerns.json in Custosa's
+ * state folder for the project, outside it (T29 CL9, localstate.mjs); later responses show it from there and no later body carries it. Every test uses a stub evaluator and temp
  * folders. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -15,6 +15,7 @@ import { loadRules } from "../lib/inspector/rules.mjs";
 import { CLIENT_OUTPUT_CHARS, CONCERN_NOTES, MAX_INDEX_TEXTS, MAX_TEXT, readTexts, withTexts } from "../lib/inspector/concerns.mjs";
 import { holdsRecordValue, sentIdentifier, sentPath } from "../lib/inspector/ids.mjs";
 import { EVALUATE_OK, stub } from "./stub-evaluator.mjs";
+import { localDirOf } from "../lib/inspector/localstate.mjs";
 
 const Ajv = AjvModule.default ?? AjvModule;
 const validateArgs = new Ajv({ strict: true }).compile(INPUT_SCHEMA);
@@ -82,7 +83,7 @@ test("Concerns and concern_decisions are in check_schema's input schema, closed 
   for (const args of bad) assert.ok(!validateArgs({ goal: "check", ...args }), JSON.stringify(args).slice(0, 120));
 });
 
-test("A raising call sends the concerns once, keeps each text by its id in .custosa/local, and shows it", async () => {
+test("A raising call sends the concerns once, keeps each text by its id in the state folder, and shows it", async () => {
   const root = repo();
   const { s, runCheck } = await setup((call, n) => ({ status: 200, json: n === 1 ? RAISED
     : ANSWER([listed(ID_A, A), listed(ID_B, B)]) }));
@@ -91,9 +92,9 @@ test("A raising call sends the concerns once, keeps each text by its id in .cust
     // no response has said learning: on, so the notes stay here and the concerns say so.
     assert.deepEqual(s.calls[0].body.concerns, [{ ...A, note_kept_local: true }, { ...B, note_kept_local: true }]);
     assert.deepEqual(first.index.concerns.map((c) => [c.concern_id, c.local_text]), [[ID_B, TEXT_B], [ID_A, TEXT_A]]);
-    const file = join(root, ".custosa/local/concerns.json");
+    const file = join(localDirOf(root), "concerns.json");
     assert.equal(statSync(file).mode & 0o777, 0o600);
-    assert.equal(readFileSync(join(root, ".custosa/.gitignore"), "utf8"), "local/\n*.custosa-tmp\n");
+    assert.equal(existsSync(join(root, ".custosa")), false, "nothing of ours in the project (T29 CL9)");
     assert.deepEqual([...readTexts(root)].map(([id, e]) => [id, e.text]), [[ID_A, TEXT_A], [ID_B, TEXT_B]]);
     // The next call decides one: no text leaves, in the body or the fact document, and the texts still show.
     const second = await runCheck({ goal: "check", session: EVALUATE_OK.session,
@@ -115,7 +116,7 @@ test("Texts are not kept when the evaluator's raised list doesn't match what was
     const { s, runCheck } = await setup(() => ({ status: 200, json: answer }));
     try {
       const out = await runCheck({ goal: "check", concerns: [{ ...A, note: TEXT_A }, { ...B, note: TEXT_B }] }, { roots: [root] });
-      assert.equal(existsSync(join(root, ".custosa/local/concerns.json")), false);
+      assert.equal(existsSync(join(localDirOf(root), "concerns.json")), false);
       assert.deepEqual(out.local_notes ?? [], note ? [note] : []);
       assert.ok(out.index.concerns.every((c) => c.local_text === undefined));
     } finally { await s.close(); }
@@ -180,17 +181,28 @@ test("Concerns go only with an evaluation goal; a person's concern decision is r
   assert.equal(concernsProblem({ concerns: [{ ...A, note: TEXT_A }] }), null);
 });
 
-test("A symlinked .custosa/local is never written through", async () => {
+test("A symlinked state folder is never written through, nor an old symlinked .custosa/local read or moved", async () => {
   const root = repo();
   const elsewhere = temp("b51-elsewhere-");
-  mkdirSync(join(root, ".custosa"));
-  symlinkSync(elsewhere, join(root, ".custosa/local"));
+  mkdirSync(join(localDirOf(root), ".."), { recursive: true });
+  symlinkSync(elsewhere, localDirOf(root));
   const { s, runCheck } = await setup(() => ({ status: 200, json: RAISED }));
   try {
     const out = await runCheck({ goal: "check", concerns: [{ ...A, note: TEXT_A }, { ...B, note: TEXT_B }] }, { roots: [root] });
     assert.equal(existsSync(join(elsewhere, "concerns.json")), false);
     assert.deepEqual(out.local_notes, [CONCERN_NOTES.concern_texts_unwritable]);
   } finally { await s.close(); }
+  const other = repo();
+  const old = temp("b51-elsewhere-");
+  writeFileSync(join(old, "concerns.json"), JSON.stringify({ version: 1, concerns: { [ID_B]: { text: TEXT_B } } }));
+  mkdirSync(join(other, ".custosa"));
+  symlinkSync(old, join(other, ".custosa/local"));
+  const again = await setup(() => ({ status: 200, json: RAISED }));
+  try {
+    await again.runCheck({ goal: "check", concerns: [{ ...A, note: TEXT_A }, { ...B, note: TEXT_B }] }, { roots: [other] });
+    assert.ok(existsSync(join(old, "concerns.json")), "the file behind the link stays where it is");
+    assert.deepEqual([...readTexts(other)].map(([id, e]) => [id, e.text]), [[ID_A, TEXT_A], [ID_B, TEXT_B]]);
+  } finally { await again.s.close(); }
 });
 
 test("The text summary counts the index's concerns and the unresolved ones; the output schema lists concerns", async () => {
@@ -245,16 +257,20 @@ test("A raising call whose retries run out on 503 says its texts weren't kept", 
     assert.equal(out.error, "unavailable");
     assert.ok(s.calls.length >= 2, "retried first");
     assert.deepEqual(out.local_notes, [CONCERN_NOTES.concern_texts_unanswered]);
-    assert.equal(existsSync(join(root, ".custosa/local/concerns.json")), false);
+    assert.equal(existsSync(join(localDirOf(root), "concerns.json")), false);
   } finally { await s.close(); }
 });
 
-test("The walk skips .custosa/local and .custosa/.gitignore, so the next fact document never names them", async () => {
+test("The walk skips an old .custosa/local and .custosa/.gitignore, so the next fact document never names them", async () => {
   const root = repo();
+  // what an earlier version left: a folder holding a file that is not one we move, and the .gitignore
+  mkdirSync(join(root, ".custosa/local"), { recursive: true });
+  writeFileSync(join(root, ".custosa/local/other.json"), "{}\n");
+  writeFileSync(join(root, ".custosa/.gitignore"), "local/\n*.custosa-tmp\n");
   const { s, runCheck } = await setup(() => ({ status: 200, json: RAISED }));
   try {
     await runCheck({ goal: "check", concerns: [{ ...A, note: TEXT_A }, { ...B, note: TEXT_B }] }, { roots: [root] });
-    assert.ok(existsSync(join(root, ".custosa/local/concerns.json")) && existsSync(join(root, ".custosa/.gitignore")));
+    assert.ok(existsSync(join(localDirOf(root), "concerns.json")) && existsSync(join(root, ".custosa/local/other.json")));
     await runCheck({ goal: "check" }, { roots: [root] });
     const doc = JSON.stringify(s.calls[1].body.fact_document);
     assert.equal(doc.includes(".custosa/local"), false, doc.slice(0, 400));
@@ -429,9 +445,9 @@ test("T29-P1-C127 (a): an index.concerns line shows its own kept text, a line wi
 test("T29-P1-C127 (a): the raise caps hold on index lines: at most 50 texts per answer, each at most 500 characters", () => {
   const root = repo();
   const ids = Array.from({ length: MAX_INDEX_TEXTS + 1 }, (_, i) => `cn_${String(i).padStart(16, "0")}`);
-  mkdirSync(join(root, ".custosa/local"), { recursive: true });
+  mkdirSync(localDirOf(root), { recursive: true });
   const long = "y".repeat(MAX_TEXT + 40);
-  writeFileSync(join(root, ".custosa/local/concerns.json"), JSON.stringify({ version: 1,
+  writeFileSync(join(localDirOf(root), "concerns.json"), JSON.stringify({ version: 1,
     concerns: Object.fromEntries(ids.map((id, i) => [id, { text: i === 0 ? long : `text ${i}` }])) }));
   const answer = ANSWER(ids.map((id) => listed(id, A)));
   const out = withTexts(answer, root);
@@ -447,8 +463,8 @@ test("T29-P1-C127 (a): the raise caps hold on index lines: at most 50 texts per 
 
 const leftOut = (n) => CONCERN_NOTES.concern_texts_left_out.replace("{n}", String(n));
 const keepTexts = (root, entries) => {
-  mkdirSync(join(root, ".custosa/local"), { recursive: true });
-  writeFileSync(join(root, ".custosa/local/concerns.json"), JSON.stringify({ version: 1,
+  mkdirSync(localDirOf(root), { recursive: true });
+  writeFileSync(join(localDirOf(root), "concerns.json"), JSON.stringify({ version: 1,
     concerns: Object.fromEntries(entries.map(([id, text]) => [id, { text }])) }));
 };
 

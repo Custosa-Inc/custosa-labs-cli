@@ -12,6 +12,8 @@ import { removeTree } from "../scripts/tmp-guard.mjs";
 
 const sandbox = mkdtempSync(join(tmpdir(), "custosa-t-"));
 for (const key of ["TMPDIR", "TMP", "TEMP"]) process.env[key] = sandbox;
+// T29 CL9: Custosa's state folder (localstate.mjs) inside the sandbox too, so no test writes the real ~/.local/state.
+process.env.XDG_STATE_HOME = join(sandbox, "state");
 
 process.on("exit", () => {
   try {
