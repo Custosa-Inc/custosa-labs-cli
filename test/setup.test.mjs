@@ -225,7 +225,11 @@ test("asks before changing anything, and only signs in when the person is at the
 
   const here = computer({ bins: ["claude"], dirs: [".cursor"], interactive: true });
   assert.equal(await main("setup", {}, here.ctx), 0);
-  assert.deepEqual(here.asked, ["Add PHI Schema Check to Claude Code and Cursor?", "Sign in to PHI Schema Check now? It gives you a code to enter in your browser."]);
+  // T29 C918: with no [phisc] entry yet, setup waits for the person to add it (step 5) before the environment question,
+  // and the sign-in comes last
+  assert.deepEqual(here.asked, ["Add PHI Schema Check to Claude Code and Cursor?",
+    "Add the [phisc] entry (step 5 above) to ~/.pg_service.conf now, then press Enter to mark its environment. To do it later, just press Enter.",
+    "Sign in to PHI Schema Check now? It gives you a code to enter in your browser."]);
   assert.equal(here.calls.at(-1), "custosa login (in terminal)");
   assert.doesNotMatch(here.output(), /Run custosa login/);
 });
