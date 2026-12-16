@@ -214,11 +214,13 @@ test("the server sends a record call to the check as {goal check, session, rows}
 // no longer counts an inline checklist; it gives the records' ledger instead
 test("the summary names the records' ledger, the rows recorded and refused, and the practices still owed a row", async () => {
   const { textFor } = await import("../lib/inspector/server.mjs");
-  const records = { records: 3, answered: 1, unanswered: 2, problems: 1, ok: 0, not_applicable: 0, nothing_found: 1, open: 2, done: false };
+  // the stub adds up as core's ledger does: 1 answered (nothing_found), 2 unanswered (a fail, counted a problem, and
+  // an open item); problems + ok + not_applicable + nothing_found + open = records
+  const records = { records: 3, answered: 1, unanswered: 2, problems: 1, ok: 0, not_applicable: 0, nothing_found: 1, open: 1, done: false };
   const text = textFor({ ...EVALUATE_OK, records, rows_recorded: 2, rows_refused: [{ i: 1, reason: "bad_place" }],
     rows_total: 5, rows_missing: ["b"] }, { full: false });
   assert.doesNotMatch(text, /Checklist:/);
-  assert.match(text, /Records: 3 \(fails and open items\), 2 unanswered, 1 problems, 0 ok, 0 not applicable, 1 nothing found, 2 open\. Done only when every record has an answer/);
+  assert.match(text, /Records: 3 \(fails and open items\), 2 unanswered, 1 problems, 0 ok, 0 not applicable, 1 nothing found, 1 open\. Done only when every record has an answer/);
   assert.match(text, /Rows: 2 recorded, 1 refused \(rows_refused, by index and reason\), 5 in the session\./);
   assert.match(text, /1 practice still has no row \(rows_missing\): the run isn't done\./);
 });
