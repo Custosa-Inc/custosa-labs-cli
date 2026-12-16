@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { localDirOf } from "../lib/inspector/localstate.mjs";
+import { clearOldLocal, localDirOf } from "../lib/inspector/localstate.mjs";
 import { keepWithheld, readWithheld, WITHHELD_FILE, MAX_WITHHELD, WITHHELD_DAYS } from "../lib/inspector/withheld.mjs";
 
 const temp = () => realpathSync(mkdtempSync(join(tmpdir(), "withheld-")));
@@ -64,11 +64,14 @@ test("a symlinked state folder or file is never written through, and an unreadab
   assert.deepEqual(readWithheld(other).map((e) => e.note), ["note 0"]);
 });
 
-test("T29 CL9: an old .custosa/local/withheld.jsonl is read, then moved on the next write with its entries first", () => {
+test("T29 CL9: an old .custosa/local/withheld.jsonl is read, then moved on the next write with its entries first", async () => {
   const root = temp();
   const old = join(root, ".custosa/local", WITHHELD_FILE);
   mkdirSync(join(root, ".custosa/local"), { recursive: true });
   writeFileSync(old, `${JSON.stringify({ at: new Date(T0 - DAY).toISOString(), ...entry(0, { note: "kept earlier" }) })}\n`);
+  // T29 CL9 r2: an old file is read or moved only once clearOldLocal has found git doesn't track it
+  assert.deepEqual(readWithheld(root), []);
+  assert.equal(await clearOldLocal(root, { env: {} }), true);
   assert.deepEqual(readWithheld(root).map((e) => e.note), ["kept earlier"]);
   assert.equal(existsSync(old), true, "a read moves nothing");
   assert.equal(keepWithheld(root, [entry(1)], { now: T0 }), true);
