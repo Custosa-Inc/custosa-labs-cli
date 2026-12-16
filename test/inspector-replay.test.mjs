@@ -112,8 +112,10 @@ test("a symlinked migration file or folder is refused, never followed", () => {
   assert.deepEqual(findMigrationSet(root2), { status: "refused", reason: "symlink" });
 });
 
-test("a file over the size cap is refused", () => {
-  const root = repo({ "migrations/1_a.sql": "x".repeat(1_000_001) });
+// T29 RS33: no size count on a migration file (the worker reads it under the clock and the memory limit). The file
+// count stays: catalog.replay.files can't pass the contract's 2,000.
+test("a set over the file count (the contract's 2,000) is refused", () => {
+  const root = repo(Object.fromEntries(Array.from({ length: 2001 }, (_, i) => [`migrations/${i + 1}_a.sql`, ""])));
   assert.deepEqual(findMigrationSet(root), { status: "refused", reason: "too_large" });
 });
 
@@ -228,9 +230,10 @@ test("R14, C562 point 4: the parent's clock ends a runaway statement; statement_
     const r = await replayCatalog(repo({ "migrations/1_a.sql": "create table a (id int);", "migrations/2_slow.sql": slow }),
       QUERIES, { timeMs: 15000 });
     assert.ok(Date.now() - started < 25_000, `the cap ends the replay: ${slow}`);
-    // The recursive query also grows memory without end, so the memory limit (T29 CL6 slice 2) may end it before the
-    // clock does, by machine speed; the other two shapes hold no memory and only the clock ends them.
-    const reasons = slow.includes("recursive") ? ["replay_failed", "memory_limit"] : ["replay_failed"];
+    // The recursive query also grows memory and its work files without end, so the memory limit (T29 CL6 slice 2) or
+    // the data folder's cap (T29 RS33) may end it before the clock does, by machine speed; the other two shapes hold
+    // no memory and only the clock ends them, as timeout (T29 RS33; before it, replay_failed).
+    const reasons = slow.includes("recursive") ? ["timeout", "memory_limit", "disk_limit"] : ["timeout"];
     assert.equal(r.status, "failed", slow); assert.ok(reasons.includes(r.reason), `${slow}: ${r.reason}`);
     assert.equal(r.replay.failed_file, "migrations/2_slow.sql", slow); assert.equal(r.replay.applied, 1, slow);
     assert.ok(allNotRun(r, r.reason), slow);
