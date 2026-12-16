@@ -5,7 +5,7 @@
  * is written (runners set CI=true, and nothing is written in CI). */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
@@ -183,7 +183,7 @@ test("CL8: the evaluator's session_unknown drops that session, so the next call 
   } finally { await s.close(); }
 });
 
-test("CL8: a corrupt, tampered or symlinked sessions.json is treated as empty and never crashes the call", async () => {
+test("CL8: a corrupt or tampered sessions.json is treated as empty and never crashes the call", async () => {
   for (const bad of ["{not json", JSON.stringify({ version: 1, last: ses(7), sessions: { [ses(7)]: { at: Date.now(), learning: true } }, mac: "0".repeat(64) }), "[]", "null"]) {
     const root = repo();
     mkdirSync(join(root, ".custosa/local"), { recursive: true });
@@ -196,6 +196,20 @@ test("CL8: a corrupt, tampered or symlinked sessions.json is treated as empty an
       assert.equal(JSON.parse(readFileSync(sessionFile(root), "utf8")).last, ses(1));
     } finally { await s.close(); }
   }
+});
+
+test("CL8: a symlinked .custosa/local is never read or written through", async () => {
+  const root = repo(), elsewhere = temp("cl8-elsewhere-");
+  mkdirSync(join(root, ".custosa"), { recursive: true });
+  symlinkSync(elsewhere, join(root, ".custosa/local"));
+  const { s, runCheck } = await setup();
+  try {
+    const out = await runCheck({ goal: "check" }, { roots: [root] });
+    assert.equal(out.error, undefined, JSON.stringify(out));
+    assert.deepEqual(readdirSync(elsewhere), []);
+    await runCheck({ goal: "check", select: { state: "fail" } }, { roots: [root] });
+    assert.equal(s.calls.at(-1).body.session, ses(1), "the process still keeps the last session");
+  } finally { await s.close(); }
 });
 
 test("CL8: in CI nothing is written, and the last session is still the default in the process", async () => {
