@@ -75,6 +75,7 @@ test("goal fix: an own finding on a file the check did not walk is refused befor
       collectPlatform: async () => ({ provider: null, status: "not_run", reason: "no_token", settings: {} }) },
     evaluatorUrl: () => ({ url: s.url, origin: new URL(s.url).origin }), clientOptions: { sleep: async () => {} },
     build: (roots, opts) => buildFactDocuments(roots, opts),
+    environmentFor: () => ({ environment: { value: "development", source: "setup" }, note: null, service: "phisc_app" }), // T29 CL3
   });
   try {
     for (const ids of [["authz-every-handler@src/missing.ts:3"], ["rls-forced@public.patients", "authz-every-handler@src/db.ts:2-1"],

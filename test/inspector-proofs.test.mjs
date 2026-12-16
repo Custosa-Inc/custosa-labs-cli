@@ -78,7 +78,7 @@ async function setup({ mark = "development", run = null, build = undefined } = {
   writeToken(TOKEN, { configDir, host: new URL(s.url).origin });
   const ran = [];
   const runCheck = makeRunCheck({ configDir, localOnly: false, buildOptions: quiet, ...(build ? { build } : {}),
-    environmentFor: () => ({ environment: { value: mark, source: "setup" }, note: null }),
+    environmentFor: () => ({ environment: { value: typeof mark === "function" ? mark() : mark, source: "setup" }, note: null }),
     runProofs: async (proofs, opts) => { ran.push({ proofs, opts }); return run ? run(proofs) : proofs.map((p) => ({ object_id: p.object_id, proof_id: p.proof_id, result: "pass" })); },
     evaluatorUrl: () => ({ url: s.url, origin: new URL(s.url).origin }), clientOptions: { sleep: async () => {} } });
   return { s, runCheck, ran };
@@ -110,9 +110,13 @@ test("a fix call reads its kept proofs through get_result (part proof, per pract
 test("C99 red case 3: a production-marked database never runs proofs; every kept proof goes as unread, with a note", async () => {
   for (const mark of ["production", "staging", "unknown"]) {
     const root = repo();
-    const { s, runCheck, ran } = await setup({ mark });
+    // T29 CL3: a fix is refused on any mark but development, so the proofs are kept under development and the mark
+    // then changes before verify
+    let now = "development";
+    const { s, runCheck, ran } = await setup({ mark: () => now });
     try {
       await runCheck({ goal: "fix", session, finding_ids: ids }, { roots: [root] });
+      now = mark;
       const out = await runCheck({ goal: "verify", session }, { roots: [root] });
       assert.equal(ran.length, 0, mark);
       assert.deepEqual(verifyBody(s).proof_results.map((r) => r.result), ["unread", "unread"], mark);
