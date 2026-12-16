@@ -150,7 +150,7 @@ test("the first write makes a content key, the .gitignore and a sorted file; no 
   assert.deepEqual(back.state.grants_baseline.map((g) => g.grantee), ["PUBLIC", "anon"]);
   assert.deepEqual(back.state.grants_baseline[0].privileges, ["select", "update"]);
   assert.deepEqual(readdirSync(join(dir, ".custosa")).sort(), [".gitignore", "state.json"]);
-  assert.equal(readFileSync(join(dir, ".custosa", ".gitignore"), "utf8"), "local/\n*.custosa-tmp\n");
+  assert.equal(readFileSync(join(dir, ".custosa", ".gitignore"), "utf8"), "*.custosa-tmp\n");
   const text = readFileSync(join(dir, ".custosa", "state.json"), "utf8");
   assert.ok(text.endsWith("}\n") && !text.includes("\r") && text.includes("\n  \"content_key\""));
   // a later write keeps the key, replaces by key, and leaves the .gitignore as the person has it
