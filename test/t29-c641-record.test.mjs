@@ -56,7 +56,8 @@ test("record is a fourth tool: its input is the session and the rows, both requi
   assert.ok(validate({ session: SESSION, rows: ROWS }), JSON.stringify(validate.errors));
   // one odd row never fails the call's own schema: rowsForSend and core refuse it by its index (C641: never the batch)
   assert.ok(validate({ session: SESSION, rows: [...ROWS, { practice_id: "x", outcome: "maybe", extra: 1 }] }));
-  assert.ok(!validate({ rows: ROWS }) && !validate({ session: SESSION }));
+  assert.ok(validate({ rows: ROWS }), "T29 CL8: session is optional, the root's last session");
+  assert.ok(!validate({ session: SESSION }));
   assert.ok(!validate({ session: SESSION, rows: Array(MAX_ROWS + 1).fill(ROWS[0]) }));
   assert.ok(!validate({ session: SESSION, rows: ROWS, goal: "check" }), "record takes no goal");
 });
@@ -203,9 +204,11 @@ test("the server sends a record call to the check as {goal check, session, rows}
   assert.equal(out.result.isError, undefined, JSON.stringify(out.result));
   assert.deepEqual(seen.map((x) => x.args), [{ goal: "check", session: SESSION, rows: ROWS }]);
   assert.equal(seen[0].roots.length, 1);
-  const refused = await request("tools/call", { name: RECORD_NAME, arguments: { rows: ROWS } });
-  assert.equal(refused.result.isError, true, "no session: refused before the check runs");
-  assert.equal(seen.length, 1);
+  // T29 CL8: no session reaches the check, which takes the root's last session or refuses (rows_need_session)
+  const bare = await request("tools/call", { name: RECORD_NAME, arguments: { rows: ROWS } });
+  assert.equal(bare.result.isError, undefined, JSON.stringify(bare.result));
+  assert.deepEqual(seen.map((x) => x.args), [{ goal: "check", session: SESSION, rows: ROWS }, { goal: "check", rows: ROWS }]);
+  assert.equal(seen[1].roots.length, 1);
   stdin.end();
   await done;
 });
