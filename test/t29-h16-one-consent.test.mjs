@@ -12,6 +12,8 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { startServer } from "../lib/inspector/server.mjs";
 import * as tool from "../lib/inspector/tool.mjs";
+import { writeToken } from "../lib/inspector/auth.mjs";
+import { EVALUATE_OK, stub } from "./stub-evaluator.mjs";
 
 const repo = () => { const dir = realpathSync(mkdtempSync(join(tmpdir(), "custosa-h16-"))); mkdirSync(join(dir, ".git")); return dir; };
 const MODERN = "2026-07-28";
@@ -24,7 +26,8 @@ function harness({ answer = { action: "accept", content: { apply: true } }, mode
   const stdin = new PassThrough(), stdout = new PassThrough();
   const fetches = [], marked = [];
   const runCheck = given ?? (async (args) => { fetches.push(args); return { goal: args.goal ?? "check", status: "done", ...(args.session ? { session: args.session } : {}), next_step: "x", charged_units: 1 }; });
-  const done = startServer({ stdin, stdout, root: repo(), runCheck, markFor: (root) => { marked.push(root); return markFor(root); } });
+  const root = repo();
+  const done = startServer({ stdin, stdout, root, runCheck, markFor: (root) => { marked.push(root); return markFor(root); } });
   let buffer = "", nextId = 1;
   const pending = new Map(), asked = [];
   const send = (msg) => stdin.write(JSON.stringify(msg) + "\n");
@@ -48,8 +51,27 @@ function harness({ answer = { action: "accept", content: { apply: true } }, mode
     send({ jsonrpc: "2.0", method: "notifications/initialized" });
   };
   const call = async (args, extra = {}) => (await request("tools/call", { name: "check_schema", arguments: args, ...(modern ? envelope(extra) : {}) })).result;
-  return { open, call, fetches, asked, marked, end: () => { stdin.end(); return done; } };
+  return { open, call, fetches, asked, marked, root, end: () => { stdin.end(); return done; } };
 }
+
+/* The real tool (makeRunCheck) with a stub evaluator, as in t29-cl3-apply-mark: the mark it reads is `markFor`, the
+ * same one the server's question reads. Nothing is collected from a database or a platform. */
+async function realTool(markFor) {
+  const configDir = join(realpathSync(mkdtempSync(join(tmpdir(), "custosa-h16-cfg-"))), "custosa");
+  const s = await stub((c) => ({ status: 200, json: { ...EVALUATE_OK, goal: c.body.goal } }));
+  writeToken(`phisc_${"t".repeat(43)}`, { configDir, host: new URL(s.url).origin });
+  const runCheck = tool.makeRunCheck({ configDir, localOnly: false, environmentFor: markFor,
+    buildOptions: {
+      collectCatalog: async () => ({ status: "not_run", count: 0, reason: "service_missing", preflight: null, queries: [] }),
+      collectPlatform: async () => ({ provider: null, status: "not_run", reason: "no_token", settings: {} }),
+    },
+    runProofs: async (proofs) => proofs.map((p) => ({ object_id: p.object_id, proof_id: p.proof_id, result: "pass" })),
+    evaluatorUrl: () => ({ url: s.url, origin: new URL(s.url).origin }), clientOptions: { sleep: async () => {} } });
+  return { s, runCheck, fixes: () => s.calls.filter((c) => c.body.goal === "fix").length };
+}
+// A tool error comes back as isError text: the next step, then the local error as JSON.
+const refusal = (r) => JSON.parse(r.content[0].text.slice(r.content[0].text.indexOf("\n\n") + 2));
+const IDS = ["rls-off@public.patients"];
 
 test("one yes covers every fix call of the session: one question, every call goes on, confirmed by the person", async () => {
   const h = harness();
@@ -154,17 +176,54 @@ test("the one question asks to make changes to solve the problems, says no furth
 });
 
 test("no question on an entry not marked development: the call goes to the tool, which refuses it naming the mark", async () => {
-  for (const markFor of [mark("production"), mark("staging"), mark("unknown"), mark("development", "said"),
-    () => ({ environment: { value: "unknown", source: "none" }, note: "no entry", service: null })]) {
-    const h = harness({ markFor });
-    await h.open();
-    const r = await h.call({ goal: "fix", session: S1 });
-    assert.equal(h.asked.length, 0, JSON.stringify(markFor()));
-    assert.equal(h.fetches.length, 1);
-    assert.equal(r.structuredContent?.confirmed_by, undefined);
-    assert.equal(h.marked.length, 1);
-    await h.end();
+  for (const [markFor, named] of [[mark("production"), "production"], [mark("staging"), "staging"], [mark("unknown"), "unknown"],
+    [mark("development", "said"), "unknown"], [() => ({ environment: { value: "unknown", source: "none" }, note: "no entry", service: null }), "unknown"]]) {
+    const t = await realTool(markFor);
+    const h = harness({ markFor, runCheck: t.runCheck });
+    try {
+      await h.open();
+      const r = await h.call({ goal: "fix", session: EVALUATE_OK.session, finding_ids: IDS });
+      assert.equal(h.asked.length, 0, named);
+      assert.equal(h.marked.length, 1);
+      assert.equal(r.isError, true, JSON.stringify(r));
+      assert.equal(r.structuredContent, undefined, "no confirmed_by on a refusal");
+      const out = refusal(r);
+      assert.equal(out.error, "fix_not_development");
+      assert.equal(out.next_step, tool.TOOL_ERRORS.fix_not_development.replace("{mark}", named));
+      assert.ok(out.next_step.startsWith("No fixes were built") && out.next_step.includes(`marked ${named}`), out.next_step);
+      assert.equal(t.s.calls.length, 0, `${named}: nothing sent`);
+    } finally { await h.end(); await t.s.close(); }
   }
+});
+
+test("C1452 low 3: a mark changed to production after a yes: the next fix asks nothing and the tool refuses it naming the mark", async () => {
+  let value = "development";
+  const markFor = () => ({ environment: { value, source: "setup" }, note: null, service: "app" });
+  const t = await realTool(markFor);
+  const h = harness({ markFor, runCheck: t.runCheck });
+  try {
+    await h.open();
+    const yes = await h.call({ goal: "fix", session: EVALUATE_OK.session, finding_ids: IDS });
+    assert.equal(h.asked.length, 1);
+    assert.equal(yes.isError, undefined, JSON.stringify(yes));
+    assert.equal(yes.structuredContent.confirmed_by, "person");
+    assert.equal(t.fixes(), 1, "the fix went out after the yes");
+    value = "production";
+    const sent = t.s.calls.length;
+    const r = await h.call({ goal: "fix", session: EVALUATE_OK.session, finding_ids: IDS });
+    assert.equal(h.asked.length, 1, "no question on production");
+    assert.equal(r.isError, true, JSON.stringify(r));
+    assert.equal(r.structuredContent, undefined, "no confirmed_by on a refusal");
+    const out = refusal(r);
+    assert.equal(out.error, "fix_not_development");
+    assert.equal(out.next_step, tool.TOOL_ERRORS.fix_not_development.replace("{mark}", "production"));
+    assert.equal(t.s.calls.length, sent, "nothing sent");
+    // the yes went with the development mark: marked development again, the person is asked again
+    value = "development";
+    await h.call({ goal: "fix", session: EVALUATE_OK.session, finding_ids: IDS });
+    assert.equal(h.asked.length, 2);
+    assert.equal(t.fixes(), 2);
+  } finally { await h.end(); await t.s.close(); }
 });
 
 test("the mark is read for the project root the call checks, and only for a fix", async () => {
@@ -174,9 +233,15 @@ test("the mark is read for the project root the call checks, and only for a fix"
   await h.call({ goal: "verify", session: S1 });
   assert.equal(h.marked.length, 0);
   await h.call({ goal: "fix", session: S1 });
-  assert.equal(h.marked.length, 1);
-  assert.equal(typeof h.marked[0], "string");
+  assert.deepEqual(h.marked, [h.root], "the working directory's root, the one the call checks");
   await h.end();
+  // a roots-capable host: the first root it gives, the one the tool reads its own mark for
+  const a = repo(), b = repo();
+  const g = harness({ roots: { roots: [a, b] } });
+  await g.open();
+  await g.call({ goal: "fix", session: S1 });
+  assert.deepEqual(g.marked, [a]);
+  await g.end();
 });
 
 test("2026-07-28: the yes rides input_required once; the session's next fix call goes on with no question", async () => {
