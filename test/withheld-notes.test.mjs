@@ -7,7 +7,7 @@ import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSy
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { clearOldLocal, localDirOf } from "../lib/inspector/localstate.mjs";
-import { keepWithheld, readWithheld, WITHHELD_FILE, MAX_WITHHELD, WITHHELD_DAYS } from "../lib/inspector/withheld.mjs";
+import { keepWithheld, moveOldWithheld, readWithheld, WITHHELD_FILE, MAX_WITHHELD, WITHHELD_DAYS } from "../lib/inspector/withheld.mjs";
 
 const temp = () => realpathSync(mkdtempSync(join(tmpdir(), "withheld-")));
 const DAY = 86_400_000;
@@ -64,7 +64,7 @@ test("a symlinked state folder or file is never written through, and an unreadab
   assert.deepEqual(readWithheld(other).map((e) => e.note), ["note 0"]);
 });
 
-test("T29 CL9: an old .custosa/local/withheld.jsonl is read, then moved on the next write with its entries first", async () => {
+test("T29 CL9: an old .custosa/local/withheld.jsonl is read, then moved by the next evaluation (not by a write) with its entries first", async () => {
   const root = temp();
   const old = join(root, ".custosa/local", WITHHELD_FILE);
   mkdirSync(join(root, ".custosa/local"), { recursive: true });
@@ -75,6 +75,10 @@ test("T29 CL9: an old .custosa/local/withheld.jsonl is read, then moved on the n
   assert.deepEqual(readWithheld(root).map((e) => e.note), ["kept earlier"]);
   assert.equal(existsSync(old), true, "a read moves nothing");
   assert.equal(keepWithheld(root, [entry(1)], { now: T0 }), true);
+  // T29 CL9 r2: keepWithheld moves nothing; the evaluation's move does, after it reads git's tracked set
+  assert.equal(existsSync(old), true, "keepWithheld moves nothing");
+  assert.deepEqual(readWithheld(root).map((e) => e.note), ["kept earlier", "note 1"]);
+  assert.equal(moveOldWithheld(root, { now: T0 }), true);
   assert.equal(existsSync(join(root, ".custosa/local")), false, "the old file and its emptied folder are gone");
   assert.deepEqual(readWithheld(root).map((e) => e.note), ["kept earlier", "note 1"]);
 });
