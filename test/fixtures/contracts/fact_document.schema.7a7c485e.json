@@ -4101,8 +4101,8 @@
     "data_type": {
       "type": "string",
       "maxLength": 120,
-      "pattern": "^(?:u_[0-9a-f]{16}|(?:character varying|bit varying|double precision|(?:timestamp|time)(?:\\([0-6]\\))? with(?:out)? time zone|interval(?: (?:year|month|day|hour|minute|second)(?: to (?:month|hour|minute|second))?)?|(?:\"?[A-Za-z_][A-Za-z0-9_$]{0,62}\"?\\.)?\"?(?:datemultirange|int4multirange|int8multirange|tstzmultirange|nummultirange|regdictionary|txid_snapshot|regcollation|regnamespace|regprocedure|tsmultirange|pg_snapshot|regoperator|smallserial|timestamptz|int2vector|bigserial|character|daterange|geography|int4range|int8range|oidvector|regconfig|sparsevec|timestamp|tstzrange|geometry|interval|jsonpath|macaddr8|numrange|regclass|smallint|tsvector|boolean|decimal|halfvec|integer|macaddr|numeric|polygon|regoper|regproc|regrole|regtype|tsquery|tsrange|varchar|bigint|bpchar|circle|citext|float4|float8|hstore|lquery|pg_lsn|serial|timetz|varbit|vector|box2d|box3d|bytea|earth|jsonb|ltree|money|point|bool|char|cidr|cube|date|inet|int2|int4|int8|json|line|lseg|name|path|real|text|time|uuid|xid8|bit|box|cid|oid|tid|xid|xml)\"?)(?:\\([0-9]{1,4}(?:,[0-9]{1,4})?\\))?(?:\\[\\])*)$",
-      "description": "format_type() output, T29 RS29: a built-in PostgreSQL type, or one of the extension types core reads (citext, hstore, ltree, PostGIS, cube, vector, halfvec, sparsevec), optionally schema-qualified, with its modifier and array dimensions. Any other type, a user-defined enum, domain or composite, is sent hashed as one name (u_ plus 16 hex, see pg_name), never clear: its name may hold words. An unhashed user-defined type name is refused."
+      "pattern": "^(?:character varying|bit varying|double precision|(?:timestamp|time)(?:\\([0-6]\\))? with(?:out)? time zone|interval(?: (?:year|month|day|hour|minute|second)(?: to (?:month|hour|minute|second))?)?|\"?[A-Za-z_][A-Za-z0-9_$]{0,62}\"?(?:\\.\"?[A-Za-z_][A-Za-z0-9_$]{0,62}\"?)?)(?:\\([0-9]{1,4}(?:,[0-9]{1,4})?\\))?(?:\\[\\])*$",
+      "description": "format_type() output. A type that fits none of these forms is sent hashed as one name (see pg_name)."
     },
     "setting_boolean": {
       "type": "string",
