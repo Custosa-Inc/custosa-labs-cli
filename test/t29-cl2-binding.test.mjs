@@ -2,7 +2,9 @@
  * environment mark, so app A's catalog, RLS and fix proofs could be judged against app B's code with no error, and a
  * production mark made for one app was sent for another. Now each project names its entry (.custosa/config.json
  * {"pg_service": ...} or CUSTOSA_PG_SERVICE), an unbound project reads no entry at all, the environment mark is kept
- * per entry and project, and setup adds Claude Code at local scope and binds the project it runs in.
+ * per entry and project, and setup binds the project it runs in. Claude Code's entry stays at user scope, started as the
+ * installed custosa command (T29 CL10): with one entry per project named by the project itself, a user-scope server
+ * reads the entry of whichever project it runs in.
  *
  * Temp folders, temp service files and stubbed commands only: nothing connects to a real database (an entry points
  * at 127.0.0.1 port 1, where nothing listens). */
@@ -84,13 +86,20 @@ test("CL2: a binding that can't be used is never read as 'no entry'", async () =
 
 /* ---------- the environment mark: per entry and project ---------- */
 
+/* The custosa command is on the PATH at this version (T29 CL10: setup changes nothing without it); its version check
+   is not recorded in calls. */
 function terminal({ cwd, home, picks = [], typed = [], bins = [], env = {} }) {
   const lines = [], calls = [];
   const ctx = {
     home, cwd, platform: "darwin", env, self: ["custosa"], interactive: true, dryRun: false, now: new Date("2026-12-12T12:00:00Z"),
     style: { bold: (t) => t, dim: (t) => t, green: (t) => t, red: (t) => t, yellow: (t) => t },
-    which: (c) => (bins.includes(c) ? `/usr/local/bin/${c}` : null),
-    run(cmd, args) { const line = [cmd, ...args].join(" "); calls.push(line); return { status: line.startsWith("claude mcp get") ? 1 : 0, stdout: "" }; },
+    which: (c) => (bins.includes(c) || c === "custosa" ? `/usr/local/bin/${c}` : null),
+    run(cmd, args) {
+      const line = [cmd, ...args].join(" ");
+      if (line === "custosa --version") return { status: 0, stdout: `${VERSION}\n` };
+      calls.push(line);
+      return { status: line.startsWith("claude mcp get") ? 1 : 0, stdout: "" };
+    },
     out: (l = "") => lines.push(l),
     ask: async () => true,
     input: async () => (typed.length ? typed.shift() : ""),
@@ -125,7 +134,8 @@ test("CL2: fix proofs run on the project's own entry", async () => {
         results: [{ finding: "rls-off@public.p", practice_id: "rls-off", object: "public.p", state: "fail", severity: "high",
           proof: { test_sql: sql, proof_id: "0123456789abcdef" } }], is_fetch_only: true, charged_units: 0, correlation_id: "corr_12345678" } };
     }
-    const fixes = call.body.goal === "fix" ? [{ finding: "rls-off@public.p", practice_id: "rls-off", object: "public.p", kind: "migration" }] : [];
+    // a fix line carries cut, empty when the fix is whole (the response schema since T29 H15)
+    const fixes = call.body.goal === "fix" ? [{ finding: "rls-off@public.p", practice_id: "rls-off", object: "public.p", kind: "migration", cut: [] }] : [];
     return { status: 200, json: { ...EVALUATE_OK, index: { result_counts: { by_state: { pass: 0, fail: 1, not_applicable: 0, needs_review: 0, unknown: 0, error: 0 },
       by_severity: {}, by_state_and_severity: [] }, practices: [], fails: [], open: [], questions: [], concerns: [], fixes, lists: [] } } };
   });
@@ -146,16 +156,18 @@ test("CL2: fix proofs run on the project's own entry", async () => {
   } finally { await s.close(); }
 });
 
-/* ---------- setup: local scope, and the project bound where it runs ---------- */
+/* ---------- setup: one user-scope entry (CL10), and the project bound where it runs ---------- */
 
-test("CL2: setup adds Claude Code at local scope, never user scope", async () => {
+test("CL2: setup adds Claude Code once at user scope, as the installed command, never local or project scope", async () => {
   const home = temp("cl2-home-");
   const a = project("scope-a", "phisc_a");
   const t = terminal({ cwd: a, home, bins: ["claude"] });
   t.ctx.interactive = false;
   assert.equal(await setupMain("setup", { yes: true }, t.ctx), 0);
-  assert.ok(t.calls.includes(`claude mcp add --scope local ${NAME} -- npx -y custosa@${VERSION} inspect --stdio`), t.calls.join("\n"));
-  assert.ok(!t.calls.some((c) => c.includes("--scope user")), t.calls.join("\n"));
+  assert.deepEqual(t.calls.filter((c) => c.startsWith("claude mcp add")), [`claude mcp add --scope user ${NAME} -- custosa inspect --stdio`], t.calls.join("\n"));
+  assert.ok(!t.calls.some((c) => /--scope\s+(local|project)\b/.test(c)), t.calls.join("\n"));
+  assert.ok(!t.calls.some((c) => c.includes("npx")), t.calls.join("\n"));
+  assert.equal(existsSync(join(a, ".mcp.json")), false, "setup wrote the repository's shared .mcp.json");
 });
 
 test("CL2: setup binds the project it runs in to its own entry name", async () => {
