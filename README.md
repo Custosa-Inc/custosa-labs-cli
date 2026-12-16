@@ -22,16 +22,16 @@ changing anything. Then it:
    and prints the command to run, `npm i -g custosa@<version>`. If another program named `custosa` comes first on
    your PATH, the assistants would start it instead: setup's version check stops there and names the version that
    program gave (or that it gave none), so rename or remove it, or put npm's global folder ahead of it;
-2. signs you in once by running `custosa login` in your terminal: it gives you a code to enter in your browser and
-   saves the sign-in token itself, readable only by you. Setup itself writes no token and never prints it. Without a
-   terminal it tells you to run `custosa login` yourself;
-3. names the database entry this project reads: each project has its own entry in `~/.pg_service.conf`, so one
+2. names the database entry this project reads: each project has its own entry in `~/.pg_service.conf`, so one
    app's catalog, RLS and fix proofs are never judged against another app's code. The project (the git repository
    you run setup in) names it in `.custosa/config.json` as `{"pg_service": "phisc_<folder name>"}`, which setup writes
    when it names none yet (it asks first, or needs `--yes`; commit the file so teammates use the same name), or the
    assistant's server entry sets `CUSTOSA_PG_SERVICE`; when both are set they must agree. A project that names no entry
    reads no database: there is no shared default entry;
-4. asks you to mark the environment this project's entry points at (development, staging, production or unknown),
+3. prints the SQL for the read-only `phisc_ro` role, the Postgres 14 step, the read and write checks and the connection
+   entry. Setup never runs SQL itself: you run it, once;
+4. asks you to mark the environment this project's entry points at (development, staging, production or unknown).
+   With no entry yet, setup waits in the terminal while you add the one it printed, so one run marks it. The mark is
    saved in `~/.config/custosa/environment.json`, mode 0600, keyed by a fingerprint of the entry's host, port and
    database and the project's folder, so a mark made in one project is never read for another. The mark is asked at
    the terminal and production is typed out in full; the evaluator treats it as your own statement. When your
@@ -42,8 +42,9 @@ changing anything. Then it:
    marked development runs fix proofs: on verify, the inspector runs the test SQL the last fix call gave, as
    `phisc_ro` inside a read-only transaction that is rolled back, and sends only pass, fail or unread for each. On any
    other mark it runs none and sends each as unread;
-5. prints the SQL for the read-only `phisc_ro` role, the Postgres 14 step, the read and write checks and the connection
-   entry. Setup never runs SQL itself: you run it, once.
+5. signs you in once by running `custosa login` in your terminal: it gives you a code to enter in your browser and
+   saves the sign-in token itself, readable only by you. Setup itself writes no token and never prints it. Without a
+   terminal it tells you to run `custosa login` yourself.
 
 PHI Schema Check is pay per use: $0.003 per work unit, prepaid, with no per-check cap. A practice on a read that
 ran (the database catalog and settings, secrets, git history, config and SQL files, the replayed migrations) is charged
