@@ -44,7 +44,7 @@ function project(name, service, files = {}) {
 /* ---------- the catalog: read from the project's own entry, never the global one ---------- */
 
 const QUERIES = QUERY_IDS.map((query_id) => ({ query_id, sql: shippedQuerySql(query_id) })).filter((q) => typeof q.sql === "string");
-async function catalogOf(root, service) {
+async function catalogOf(root, service, whole = false) {
   const saved = { file: process.env.PGSERVICEFILE, name: process.env.CUSTOSA_PG_SERVICE, pass: process.env.PGPASSFILE };
   const dir = temp("cl2-svc-");
   process.env.PGSERVICEFILE = join(dir, "pg_service.conf");
@@ -55,7 +55,8 @@ async function catalogOf(root, service) {
     const out = await buildFactDocuments([root], { configDir: join(temp("cl2-cfg-"), "custosa"),
       ruleset: { id: "2026-10-20.0123abcd", rules: [], queries: QUERIES },
       collectPlatform: async () => ({ provider: null, status: "not_run", reason: "no_token", settings: {} }), includeOther: 0 });
-    return out.documents[0].document.collection.find((c) => c.collector === "catalog");
+    const doc = out.documents[0].document;
+    return whole ? doc : doc.collection.find((c) => c.collector === "catalog");
   } finally {
     for (const [k, v] of [["PGSERVICEFILE", saved.file], ["CUSTOSA_PG_SERVICE", saved.name], ["PGPASSFILE", saved.pass]]) {
       if (v === undefined) delete process.env[k]; else process.env[k] = v;
@@ -74,6 +75,21 @@ test("CL2: a bound project reads its own entry, even when no [phisc] entry exist
   const c = await catalogOf(project("bound", "phisc_a"), `[phisc_a]\n${NOWHERE("app_a")}`);
   assert.equal(c.status, "failed", "it tried the [phisc_a] entry (nothing listens there)");
   assert.notEqual(c.reason, "not_configured");
+});
+
+/* T29-P1-C917 item 5 (tracker CN11, P5 C73 medium 14): a project that names an entry the service file doesn't have
+   (P5's rig pointed the inspector at the wrong service file) is a read failure, said as such. It was taken for "no
+   entry at all", so the repo's migrations were replayed and the collection said migrations_not_applied. */
+test("CN11: a named entry missing from the service file fails the catalog as not found, never a migration replay", async () => {
+  const root = project("cn11", "phisc_a");
+  mkdirSync(join(root, "supabase/migrations"), { recursive: true });
+  writeFileSync(join(root, "supabase/migrations/1_a.sql"), "alter table nope add x int;\n");
+  const doc = await catalogOf(root, `[phisc_b]\n${NOWHERE("app_b")}`, true);
+  const c = doc.collection.find((e) => e.collector === "catalog");
+  assert.deepEqual({ status: c.status, reason: c.reason }, { status: "failed", reason: "not_configured" });
+  assert.equal("source" in doc.catalog, false, "no replay stands in for the named entry");
+  assert.equal("replay" in doc.catalog, false);
+  assert.ok(doc.catalog.queries.every((q) => q.status === "not_run" && q.rows.length === 0));
 });
 
 test("CL2: a binding that can't be used is never read as 'no entry'", async () => {
