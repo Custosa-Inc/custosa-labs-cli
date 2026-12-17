@@ -17,7 +17,7 @@ test("CN14b: the C1465 probe (two long roots) points each root to results[i].res
   const summary = summaryText(answer);
   assert.ok(!summary.includes(PAGE.next_step), "the long next_step is pointed to, not copied");
   assert.ok(!summary.includes(NEXT_STEP_POINTER), summary);
-  assert.doesNotMatch(summary, /next_step in this response/, summary);
+  assert.doesNotMatch(summary, /read next_step in this response/, summary);
   const lines = summary.split("\n");
   for (const i of [0, 1]) {
     const pointer = `Next step: read results[${i}].response.next_step in this response, whole, before the next call.`;
