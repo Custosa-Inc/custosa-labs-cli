@@ -285,9 +285,9 @@ rule:
       - pattern: '$D.select().from($$$A)'
     # SQL text that selects every column
     - kind: string
-      regex: '[Ss][Ee][Ll][Ee][Cc][Tt]\s+([Dd][Ii][Ss][Tt][Ii][Nn][Cc][Tt]\s+)?(\w+\.)?\*\s*(,|[Ff][Rr][Oo][Mm]\s)'
+      regex: '[Ss][Ee][Ll][Ee][Cc][Tt]\s+([Dd][Ii][Ss][Tt][Ii][Nn][Cc][Tt]\s+([Oo][Nn]\s*\([^)]*\)\s*)?)?(\w+\.)?\*\s*(,|[Ff][Rr][Oo][Mm]\s)'
     - kind: template_string
-      regex: '[Ss][Ee][Ll][Ee][Cc][Tt]\s+([Dd][Ii][Ss][Tt][Ii][Nn][Cc][Tt]\s+)?(\w+\.)?\*\s*(,|[Ff][Rr][Oo][Mm]\s)'
+      regex: '[Ss][Ee][Ll][Ee][Cc][Tt]\s+([Dd][Ii][Ss][Tt][Ii][Nn][Cc][Tt]\s+([Oo][Nn]\s*\([^)]*\)\s*)?)?(\w+\.)?\*\s*(,|[Ff][Rr][Oo][Mm]\s)'
   - not:
       inside:
         kind: program
@@ -484,6 +484,72 @@ rule:
           field: arguments
           kind: arguments
           regex: '^\(\s*[''"`]\*[''"`]\s*\)$'
+    # Knex and other builders: select() with no argument on a builder chain, knex('patients').where(...).select() (a
+    # select() on a plain name is a DOM or library call; Drizzle's select().from() is read above, at its from())
+    - all:
+      - kind: call_expression
+      - has:
+          field: function
+          kind: member_expression
+          all:
+          - has:
+              field: property
+              kind: property_identifier
+              regex: '^select$'
+          - has:
+              field: object
+              kind: call_expression
+      - has:
+          field: arguments
+          kind: arguments
+          regex: '^\(\s*\)$'
+      - not:
+          inside:
+            kind: member_expression
+            has:
+              field: property
+              kind: property_identifier
+              regex: '^from$'
+    # Knex: a table query, knex('patients') or db('patients'), read with no select, and no first, pluck or columns that
+    # names columns, no count and no write anywhere in its chain
+    - all:
+      - kind: call_expression
+      - has:
+          field: function
+          kind: identifier
+          regex: '^(knex|db|trx)$'
+      - has:
+          field: arguments
+          kind: arguments
+          regex: '^\(\s*[''"`][\w.]+[''"`]\s*\)$'
+      - not:
+          inside:
+            stopBy:
+              not:
+                any:
+                - kind: call_expression
+                - kind: member_expression
+            any:
+            - kind: member_expression
+              has:
+                field: property
+                kind: property_identifier
+                regex: '^(select|pluck|columns|column|insert|update|upsert|del|delete|truncate|increment|decrement|count|countDistinct|min|max|sum|sumDistinct|avg|avgDistinct)$'
+            - kind: call_expression
+              all:
+              - has:
+                  field: function
+                  kind: member_expression
+                  has:
+                    field: property
+                    kind: property_identifier
+                    regex: '^first$'
+              - has:
+                  field: arguments
+                  kind: arguments
+                  not:
+                    kind: arguments
+                    regex: '^\(\s*\)$'
     # Sequelize: findAll(...) with no attributes key
     - all:
       - kind: call_expression
@@ -514,9 +580,9 @@ rule:
                   regex: '^attributes$'
     # SQL text that selects every column
     - kind: string
-      regex: '[Ss][Ee][Ll][Ee][Cc][Tt]\s+([Dd][Ii][Ss][Tt][Ii][Nn][Cc][Tt]\s+)?(\w+\.)?\*\s*(,|[Ff][Rr][Oo][Mm]\s)'
+      regex: '[Ss][Ee][Ll][Ee][Cc][Tt]\s+([Dd][Ii][Ss][Tt][Ii][Nn][Cc][Tt]\s+([Oo][Nn]\s*\([^)]*\)\s*)?)?(\w+\.)?\*\s*(,|[Ff][Rr][Oo][Mm]\s)'
     - kind: template_string
-      regex: '[Ss][Ee][Ll][Ee][Cc][Tt]\s+([Dd][Ii][Ss][Tt][Ii][Nn][Cc][Tt]\s+)?(\w+\.)?\*\s*(,|[Ff][Rr][Oo][Mm]\s)'
+      regex: '[Ss][Ee][Ll][Ee][Cc][Tt]\s+([Dd][Ii][Ss][Tt][Ii][Nn][Cc][Tt]\s+([Oo][Nn]\s*\([^)]*\)\s*)?)?(\w+\.)?\*\s*(,|[Ff][Rr][Oo][Mm]\s)'
   - not:
       inside:
         kind: program
