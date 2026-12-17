@@ -67,7 +67,7 @@ test("CN7b: the C1461 probe (get_result with a planted extra key) says an unknow
 test("CN7b: a planted key inside select, and a long one, are not named either", async () => {
   await withServer(async (call) => {
     for (const args of [
-      { session: SESSION, select: { state: "fail", [PLANTED]: 1 } },
+      { session: SESSION, select: { [PLANTED]: 1 } },
       { session: SESSION, select: { state: "fail" }, ["a".repeat(41)]: 1 },
       { session: SESSION, select: { state: "fail" }, "two words": 1 },
     ]) {
