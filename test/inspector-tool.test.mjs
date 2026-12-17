@@ -14,7 +14,7 @@ import { writeToken } from "../lib/inspector/auth.mjs";
 import { loadRules } from "../lib/inspector/rules.mjs";
 import { validateFactDocument } from "../lib/inspector/schema.mjs";
 import { hashed } from "../lib/inspector/ids.mjs";
-import { EVALUATE_OK, stub } from "./stub-evaluator.mjs";
+import { EVALUATE_OK, knownSessions, stub } from "./stub-evaluator.mjs";
 
 const RULES = loadRules(fileURLToPath(new URL("./fixtures/rules/", import.meta.url)));
 const RULESET = { id: "2026-10-20.0123abcd", rules: RULES, queries: [] };
@@ -41,7 +41,7 @@ async function setup(handler = () => ({ status: 200, json: EVALUATE_OK }), { sig
   if (signedIn) writeToken(TOKEN, { configDir, host: new URL(s.url).origin });
   const builds = [];
   const runCheck = makeRunCheck({
-    configDir, localOnly: false, buildOptions: quiet,
+    sessions: knownSessions(), configDir, localOnly: false, buildOptions: quiet,
     evaluatorUrl: () => ({ url: s.url, origin: new URL(s.url).origin }), clientOptions: { sleep: async () => {} },
     build: async (roots, opts) => { builds.push(opts); return (await import("../lib/inspector/factdoc.mjs")).buildFactDocuments(roots, opts); },
     ...deps,
@@ -615,8 +615,8 @@ test("Issued questions are kept for the last 100 sessions; the oldest is dropped
   try {
     for (let i = 0; i <= 100; i++) await runCheck({ goal: "check", session: session(i), select: { list: "questions.a-b" } }, { roots: [root] });
     const answer = { object_id: "a-b@one", question_id: "location", answer: "here", location: "src/db.ts:1" };
-    // each answer in its own project folder: T29 CL8 refuses a session a root never gave once that root has a last one
-    for (const i of [0, 1, 100]) await runCheck({ goal: "check", session: session(i), answers: [answer] }, { roots: [repo()] });
+    // the root takes each session as its own (knownSessions in setup): T29 CL8 refuses one a root never gave
+    for (const i of [0, 1, 100]) await runCheck({ goal: "check", session: session(i), answers: [answer] }, { roots: [root] });
     assert.deepEqual(builds.map((b) => b.answers[0].expects), [undefined, ["call", "function"], ["call", "function"]]);
     assert.equal(s.calls.length, 104);
   } finally { await s.close(); }

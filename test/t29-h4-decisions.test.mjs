@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { makeRunCheck, DECISION_NOTES } from "../lib/inspector/tool.mjs";
 import { writeToken } from "../lib/inspector/auth.mjs";
 import { loadRules } from "../lib/inspector/rules.mjs";
-import { EVALUATE_OK, stub } from "./stub-evaluator.mjs";
+import { EVALUATE_OK, knownSessions, stub } from "./stub-evaluator.mjs";
 
 test("the summary names each decision refused alone, by index, field and reason", async () => {
   const { textFor } = await import("../lib/inspector/server.mjs");
@@ -52,7 +52,7 @@ test("a decision core refused alone gets no decider_ref note; a taken one still 
   const s = await stub((call) => ({ status: 200, json: call.body.select ? lineRead(call.body, line(call.body.select.finding))
     : { ...EVALUATE_OK, index: INDEX, decisions_refused: [{ i: 0, reason: "bad_option", at: "/decisions/0/option" }] } }));
   writeToken(TOKEN, { configDir, host: new URL(s.url).origin });
-  const runCheck = makeRunCheck({ configDir, localOnly: false, buildOptions: quiet,
+  const runCheck = makeRunCheck({ sessions: knownSessions(), configDir, localOnly: false, buildOptions: quiet,
     evaluatorUrl: () => ({ url: s.url, origin: new URL(s.url).origin }), clientOptions: { sleep: async () => {} } });
   try {
     const out = await runCheck({ goal: "check", session: EVALUATE_OK.session, decisions: [{ object_id: "a-b", option: "pass" },

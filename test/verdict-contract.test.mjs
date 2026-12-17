@@ -14,7 +14,7 @@ import { INPUT_SCHEMA, makeRunCheck, concernsProblem, decisionsProblem, verdicts
 import { readTexts } from "../lib/inspector/concerns.mjs";
 import { writeToken } from "../lib/inspector/auth.mjs";
 import { loadRules } from "../lib/inspector/rules.mjs";
-import { EVALUATE_OK, stub } from "./stub-evaluator.mjs";
+import { EVALUATE_OK, knownSessions, stub } from "./stub-evaluator.mjs";
 import { coreSkip, requireCore } from "./core-checkout.mjs";
 
 const Ajv = AjvModule.default ?? AjvModule;
@@ -42,7 +42,7 @@ async function setup(handler = () => ({ status: 200, json: EVALUATE_OK })) {
   // learning on, so notes leave (the gate has its own tests, learning-gate). The note screen is off here: this
   // file checks the request body, and the screen has its own tests (note-screen). With the shipped rule file
   // the notes' backtick refs name tables this temp root doesn't have, so they refuse.
-  const runCheck = makeRunCheck({ configDir, localOnly: false, buildOptions: quiet, learningFor: () => true, noteRules: null,
+  const runCheck = makeRunCheck({ sessions: knownSessions(), configDir, localOnly: false, buildOptions: quiet, learningFor: () => true, noteRules: null,
     evaluatorUrl: () => ({ url: s.url, origin: new URL(s.url).origin }), clientOptions: { sleep: async () => {} } });
   return { s, runCheck };
 }

@@ -1,6 +1,7 @@
 /* A local stub evaluator for the inspector tests (client, sign-in, tool): an HTTP server on 127.0.0.1 with a handler per
  * test. It records every request. Never a real service. */
 import { createServer } from "node:http";
+import { SessionStore } from "../lib/inspector/sessions.mjs";
 
 export const EVALUATE_OK = Object.freeze({
   goal: "check", status: "in_progress", session: "ps_abcdefghijklmnopqrstuv", ruleset_id: "2026-10-20.0123abcd",
@@ -27,3 +28,18 @@ export async function stub(handler) {
   return { url, calls, close: () => new Promise((ok) => server.close(ok)) };
 }
 
+
+/* For tool tests that start mid-session: a root takes a session id the test sends by name as its own, as if an earlier
+ * check on that root had given it (T29-P3-C1559 med 1: an evaluation takes only a session its root knows). An id that
+ * another root of this store already holds stays that root's. The session rules themselves are tested without this,
+ * in t29-cl8-sessions. `options`: SessionStore's (now, to share a test's clock). */
+export function knownSessions(options = {}) {
+  const store = new SessionStore(options);
+  const pick = store.pick.bind(store);
+  store.pick = (root, given, opts) => {
+    const owner = typeof given === "string" ? store.ownerOf(given) : null;
+    if (typeof given === "string" && !store.entry(root, given) && (!owner || owner === root)) store.record(root, given);
+    return pick(root, given, opts);
+  };
+  return store;
+}

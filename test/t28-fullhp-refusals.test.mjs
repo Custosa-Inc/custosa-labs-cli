@@ -22,7 +22,7 @@ import { snapshotIds } from "../lib/inspector/snapshot.mjs";
 import { writeToken } from "../lib/inspector/auth.mjs";
 import { loadRules } from "../lib/inspector/rules.mjs";
 import { rulesFromDoc } from "../lib/screen.mjs";
-import { EVALUATE_OK, stub } from "./stub-evaluator.mjs";
+import { EVALUATE_OK, knownSessions, stub } from "./stub-evaluator.mjs";
 
 const Ajv = AjvModule.default ?? AjvModule;
 const validateArgs = new Ajv({ strict: true }).compile(INPUT_SCHEMA);
@@ -52,7 +52,7 @@ async function setup() {
   const configDir = join(temp("t28-cfg-"), "custosa");
   const s = await stub(() => ({ status: 200, json: EVALUATE_OK }));
   writeToken(TOKEN, { configDir, host: new URL(s.url).origin });
-  const runCheck = makeRunCheck({ configDir, localOnly: false, buildOptions: quiet, noteRules: NOTE_RULES, learningFor: () => true,
+  const runCheck = makeRunCheck({ sessions: knownSessions(), configDir, localOnly: false, buildOptions: quiet, noteRules: NOTE_RULES, learningFor: () => true,
     evaluatorUrl: () => ({ url: s.url, origin: new URL(s.url).origin }), clientOptions: { sleep: async () => {} } });
   return { s, runCheck };
 }

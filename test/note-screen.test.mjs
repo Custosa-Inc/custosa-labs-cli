@@ -16,7 +16,7 @@ import { loadRules } from "../lib/inspector/rules.mjs";
 import { rulesFromDoc } from "../lib/screen.mjs";
 import { snapshotIds } from "../lib/inspector/snapshot.mjs";
 import { readWithheld } from "../lib/inspector/withheld.mjs";
-import { EVALUATE_OK, stub } from "./stub-evaluator.mjs";
+import { EVALUATE_OK, knownSessions, stub } from "./stub-evaluator.mjs";
 
 const FIXTURE = JSON.parse(readFileSync(new URL("./fixtures/screen-parity.5e907cf8.json", import.meta.url), "utf8"));
 const NOTE_RULES = rulesFromDoc(FIXTURE.doc, FIXTURE.sets);
@@ -41,7 +41,7 @@ async function setup({ noteRules = NOTE_RULES, now, respond = () => ({ status: 2
   writeToken(TOKEN, { configDir, host: new URL(s.url).origin });
   const builds = [];
   // learning on, so notes leave and are screened (the gate has its own tests, learning-gate)
-  const runCheck = makeRunCheck({ configDir, localOnly: false, buildOptions: quiet, noteRules, learningFor: () => true, ...(now ? { now } : {}),
+  const runCheck = makeRunCheck({ sessions: knownSessions(now ? { now } : {}), configDir, localOnly: false, buildOptions: quiet, noteRules, learningFor: () => true, ...(now ? { now } : {}),
     evaluatorUrl: () => ({ url: s.url, origin: new URL(s.url).origin }), clientOptions: { sleep: async () => {} },
     build: async (roots, opts) => { builds.push(opts); return (await import("../lib/inspector/factdoc.mjs")).buildFactDocuments(roots, opts); } });
   return { s, runCheck, builds };
