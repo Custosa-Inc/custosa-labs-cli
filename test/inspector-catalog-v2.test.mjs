@@ -1,6 +1,6 @@
 /* Contract v2.1 catalog facts without a database: the policy expression parser and its fuzzing, the connected_roles
  * buckets, the preflight's write_privileges check, the contract patterns, and toFactCatalog against the v2 schema
- * (fixtures/contracts/fact_document.schema.7f807e83.json, a byte-for-byte copy of the evaluator's fact schema). */
+ * (fixtures/contracts/fact_document.schema.cb154221.json, a byte-for-byte copy of the evaluator's fact schema). */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -12,7 +12,7 @@ import { hashed } from "../lib/inspector/ids.mjs";
 import { judgePreflight, checkShippedSql, PREFLIGHT_CHECKS } from "../lib/inspector/catalog.mjs";
 import * as C from "../lib/inspector/contracts.mjs";
 
-const SCHEMA = JSON.parse(readFileSync(new URL("./fixtures/contracts/fact_document.schema.7f807e83.json", import.meta.url), "utf8"));
+const SCHEMA = JSON.parse(readFileSync(new URL("./fixtures/contracts/fact_document.schema.cb154221.json", import.meta.url), "utf8"));
 const Ajv2020 = Ajv2020Module.default ?? Ajv2020Module;
 const ajv = new Ajv2020({ strict: false, allErrors: true });
 ajv.addSchema(SCHEMA);
@@ -36,7 +36,7 @@ function fact(result) {
 
 test("contracts.mjs patterns and the bucket table match the v2 schema", () => {
   const d = SCHEMA.$defs;
-  assert.equal(C.SOURCE_COMMIT.slice(0, 8), "7f807e83"); // the evaluator commit the fact schema was last copied from
+  assert.equal(C.SOURCE_COMMIT.slice(0, 8), "cb154221"); // the evaluator commit the fact schema was last copied from
   assert.equal(C.IDENTIFIER, d.identifier.pattern);
   assert.equal(C.HASHED_IDENTIFIER, d.hashed_identifier.pattern);
   assert.equal(C.PATH, d.path.pattern);
@@ -421,8 +421,8 @@ function goodResult() {
     ok("schema_privileges", [{ schema_name: "public", grantee: "public", usage: true, create: false }]),
     ok("triggers", [{ schema_name: "public", table_name: "notes", trigger_name: "audit", timing: "after", events: ["insert", "update"], enabled: "origin" }]),
     ok("constraints", [
-      { schema_name: "public", table_name: "notes", constraint_name: "notes_pkey", type: "primary", columns: ["id"], expression: false, partial: false, referenced_schema: null, referenced_name: null },
-      { schema_name: "public", table_name: "notes", constraint_name: "notes_owner_fkey", type: "foreign", columns: ["user_id"], expression: false, partial: false, referenced_schema: "auth", referenced_name: "users" },
+      { schema_name: "public", table_name: "notes", constraint_name: "notes_pkey", type: "primary", columns: ["id"], expression: false, partial: false, referenced_schema: null, referenced_name: null, referenced_columns: null },
+      { schema_name: "public", table_name: "notes", constraint_name: "notes_owner_fkey", type: "foreign", columns: ["user_id"], expression: false, partial: false, referenced_schema: "auth", referenced_name: "users", referenced_columns: ["id"] },
     ]),
     ok("realtime_publication", []),
     ok("connected_roles", [
@@ -450,6 +450,8 @@ test("toFactCatalog: a full run fits the v2 schema; policy text and application 
   assert.ok(!("using_expression" in rls) && !("check_expression" in rls));
   assert.deepEqual(q.default_acl.rows[1].privileges, ["insert", "select"]);
   assert.equal(q.constraints.rows[1].referenced_table, "auth.users");
+  assert.deepEqual(q.constraints.rows[1].referenced_columns, ["id"]); // T29 FX2
+  assert.equal(q.constraints.rows[0].referenced_columns, null);
   assert.equal(q.realtime_publication.status, "empty");
   assert.deepEqual(q.connected_roles.rows, [
     { role_name: "authenticator", application: "postgrest", sessions: 5 },
@@ -487,7 +489,7 @@ test("toFactCatalog: rows the contract can't carry are left out (truncated); a m
   r.queries[1].rows.push({ schema_name: "public", object_type: "large_object", grantor: "postgres", grantee: "x", privileges: ["select"] });
   r.queries[3].rows.push({ schema_name: "public", table_name: "t", trigger_name: "x", timing: "after", events: [], enabled: "origin" });
   r.queries[0].rows.push({ ...RLS_ROW, roles: [null] }); // a dropped role
-  r.queries[4].rows.push({ schema_name: "s", table_name: "t", constraint_name: "c", type: "foreign", columns: [], expression: false, partial: false, referenced_schema: null, referenced_name: null });
+  r.queries[4].rows.push({ schema_name: "s", table_name: "t", constraint_name: "c", type: "foreign", columns: [], expression: false, partial: false, referenced_schema: null, referenced_name: null, referenced_columns: ["id"] });
   const { using_expression, ...noExpr } = RLS_ROW;
   r.queries[6].rows.push({ role_name: "a", application_name: "x", sessions: 0 });
   let out = fact(r);
@@ -499,6 +501,27 @@ test("toFactCatalog: rows the contract can't carry are left out (truncated); a m
   r.queries[0] = ok("rls_policies", [noExpr]);
   out = fact(r);
   assert.equal(out.catalog.queries[0].status, "failed");
+});
+
+test("T29 FX2: constraints carry a foreign key's referenced_columns; an empty list, or a list on another type, drops the row", () => {
+  const FK = { schema_name: "public", table_name: "notes", constraint_name: "k", type: "foreign", columns: ["patient_id"], expression: false, partial: false, referenced_schema: "public", referenced_name: "patients" };
+  for (const [row, kept] of [
+    [{ ...FK, referenced_columns: ["id"] }, true],
+    [{ ...FK, referenced_columns: [] }, false],
+    [{ ...FK, referenced_columns: null }, false],
+    [{ ...FK, type: "unique", referenced_schema: null, referenced_name: null, referenced_columns: ["id"] }, false],
+  ]) {
+    const r = goodResult();
+    r.queries[4] = ok("constraints", [row]);
+    const q = Object.fromEntries(fact(r).catalog.queries.map((x) => [x.query_id, x]));
+    assert.equal(q.constraints.rows.length, kept ? 1 : 0, JSON.stringify(row));
+    if (kept) assert.deepEqual(q.constraints.rows[0].referenced_columns, ["id"]);
+  }
+  const r = goodResult();
+  const { referenced_columns, ...old } = r.queries[4].rows[1];
+  r.queries[4] = ok("constraints", [old]);
+  const after = fact(r).catalog.queries.find((x) => x.query_id === "constraints");
+  assert.equal(after.status, "failed", "a missing column fails the query");
 });
 
 test("toFactCatalog: no connection, a failed preflight and failed queries", () => {
