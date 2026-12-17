@@ -150,3 +150,32 @@ test("a walk that hits its entry cap refuses clearance", async () => {
   assert.equal(await clearOldLocal(root, { env: {}, maxEntries: 10 }), true);
   assert.equal(await clearOldLocal(root, { env: {}, maxEntries: 4 }), false, "the cap was hit");
 });
+
+/* T29 CL9c (P3 T29-P3-C1486 low 1): a plain clone at .custosa itself, which the outer repository ignores, has no
+ * gitlink and its .git sits beside local/, not under it. Its files are that repository's: no clearance. */
+test("a .git entry at .custosa itself refuses clearance", async () => {
+  const root = project();
+  writeFileSync(join(root, ".gitignore"), ".custosa/\n");
+  commitAll(root);
+  mkdirSync(join(root, ".custosa/local"), { recursive: true });
+  writeFileSync(join(root, ".custosa/local/withheld.jsonl"), PLANTED["withheld.jsonl"]);
+  assert.equal(await clearOldLocal(root, { env: {} }), true, "no repository at .custosa: clears");
+  mkdirSync(join(root, ".custosa/.git"));
+  assert.equal(await clearOldLocal(root, { env: {} }), false, "a .git folder at .custosa");
+  assert.equal(oldCleared(root, "withheld.jsonl"), false);
+});
+
+/* T29 CL9c (C1486 low 2): a 2000-deep folder chain took ~450 ms on every read. The walk stops past MAX_WALK_DEPTH
+ * folders and refuses clearance; any layout the CLI wrote is 2 deep. */
+test("a folder chain deeper than the walk's depth cap refuses clearance", async () => {
+  const root = project();
+  mkdirSync(join(root, ".custosa"), { recursive: true });
+  writeFileSync(join(root, ".custosa/.gitignore"), "local/\n*.custosa-tmp\n");
+  commitAll(root);
+  const old = join(root, ".custosa/local");
+  mkdirSync(join(old, "reports"), { recursive: true });
+  writeFileSync(join(old, "reports/latest.md"), "x\n");
+  assert.equal(await clearOldLocal(root, { env: {} }), true, "the CLI's own 2-deep layout clears");
+  mkdirSync(join(old, ...Array.from({ length: 40 }, () => "d")), { recursive: true });
+  assert.equal(await clearOldLocal(root, { env: {} }), false, "40 folders deep");
+});
