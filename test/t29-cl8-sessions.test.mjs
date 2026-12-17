@@ -500,3 +500,63 @@ test("CL8 r5: the server gives the findings tools the project's roots before any
     assert.deepEqual(got.map((g) => g.roots), [[root], [root], [root]]);
   } finally { stdin.end(); await done; }
 });
+
+/* T29-P3-C1568 med: guidance picked without strict, then kept the evaluator's answer session as the root's last. In a
+ * new process on C with no live session, schema_guidance with A's session went out and wrote A's session as C's last,
+ * so C's next check with no session ran in A's session. Any call that keeps a last session (every call but a read)
+ * now takes an explicit id only when the root's own sessions know it. */
+test("CL8 r6: in a new process another root's session sent to schema_guidance is refused, nothing is sent, and the root's next check starts its own session", async () => {
+  const a = repo(), c = repo();
+  const { s, make } = await setup();
+  try {
+    await make()({ goal: "check" }, { roots: [a] });                           // ses(1), A's
+    const n = s.calls.length;
+    const restarted = make();
+    const out = await restarted({ goal: "explain", practice_id: "rls-off", session: ses(1) }, { roots: [c] });
+    assert.equal(out?.error, "session_unknown", JSON.stringify(out));
+    assert.equal(out.local, true);
+    assert.equal(s.calls.length, n, "nothing was sent");
+    assert.ok(!existsSync(sessionFile(c)) || !readFileSync(sessionFile(c), "utf8").includes(ses(1)), "C never keeps A's session");
+    await restarted({ goal: "check" }, { roots: [c] });
+    assert.equal(s.calls.at(-1).body.session ?? null, null, "C's check started its own session");
+    // guidance with no session still goes out, and with C's own session by name in a new process too
+    const cSession = JSON.parse(readFileSync(sessionFile(c), "utf8")).last;
+    assert.ok(cSession && cSession !== ses(1), cSession);
+    const plain = await make()({ goal: "explain", practice_id: "rls-off" }, { roots: [c] });
+    assert.equal(plain.error, undefined, JSON.stringify(plain));
+    assert.equal(s.calls.at(-1).body.session, cSession);
+    const named = await make()({ goal: "explain", practice_id: "rls-off", session: cSession }, { roots: [c] });
+    assert.equal(named.error, undefined, JSON.stringify(named));
+    assert.equal(s.calls.at(-1).body.session, cSession);
+  } finally { await s.close(); }
+});
+
+/* T29-P3-C1568 low: with no usable roots (no roots capability and no fallback root), answer_findings went on with no
+ * root, so no session check ran. It writes, so it is now refused as a check is; the two reads still go on. */
+test("CL8 r6: answer_findings with no project root is refused before the handler; the findings reads still run", async () => {
+  const got = [];
+  const stdin = new PassThrough(), stdout = new PassThrough();
+  const done = startServer({ stdin, stdout, root: null, runCheck: async (args, ctx) => { got.push({ args, roots: ctx.roots }); return { ...EVALUATE_OK }; } });
+  let buffer = "", id = 1;
+  const pending = new Map();
+  stdout.on("data", (d) => {
+    buffer += d;
+    let nl;
+    while ((nl = buffer.indexOf("\n")) >= 0) {
+      const msg = JSON.parse(buffer.slice(0, nl)); buffer = buffer.slice(nl + 1);
+      if (msg.id !== undefined && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); }
+    }
+  });
+  const request = (method, params) => { const n = id++; const p = new Promise((ok) => pending.set(n, ok)); stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id: n, method, params })}\n`); return p; };
+  await request("initialize", { protocolVersion: "2025-06-18", clientInfo: { name: "test", version: "0" }, capabilities: {} });
+  stdin.write(`${JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" })}\n`);
+  try {
+    const out = (await request("tools/call", { name: "answer_findings", arguments: { session: ses(1), answers: [{ id: FIX.finding, outcome: "ok" }] } })).result;
+    assert.equal(out.isError, true, JSON.stringify(out));
+    assert.match(out.content[0].text, /no project root/);
+    assert.equal(got.length, 0, "the handler never ran");
+    await request("tools/call", { name: "query_findings", arguments: { session: ses(1), state: "fail" } });
+    await request("tools/call", { name: "read_findings", arguments: { session: ses(1), unanswered: 25 } });
+    assert.deepEqual(got.map((g) => g.roots), [[], []]);
+  } finally { stdin.end(); await done; }
+});
