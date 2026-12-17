@@ -17,7 +17,7 @@ test("hashing a huge migration file lets timers run, and the clock still ends it
     writeFileSync(join(root, "migrations/0001_a.sql"), "CREATE TABLE rs33_hash_yield (id int primary key);\n");
     const big = join(root, "migrations/0002_b.sql");
     writeFileSync(big, "-- rs33 hash yield\n");
-    truncateSync(big, 8 * 1024 ** 3); // 8 GB, sparse
+    truncateSync(big, 16 * 1024 ** 3); // 16 GB, sparse: hashing must outlast the 3 s clock on a fast host too (T29-P3-C1467 nit)
     let fired = false;
     const t = setTimeout(() => { fired = true; }, 100);
     const started = Date.now();
