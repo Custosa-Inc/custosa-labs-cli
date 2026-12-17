@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildFactDocuments, QUERY_IDS } from "../lib/inspector/factdoc.mjs";
+import { buildFactDocuments, buildLocalDocuments, QUERY_IDS } from "../lib/inspector/factdoc.mjs";
 import { shippedQuerySql } from "../lib/inspector/catalogfacts.mjs";
 import { environmentFor } from "../lib/inspector/environment.mjs";
 import { main as setupMain } from "../lib/setup.mjs";
@@ -44,16 +44,18 @@ function project(name, service, files = {}) {
 /* ---------- the catalog: read from the project's own entry, never the global one ---------- */
 
 const QUERIES = QUERY_IDS.map((query_id) => ({ query_id, sql: shippedQuerySql(query_id) })).filter((q) => typeof q.sql === "string");
-async function catalogOf(root, service, whole = false) {
+/* service null: no service file at all. envName: the entry named by CUSTOSA_PG_SERVICE. local: the no-network
+   documents (custosa inspect --document, NO_NETWORK) instead of the online ones. */
+async function catalogOf(root, service, whole = false, { envName = null, local = false } = {}) {
   const saved = { file: process.env.PGSERVICEFILE, name: process.env.CUSTOSA_PG_SERVICE, pass: process.env.PGPASSFILE };
   const dir = temp("cl2-svc-");
   process.env.PGSERVICEFILE = join(dir, "pg_service.conf");
   process.env.PGPASSFILE = join(dir, "none.pgpass");
-  writeFileSync(process.env.PGSERVICEFILE, service);
-  delete process.env.CUSTOSA_PG_SERVICE;
+  if (service !== null) writeFileSync(process.env.PGSERVICEFILE, service);
+  if (envName) process.env.CUSTOSA_PG_SERVICE = envName; else delete process.env.CUSTOSA_PG_SERVICE;
   try {
-    const out = await buildFactDocuments([root], { configDir: join(temp("cl2-cfg-"), "custosa"),
-      ruleset: { id: "2026-10-20.0123abcd", rules: [], queries: QUERIES },
+    const options = { configDir: join(temp("cl2-cfg-"), "custosa"), ruleset: { id: "2026-10-20.0123abcd", rules: [], queries: QUERIES } };
+    const out = local ? await buildLocalDocuments([root], options) : await buildFactDocuments([root], { ...options,
       collectPlatform: async () => ({ provider: null, status: "not_run", reason: "no_token", settings: {} }), includeOther: 0 });
     const doc = out.documents[0].document;
     return whole ? doc : doc.collection.find((c) => c.collector === "catalog");
@@ -90,6 +92,67 @@ test("CN11: a named entry missing from the service file fails the catalog as not
   assert.equal("source" in doc.catalog, false, "no replay stands in for the named entry");
   assert.equal("replay" in doc.catalog, false);
   assert.ok(doc.catalog.queries.every((q) => q.status === "not_run" && q.rows.length === 0));
+});
+
+/* T29-P2-C1334 med 2: setup writes .custosa/config.json before the person makes the entry, so a set-up project with
+   no entry yet (and every teammate who clones it) still gets the migration replay, as before CN11. The missing entry is
+   named (failed, not_configured) only when the replay did not stand in: no migrations, a migration that didn't apply,
+   or no usable Postgres. Online and local (no network) documents read the same project the same way. */
+const CLEAN = "create table public.notes (id int primary key, body text);\nalter table public.notes enable row level security;\n";
+function cn11Project(name, { bind = true, migration = null } = {}) {
+  const root = project(name, bind ? "phisc_a" : undefined);
+  if (migration !== null) {
+    mkdirSync(join(root, "supabase/migrations"), { recursive: true });
+    writeFileSync(join(root, "supabase/migrations/1_a.sql"), migration);
+  }
+  return root;
+}
+const NAMED_MISSING = [
+  ["bound by file, entry missing", { bind: true }, `[phisc_b]\n${NOWHERE("app_b")}`, {}],
+  ["bound by file, no service file", { bind: true }, null, {}],
+  ["bound by CUSTOSA_PG_SERVICE, entry missing", { bind: false }, `[phisc_b]\n${NOWHERE("app_b")}`, { envName: "phisc_a" }],
+];
+
+test("CN11 r2 (C1334 med 2): a named entry that is missing still gets a clean migration replay, online and local", async () => {
+  for (const local of [false, true]) {
+    for (const [label, shape, service, opts] of NAMED_MISSING) {
+      const doc = await catalogOf(cn11Project("cn11r", { ...shape, migration: CLEAN }), service, true, { ...opts, local });
+      const c = doc.collection.find((e) => e.collector === "catalog");
+      const where = `${local ? "local" : "online"}, ${label}`;
+      assert.ok(["ok", "empty"].includes(c.status), `${where}: ${JSON.stringify(c)}`);
+      assert.equal(doc.catalog.source, "migrations", where);
+      assert.equal(doc.catalog.replay?.outcome, "applied", where);
+      assert.ok(doc.catalog.queries.some((q) => q.status === "ok"), `${where}: no query was read from the replay`);
+    }
+  }
+});
+
+test("CN11 r2 (C1334 med 2): a named entry that is missing, with no replay standing in, fails as not found, online and local", async () => {
+  for (const local of [false, true]) {
+    for (const [label, shape, service, opts] of NAMED_MISSING) {
+      for (const [what, migration] of [["no migrations", null], ["a migration that fails", "alter table nope add x int;\n"]]) {
+        const doc = await catalogOf(cn11Project("cn11f", { ...shape, migration }), service, true, { ...opts, local });
+        const c = doc.collection.find((e) => e.collector === "catalog");
+        const where = `${local ? "local" : "online"}, ${label}, ${what}`;
+        assert.deepEqual({ status: c.status, reason: c.reason }, { status: "failed", reason: "not_configured" }, where);
+        assert.equal("source" in doc.catalog, false, where);
+        assert.equal("replay" in doc.catalog, false, where);
+        assert.ok(doc.catalog.queries.every((q) => q.status === "not_run" && q.rows.length === 0), where);
+      }
+    }
+  }
+});
+
+test("CN11 r2 (C1334 med 2): an unbound project reads as before, online and local: replayed when it has migrations, else no entry", async () => {
+  for (const local of [false, true]) {
+    const where = local ? "local" : "online";
+    const none = (await catalogOf(cn11Project("cn11u", { bind: false }), ENTRIES, true, { local })).collection.find((e) => e.collector === "catalog");
+    assert.deepEqual({ status: none.status, reason: none.reason }, { status: "not_run", reason: "not_configured" }, where);
+    const clean = await catalogOf(cn11Project("cn11u", { bind: false, migration: CLEAN }), ENTRIES, true, { local });
+    assert.equal(clean.catalog.replay?.outcome, "applied", where);
+    const bad = await catalogOf(cn11Project("cn11u", { bind: false, migration: "alter table nope add x int;\n" }), ENTRIES, true, { local });
+    assert.equal(bad.catalog.replay?.outcome, "not_applied", `${where}: an unbound project's failed replay still says so`);
+  }
 });
 
 test("CL2: a binding that can't be used is never read as 'no entry'", async () => {

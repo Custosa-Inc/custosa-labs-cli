@@ -47,14 +47,14 @@ REVOKE EXECUTE ON FUNCTION public.get_secret() FROM PUBLIC;
 
 let pg; let base; let repo; let pgClient;
 
-async function runCheck(db, { user = 'phisc_ro', host = '127.0.0.1', sslmode, pgpassMode, port, noFiles = false, service = 'phisc' } = {}) {
+async function runCheck(db, { user = 'phisc_ro', host = '127.0.0.1', sslmode, pgpassMode, port, noFiles = false, service = 'phisc', root = repo } = {}) {
   const home = path.join(base, `home-${db}-${Math.random().toString(16).slice(2, 8)}`);
   fs.mkdirSync(home, { recursive: true });
   await fakeLogin(home);
   if (!noFiles) writeConnectionFiles(home, { host, port: port ?? pg.port, db, user, password: PASSWORD, sslmode, pgpassMode });
   const before = scans(db);
   // T29 CL2: the project names its entry ([phisc], as writeConnectionFiles writes it)
-  const r = await inspectStdio(repo, { home, env: service ? { CUSTOSA_PG_SERVICE: service } : {} });
+  const r = await inspectStdio(root, { home, env: service ? { CUSTOSA_PG_SERVICE: service } : {} });
   const afterScans = scans(db);
   const body = r.evaluate[0]?.body ?? null;
   return { r, home, doc: body?.fact_document ?? null, raw: r.evaluate.map((e) => e.raw).join('\n'), before, after: afterScans };
@@ -215,9 +215,10 @@ describe('database catalog', { skip: SKIP, concurrency: false }, () => {
     assert.ok(['ok', 'empty'].includes(collector(x.doc, 'files').status));
   });
 
-  // T29-P1-C917 item 5 (CN11): the project names an entry and there is no service file, so the catalog read failed
-  // (was not_run before CN11), never "no database".
-  it('a named entry with no service file: catalog failed not_configured, preflight failed connect, everything else still collected', async () => {
+  // T29-P1-C917 item 5 (CN11): the project names an entry and there is no service file, and the repo has no migrations
+  // to replay in its place, so the catalog read failed (was not_run before CN11), never "no database".
+  // T29-P2-C1334 med 2: that holds only when no replay stands in; the case below replays.
+  it('a named entry with no service file and no migrations: catalog failed not_configured, preflight failed connect, everything else still collected', async () => {
     const x = await runCheck('nodb', { noFiles: true });
     commonStdio(x, 'nodb named');
     const cat = collector(x.doc, 'catalog');
@@ -225,6 +226,20 @@ describe('database catalog', { skip: SKIP, concurrency: false }, () => {
     assert.equal(cat.reason, 'not_configured');
     assert.deepEqual(x.doc.catalog.preflight.failed, ['connect']);
     assert.ok(['ok', 'empty'].includes(collector(x.doc, 'files').status));
+  });
+
+  // T29-P2-C1334 med 2: a set-up project (its entry named) whose entry isn't made yet, with a clean migration set, still
+  // gets the repo's migrations replayed in the inspector's own database, as before CN11.
+  it('a named entry with no service file and a clean migration set: the migrations are replayed, never the missing entry', async () => {
+    const mig = initRepo(path.join(base, 'repo-mig'), { 'package.json': '{"name":"migapp"}', 'index.js': 'export const a = 1;\n',
+      'supabase/migrations/1_init.sql': 'create table public.notes (id int primary key, body text);\nalter table public.notes enable row level security;\n' });
+    const x = await runCheck('nodb', { noFiles: true, root: mig });
+    commonStdio(x, 'nodb named, migrations');
+    const cat = collector(x.doc, 'catalog');
+    assert.ok(['ok', 'empty'].includes(cat.status), JSON.stringify(cat));
+    assert.equal(x.doc.catalog.source, 'migrations');
+    assert.equal(x.doc.catalog.replay.outcome, 'applied');
+    assert.ok(x.doc.catalog.queries.some((q) => q.status === 'ok'));
   });
 
   it('database down (nothing listening): catalog failed unreachable, never ok', async () => {
