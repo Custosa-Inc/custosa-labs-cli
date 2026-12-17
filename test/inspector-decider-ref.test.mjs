@@ -12,7 +12,7 @@ import AjvModule from "ajv";
 import { INPUT_SCHEMA, makeRunCheck, decisionsProblem, concernsProblem, verdictsProblem, DECISION_NOTES } from "../lib/inspector/tool.mjs";
 import { writeToken } from "../lib/inspector/auth.mjs";
 import { loadRules } from "../lib/inspector/rules.mjs";
-import { EVALUATE_OK, stub } from "./stub-evaluator.mjs";
+import { EVALUATE_OK, knownSessions, stub } from "./stub-evaluator.mjs";
 
 const Ajv = AjvModule.default ?? AjvModule;
 const validateArgs = new Ajv({ strict: true }).compile(INPUT_SCHEMA);
@@ -34,7 +34,7 @@ async function setup(handler) {
   const configDir = join(temp("decider-ref-cfg-"), "custosa");
   const s = await stub(handler);
   writeToken(TOKEN, { configDir, host: new URL(s.url).origin });
-  const runCheck = makeRunCheck({ configDir, localOnly: false, buildOptions: quiet,
+  const runCheck = makeRunCheck({ sessions: knownSessions(), configDir, localOnly: false, buildOptions: quiet,
     evaluatorUrl: () => ({ url: s.url, origin: new URL(s.url).origin }), clientOptions: { sleep: async () => {} } });
   return { s, runCheck };
 }

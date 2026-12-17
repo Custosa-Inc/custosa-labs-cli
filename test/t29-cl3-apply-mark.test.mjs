@@ -13,7 +13,7 @@ import { makeRunCheck, TOOL_ERRORS } from "../lib/inspector/tool.mjs";
 import { writeToken } from "../lib/inspector/auth.mjs";
 import { loadRules } from "../lib/inspector/rules.mjs";
 import { environmentFor as realEnvironmentFor, markKey, serviceFingerprint, writeEnvironment } from "../lib/inspector/environment.mjs";
-import { EVALUATE_OK, stub } from "./stub-evaluator.mjs";
+import { EVALUATE_OK, knownSessions, stub } from "./stub-evaluator.mjs";
 
 const RULESET = { id: "2026-10-20.0123abcd", rules: loadRules(fileURLToPath(new URL("./fixtures/rules/", import.meta.url))), queries: [] };
 const temp = (prefix) => realpathSync(mkdtempSync(join(tmpdir(), prefix)));
@@ -31,12 +31,14 @@ function repo() {
 const session = EVALUATE_OK.session;
 const ids = ["rls-off@public.patients"];
 
-async function setup(environmentFor) {
+// `known`: each root takes the session a test sends by name as its own (stub-evaluator.mjs knownSessions); false: only
+// the sessions its own calls were given (T29 CL8)
+async function setup(environmentFor, { handler = (call) => ({ status: 200, json: { ...EVALUATE_OK, goal: call.body.goal } }), known = true } = {}) {
   const configDir = join(temp("cl3-cfg-"), "custosa");
-  const s = await stub((call) => ({ status: 200, json: { ...EVALUATE_OK, goal: call.body.goal } }));
+  const s = await stub(handler);
   writeToken(`phisc_${"t".repeat(43)}`, { configDir, host: new URL(s.url).origin });
   const builds = [];
-  const runCheck = makeRunCheck({ configDir, localOnly: false, buildOptions: quiet, environmentFor,
+  const runCheck = makeRunCheck({ ...(known ? { sessions: knownSessions() } : {}), configDir, localOnly: false, buildOptions: quiet, environmentFor,
     build: async (roots, opts) => { builds.push(opts); return (await import("../lib/inspector/factdoc.mjs")).buildFactDocuments(roots, opts); },
     runProofs: async (proofs) => proofs.map((p) => ({ object_id: p.object_id, proof_id: p.proof_id, result: "pass" })),
     evaluatorUrl: () => ({ url: s.url, origin: new URL(s.url).origin }), clientOptions: { sleep: async () => {} } });
@@ -98,16 +100,28 @@ test("CL3: a project marked development at setup for its own entry gets its fix;
   const a = repo(), b = repo();
   for (const r of [a, b]) { mkdirSync(join(r, ".custosa")); writeFileSync(join(r, ".custosa/config.json"), '{"pg_service": "phisc_a"}\n'); }
   const env = (o) => realEnvironmentFor({ ...o, env: {}, home });
-  const { s, runCheck, configDir } = await setup(env);
+  // each project's own session, from a real check on it: a check without a session starts a new one
+  const started = [`ps_${"a".repeat(22)}`, `ps_${"b".repeat(22)}`];
+  const handler = (call) => ({ status: 200, json: { ...EVALUATE_OK, goal: call.body.goal, session: call.body.session ?? started.shift() } });
+  const { s, runCheck, configDir } = await setup(env, { handler, known: false });
   try {
     const fp = serviceFingerprint({ env: {}, home, service: "phisc_a" });
     writeEnvironment("development", { configDir, key: markKey(fp, a) });
     writeEnvironment("production", { configDir, key: markKey(fp, b), said: "this is production" });
-    const ok = await runCheck({ goal: "fix", session, finding_ids: ids }, { roots: [a] });
+    const sessionA = (await runCheck({ goal: "check" }, { roots: [a] })).session;
+    assert.equal(sessionA, `ps_${"a".repeat(22)}`);
+    const ok = await runCheck({ goal: "fix", session: sessionA, finding_ids: ids }, { roots: [a] });
     assert.equal(ok.error, undefined, JSON.stringify(ok));
     assert.equal(s.calls.filter((c) => c.body.goal === "fix" && !c.body.select).length, 1, "A's fix went out");
-    const n = s.calls.length;
-    const refused = await runCheck({ goal: "fix", session, finding_ids: ids }, { roots: [b] });
+    let n = s.calls.length;
+    // T29 CL8: A's session is never used for B (another project folder), so B's fix goes on B's own session.
+    const otherRoot = await runCheck({ goal: "fix", session: sessionA, finding_ids: ids }, { roots: [b] });
+    assert.equal(otherRoot.error, "session_other_root");
+    assert.equal(s.calls.length, n, "nothing sent");
+    const sessionB = (await runCheck({ goal: "check" }, { roots: [b] })).session; // a check goes out on any mark
+    assert.equal(sessionB, `ps_${"b".repeat(22)}`);
+    n = s.calls.length;
+    const refused = await runCheck({ goal: "fix", session: sessionB, finding_ids: ids }, { roots: [b] });
     assert.equal(refused.error, "fix_not_development");
     assert.ok(refused.next_step.includes("marked production"));
     assert.equal(s.calls.length, n, "B's fix sent nothing");
@@ -116,11 +130,12 @@ test("CL3: a project marked development at setup for its own entry gets its fix;
 
 test("CL3: reads of a fix session (get_result) and verify are not fixes: they go out on any mark", async () => {
   const { s, runCheck } = await setup(marked("production"));
+  const root = repo(); // one project: T29 CL8 never takes one project's session for another
   try {
-    const read = await runCheck({ goal: "fix", session, select: { list: "fixes.own" } }, { roots: [repo()] });
+    const read = await runCheck({ goal: "fix", session, select: { list: "fixes.own" } }, { roots: [root] });
     assert.notEqual(read.error, "fix_not_development");
     assert.deepEqual(s.calls.at(-1).body, { goal: "fix", session, select: { list: "fixes.own" } });
-    const verify = await runCheck({ goal: "verify", session }, { roots: [repo()] });
+    const verify = await runCheck({ goal: "verify", session }, { roots: [root] });
     assert.equal(verify.error, undefined, JSON.stringify(verify));
     assert.equal(s.calls.at(-1).body.goal, "verify");
   } finally { await s.close(); }
