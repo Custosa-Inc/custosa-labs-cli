@@ -1,5 +1,6 @@
 /* T29 CL8 (T29-P1-C845): session is optional on every tool and defaults to the root's last session; the small
- * per-session maps (fix proofs, handlers, issued questions, learning) are kept in .custosa/local/sessions.json, so a
+ * per-session maps (fix proofs, handlers, issued questions, learning) are kept in sessions.json in the project's state
+ * folder on this computer (localDirOf, T29 CL9), never in the repository, so a
  * server restart keeps the proofs verify needs; a stale or unknown session id is refused with the id to use, never
  * swapped silently for another root's session. Stub evaluator and temp folders only. stateEnv is {} wherever the file
  * is written (runners set CI=true, and nothing is written in CI). */
@@ -7,7 +8,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { PassThrough } from "node:stream";
 import { fileURLToPath } from "node:url";
 import AjvModule from "ajv";
@@ -18,6 +19,7 @@ import { startServer } from "../lib/inspector/server.mjs";
 import { writeToken } from "../lib/inspector/auth.mjs";
 import { loadRules } from "../lib/inspector/rules.mjs";
 import { EVALUATE_OK, stub } from "./stub-evaluator.mjs";
+import { localDirOf } from "../lib/inspector/localstate.mjs";
 
 const Ajv = AjvModule.default ?? AjvModule;
 const RULESET = { id: "2026-10-20.0123abcd", rules: loadRules(fileURLToPath(new URL("./fixtures/rules/", import.meta.url))), queries: [] };
@@ -34,7 +36,9 @@ function repo() {
   writeFileSync(join(root, "src/db.ts"), 'export async function save(p) { await db.from("patients").insert(p); }\n');
   return root;
 }
-const sessionFile = (root) => join(root, ".custosa/local/sessions.json");
+// the project's state folder (T29 CL9: under XDG_STATE_HOME, which test/tmp-sandbox.mjs points at the sandbox)
+const stateDir = (root) => localDirOf(root);
+const sessionFile = (root) => join(stateDir(root), "sessions.json");
 const ses = (n) => `ps_s${n}x`.padEnd(25, "q");
 const INDEX = (fixes = []) => ({ result_counts: { by_state: { pass: 0, fail: 1, not_applicable: 0, needs_review: 0, unknown: 0, error: 0 },
   by_severity: {}, by_state_and_severity: [] }, practices: [], questions: [], concerns: [], fixes, lists: [] });
@@ -105,7 +109,10 @@ test("CL8: a restart keeps the fix proofs: verify in a new process, with no sess
     const file = sessionFile(root);
     assert.ok(existsSync(file), "sessions.json is written");
     assert.equal(lstatSync(file).mode & 0o777, 0o600);
-    assert.equal(readFileSync(join(root, ".custosa/.gitignore"), "utf8"), "local/\n*.custosa-tmp\n");
+    // T29 CL8 r7: nothing of the sessions is in the repository (CL9 r2 took local/ out of .custosa/.gitignore)
+    assert.equal(existsSync(join(root, ".custosa/local")), false, "nothing under .custosa/local");
+    assert.ok(!file.startsWith(`${root}/`), `sessions.json is outside the project: ${file}`);
+    assert.ok(!existsSync(join(root, ".custosa/.gitignore")) || !readFileSync(join(root, ".custosa/.gitignore"), "utf8").includes("local"));
     const after = make(); // the server restarted: nothing in memory
     await after({ goal: "verify" }, { roots: [root] });
     const verify = evaluations(s).at(-1);
@@ -198,7 +205,7 @@ test("CL8: the evaluator's session_unknown drops that session, so the next call 
 test("CL8: a corrupt or tampered sessions.json is treated as empty and never crashes the call", async () => {
   for (const bad of ["{not json", JSON.stringify({ version: 1, last: ses(7), sessions: { [ses(7)]: { at: Date.now(), learning: true } }, mac: "0".repeat(64) }), "[]", "null"]) {
     const root = repo();
-    mkdirSync(join(root, ".custosa/local"), { recursive: true });
+    mkdirSync(stateDir(root), { recursive: true });
     writeFileSync(sessionFile(root), bad);
     const { s, runCheck } = await setup();
     try {
@@ -210,10 +217,10 @@ test("CL8: a corrupt or tampered sessions.json is treated as empty and never cra
   }
 });
 
-test("CL8: a symlinked .custosa/local is never read or written through", async () => {
+test("CL8: a symlinked state folder is never read or written through", async () => {
   const root = repo(), elsewhere = temp("cl8-elsewhere-");
-  mkdirSync(join(root, ".custosa"), { recursive: true });
-  symlinkSync(elsewhere, join(root, ".custosa/local"));
+  mkdirSync(dirname(stateDir(root)), { recursive: true });
+  symlinkSync(elsewhere, stateDir(root));
   const { s, runCheck } = await setup();
   try {
     const out = await runCheck({ goal: "check" }, { roots: [root] });
@@ -338,7 +345,7 @@ test("CL8 r2: proofs past their own cap are not kept, the file is never past wha
   // the file's size with no cap in the way is the boundary
   const probe = repo();
   store(1e9).record(probe, ses(1), { proofs }, { last: true });
-  const file = join(probe, ".custosa/local", S.PROOFS_FILE);
+  const file = join(stateDir(probe), S.PROOFS_FILE);
   const size = lstatSync(file).size;
   assert.ok(size > 20 * 12000, String(size));
   // just under (at) the cap: kept and read back after a restart
@@ -348,7 +355,7 @@ test("CL8 r2: proofs past their own cap are not kept, the file is never past wha
   // one byte over: not written, and the restart knows the proofs were not kept
   const over = repo();
   store(size - 1).record(over, ses(1), { proofs }, { last: true });
-  assert.equal(existsSync(join(over, ".custosa/local", S.PROOFS_FILE)), false);
+  assert.equal(existsSync(join(stateDir(over), S.PROOFS_FILE)), false);
   assert.deepEqual(store(size - 1).proofsOf(over, ses(1)), { proofs: null, lost: true });
   // a file past the reader's cap (planted, or the cap went down) reads as lost, never a crash
   assert.deepEqual(store(size - 1).proofsOf(under, ses(1)), { proofs: null, lost: true });
