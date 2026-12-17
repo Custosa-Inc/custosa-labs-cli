@@ -47,14 +47,14 @@ REVOKE EXECUTE ON FUNCTION public.get_secret() FROM PUBLIC;
 
 let pg; let base; let repo; let pgClient;
 
-async function runCheck(db, { user = 'phisc_ro', host = '127.0.0.1', sslmode, pgpassMode, port, noFiles = false } = {}) {
+async function runCheck(db, { user = 'phisc_ro', host = '127.0.0.1', sslmode, pgpassMode, port, noFiles = false, service = 'phisc' } = {}) {
   const home = path.join(base, `home-${db}-${Math.random().toString(16).slice(2, 8)}`);
   fs.mkdirSync(home, { recursive: true });
   await fakeLogin(home);
   if (!noFiles) writeConnectionFiles(home, { host, port: port ?? pg.port, db, user, password: PASSWORD, sslmode, pgpassMode });
   const before = scans(db);
   // T29 CL2: the project names its entry ([phisc], as writeConnectionFiles writes it)
-  const r = await inspectStdio(repo, { home, env: { CUSTOSA_PG_SERVICE: 'phisc' } });
+  const r = await inspectStdio(repo, { home, env: service ? { CUSTOSA_PG_SERVICE: service } : {} });
   const afterScans = scans(db);
   const body = r.evaluate[0]?.body ?? null;
   return { r, home, doc: body?.fact_document ?? null, raw: r.evaluate.map((e) => e.raw).join('\n'), before, after: afterScans };
@@ -206,10 +206,22 @@ describe('database catalog', { skip: SKIP, concurrency: false }, () => {
   });
 
   it('no database configured: catalog not_run, preflight failed connect, everything else still collected', async () => {
-    const x = await runCheck('nodb', { noFiles: true });
+    const x = await runCheck('nodb', { noFiles: true, service: null });
     commonStdio(x, 'nodb');
     const cat = collector(x.doc, 'catalog');
     assert.equal(cat.status, 'not_run');
+    assert.equal(cat.reason, 'not_configured');
+    assert.deepEqual(x.doc.catalog.preflight.failed, ['connect']);
+    assert.ok(['ok', 'empty'].includes(collector(x.doc, 'files').status));
+  });
+
+  // T29-P1-C917 item 5 (CN11): the project names an entry and there is no service file, so the catalog read failed
+  // (was not_run before CN11), never "no database".
+  it('a named entry with no service file: catalog failed not_configured, preflight failed connect, everything else still collected', async () => {
+    const x = await runCheck('nodb', { noFiles: true });
+    commonStdio(x, 'nodb named');
+    const cat = collector(x.doc, 'catalog');
+    assert.equal(cat.status, 'failed');
     assert.equal(cat.reason, 'not_configured');
     assert.deepEqual(x.doc.catalog.preflight.failed, ['connect']);
     assert.ok(['ok', 'empty'].includes(collector(x.doc, 'files').status));
