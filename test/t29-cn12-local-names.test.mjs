@@ -1,7 +1,7 @@
 /* T29-P1-C918 item 5 (CN12; P5 cold check T29-P5-C73 finding 15): a Postgres name outside pg_name (a policy called
  * "Anyone can update") is sent to core as u_ and 16 hex, and core's lines name it so. The real name never leaves this
  * computer, yet this computer knows it: the inspector keeps the names it hashed in the run (catalog names only), and
- * the local report under .custosa/local/ and the answer shown to the assistant name each one, beside its hash. Nothing
+ * the local report (in the project's state folder since T29 CL9) and the answer shown to the assistant name each one, beside its hash. Nothing
  * new is sent: every request body still holds only the hash. A name the value screen holds (an email) or that looks
  * like a secret stays hashed everywhere. The report's lines are core's own (test/fixtures/report/check-done.json), one
  * of them moved onto public.patients and naming the policy the way core's fix text does ("`<name>` (update) ...").
@@ -13,6 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { makeRunCheck } from "../lib/inspector/tool.mjs";
+import { localDirOf } from "../lib/inspector/localstate.mjs";
 import { buildFactDocuments } from "../lib/inspector/factdoc.mjs";
 import { judgePreflight } from "../lib/inspector/catalog.mjs";
 import { loadRules } from "../lib/inspector/rules.mjs";
@@ -91,8 +92,8 @@ async function run(names) {
     environmentFor: () => ({ environment: { value: "unknown", source: "setup" }, note: null }),
     build: (roots, opts) => buildFactDocuments(roots, opts) });
   try {
-    const out = await runCheck({ goal: "check" }, { roots: [root] });
-    const report = readFileSync(join(root, ".custosa", "local", "reports", "latest.md"), "utf8");
+    const out = await runCheck({ goal: "check", report: true }, { roots: [root] });   // T29 CL9: asked for, in the state folder
+    const report = readFileSync(join(localDirOf(root), "reports", "latest.md"), "utf8");
     return { out, report, calls: s.calls, seen };
   } finally {
     await s.close();
