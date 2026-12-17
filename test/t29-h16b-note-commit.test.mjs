@@ -16,7 +16,7 @@ import { makeRunCheck } from "../lib/inspector/tool.mjs";
 import { writeToken } from "../lib/inspector/auth.mjs";
 import { loadRules } from "../lib/inspector/rules.mjs";
 import { rulesFromDoc } from "../lib/screen.mjs";
-import { EVALUATE_OK, stub } from "./stub-evaluator.mjs";
+import { EVALUATE_OK, knownSessions, stub } from "./stub-evaluator.mjs";
 
 const FIXTURE = JSON.parse(readFileSync(new URL("./fixtures/screen-parity.5e907cf8.json", import.meta.url), "utf8"));
 const NOTE_RULES = rulesFromDoc(FIXTURE.doc, FIXTURE.sets);
@@ -48,7 +48,8 @@ async function harness({ modern = false, answer = { action: "decline" } } = {}) 
   const configDir = join(temp("custosa-h16b-cfg-"), "custosa");
   const s = await stub((c) => ({ status: 200, json: { ...EVALUATE_OK, goal: c.body.goal } }));
   writeToken(`phisc_${"t".repeat(43)}`, { configDir, host: new URL(s.url).origin });
-  const runCheck = makeRunCheck({ configDir, localOnly: false, environmentFor: dev, noteRules: NOTE_RULES, learningFor: () => true,
+  // the tests send EVALUATE_OK.session by name mid-session: the root takes it as its own (T29 CL8, knownSessions)
+  const runCheck = makeRunCheck({ sessions: knownSessions(), configDir, localOnly: false, environmentFor: dev, noteRules: NOTE_RULES, learningFor: () => true,
     buildOptions: {
       ruleset: RULESET,
       collectCatalog: async () => ({ status: "not_run", count: 0, reason: "service_missing", preflight: null, queries: [] }),

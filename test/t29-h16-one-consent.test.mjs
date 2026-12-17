@@ -13,7 +13,7 @@ import { pathToFileURL } from "node:url";
 import { startServer } from "../lib/inspector/server.mjs";
 import * as tool from "../lib/inspector/tool.mjs";
 import { writeToken } from "../lib/inspector/auth.mjs";
-import { EVALUATE_OK, stub } from "./stub-evaluator.mjs";
+import { EVALUATE_OK, knownSessions, stub } from "./stub-evaluator.mjs";
 
 const repo = () => { const dir = realpathSync(mkdtempSync(join(tmpdir(), "custosa-h16-"))); mkdirSync(join(dir, ".git")); return dir; };
 const MODERN = "2026-07-28";
@@ -60,7 +60,8 @@ async function realTool(markFor) {
   const configDir = join(realpathSync(mkdtempSync(join(tmpdir(), "custosa-h16-cfg-"))), "custosa");
   const s = await stub((c) => ({ status: 200, json: { ...EVALUATE_OK, goal: c.body.goal } }));
   writeToken(`phisc_${"t".repeat(43)}`, { configDir, host: new URL(s.url).origin });
-  const runCheck = tool.makeRunCheck({ configDir, localOnly: false, environmentFor: markFor,
+  // the tests send EVALUATE_OK.session by name mid-session: the root takes it as its own (T29 CL8, knownSessions)
+  const runCheck = tool.makeRunCheck({ sessions: knownSessions(), configDir, localOnly: false, environmentFor: markFor,
     buildOptions: {
       collectCatalog: async () => ({ status: "not_run", count: 0, reason: "service_missing", preflight: null, queries: [] }),
       collectPlatform: async () => ({ provider: null, status: "not_run", reason: "no_token", settings: {} }),
