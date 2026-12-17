@@ -428,3 +428,75 @@ test("CL8 r2: the server gives schema_guidance without a session the project's r
     assert.deepEqual(got.map((g) => g.roots), [[root]]);
   } finally { stdin.end(); await done; }
 });
+
+/* T29-P3-C1559 med 1: "another root" was known only from this process's memory. In a new process an explicit session
+ * id from project A sent on project B, which has no live session, went on in A's session: fix, check and verify were
+ * sent, and A's fix proofs ran against B's database. An evaluation (and answer_findings, which writes) now takes an
+ * explicit id only when the root's own sessions know it; anything else is refused as session_unknown, nothing sent. */
+test("CL8 r5: in a new process another root's session is refused for every evaluation and answer_findings, and nothing is sent", async () => {
+  const a = repo(), b = repo();
+  const { s, make, ran } = await setup();
+  try {
+    const first = make();
+    await first({ goal: "check" }, { roots: [a] });                            // ses(1), A's
+    await first({ goal: "fix", finding_ids: [FIX.finding] }, { roots: [a] });  // in ses(1), with its proofs
+    const n = s.calls.length, proofRuns = ran.length;
+    const restarted = make();
+    for (const args of [{ goal: "fix", session: ses(1), finding_ids: [FIX.finding] }, { goal: "check", session: ses(1) },
+      { goal: "verify", session: ses(1) }, { goal: "check", session: ses(1), rows: [] },
+      { goal: "check", session: ses(1), answer: [{ id: FIX.finding, outcome: "ok" }] }]) {
+      const out = await restarted(args, { roots: [b] });
+      assert.equal(out?.error, "session_unknown", `${JSON.stringify(args)} -> ${JSON.stringify(out)}`);
+      assert.equal(out.local, true);
+      assert.ok(out.next_step.includes(ses(1)), out.next_step);
+    }
+    assert.equal(s.calls.length, n, "nothing was sent");
+    assert.equal(ran.length, proofRuns, "no proofs ran");
+    assert.ok(!existsSync(sessionFile(b)) || !readFileSync(sessionFile(b), "utf8").includes(ses(1)), "B never keeps A's session");
+    // the first process still refuses it on B as another root's
+    const other = await first({ goal: "fix", session: ses(1), finding_ids: [FIX.finding] }, { roots: [b] });
+    assert.equal(other.error, "session_other_root", JSON.stringify(other));
+    assert.equal(s.calls.length, n);
+    // B's own session, from its own check, is taken by name in a new process
+    await restarted({ goal: "check" }, { roots: [b] });
+    const own = evaluations(s).length;
+    const mine = s.calls.at(-1).body.session ?? null;
+    assert.equal(mine, null, "B's check started its own session");
+    const bSession = JSON.parse(readFileSync(sessionFile(b), "utf8")).last;
+    assert.ok(bSession && bSession !== ses(1), bSession);
+    const again = await make()({ goal: "check", session: bSession }, { roots: [b] });
+    assert.equal(again.error, undefined, JSON.stringify(again));
+    assert.equal(evaluations(s).length, own + 1);
+    assert.equal(evaluations(s).at(-1).session, bSession);
+  } finally { await s.close(); }
+});
+
+/* T29-P3-C1559 low 1: before any check in a process, the findings tools got no roots, so no session check ran. They
+ * now ask for the project's roots as get_result does. */
+test("CL8 r5: the server gives the findings tools the project's roots before any check", async () => {
+  const root = repo();
+  mkdirSync(join(root, ".git"), { recursive: true });
+  const got = [];
+  const stdin = new PassThrough(), stdout = new PassThrough();
+  const done = startServer({ stdin, stdout, root, runCheck: async (args, ctx) => { got.push({ args, roots: ctx.roots }); return { ...EVALUATE_OK }; } });
+  let buffer = "", id = 1;
+  const pending = new Map();
+  stdout.on("data", (d) => {
+    buffer += d;
+    let nl;
+    while ((nl = buffer.indexOf("\n")) >= 0) {
+      const msg = JSON.parse(buffer.slice(0, nl)); buffer = buffer.slice(nl + 1);
+      if (msg.id !== undefined && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); }
+    }
+  });
+  const request = (method, params) => { const n = id++; const p = new Promise((ok) => pending.set(n, ok)); stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id: n, method, params })}\n`); return p; };
+  await request("initialize", { protocolVersion: "2025-06-18", clientInfo: { name: "test", version: "0" }, capabilities: {} });
+  stdin.write(`${JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" })}\n`);
+  try {
+    for (const [name, args] of [["answer_findings", { session: ses(1), answers: [{ id: FIX.finding, outcome: "ok" }] }],
+      ["query_findings", { session: ses(1), state: "fail" }], ["read_findings", { session: ses(1), unanswered: 25 }]]) {
+      await request("tools/call", { name, arguments: args });
+    }
+    assert.deepEqual(got.map((g) => g.roots), [[root], [root], [root]]);
+  } finally { stdin.end(); await done; }
+});
