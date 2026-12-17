@@ -3,7 +3,7 @@
 -- and is left out, and so is an invalid index on a partitioned table (relkind I, made ON ONLY): it enforces nothing
 -- until every partition has one attached, when Postgres marks it valid. A constraint on such an index is left out the
 -- same way. The inspector joins referenced_schema and referenced_name into the row's referenced_table, after hashing
--- each part on its own where needed.
+-- each part on its own where needed. referenced_columns (T29 FX2): a foreign key's referenced columns, in key order.
 SELECT n.nspname::text AS schema_name, c.relname::text AS table_name, k.conname::text AS constraint_name,
   CASE k.contype WHEN 'p' THEN 'primary' WHEN 'u' THEN 'unique' WHEN 'f' THEN 'foreign' WHEN 'c' THEN 'check'
     WHEN 'x' THEN 'exclusion' END AS type,
@@ -11,7 +11,9 @@ SELECT n.nspname::text AS schema_name, c.relname::text AS table_name, k.conname:
     JOIN pg_catalog.pg_attribute a ON a.attrelid = k.conrelid AND a.attnum = u.attnum ORDER BY u.ord) AS columns,
   COALESCE(i.indexprs IS NOT NULL, false) AS expression,
   COALESCE(i.indpred IS NOT NULL, false) AS partial,
-  rn.nspname::text AS referenced_schema, rc.relname::text AS referenced_name
+  rn.nspname::text AS referenced_schema, rc.relname::text AS referenced_name,
+  CASE WHEN k.contype = 'f' THEN ARRAY(SELECT a.attname::text FROM pg_catalog.unnest(k.confkey) WITH ORDINALITY AS u(attnum, ord)
+    JOIN pg_catalog.pg_attribute a ON a.attrelid = k.confrelid AND a.attnum = u.attnum ORDER BY u.ord) END AS referenced_columns
 FROM pg_catalog.pg_constraint k
 JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
 JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -26,7 +28,7 @@ SELECT n.nspname::text, c.relname::text, ic.relname::text, 'unique_index',
   ARRAY(SELECT a.attname::text FROM pg_catalog.unnest(i.indkey::int2[]) WITH ORDINALITY AS u(attnum, ord)
     JOIN pg_catalog.pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = u.attnum
     WHERE u.ord <= i.indnkeyatts ORDER BY u.ord),
-  i.indexprs IS NOT NULL, i.indpred IS NOT NULL, NULL, NULL
+  i.indexprs IS NOT NULL, i.indpred IS NOT NULL, NULL, NULL, NULL
 FROM pg_catalog.pg_index i
 JOIN pg_catalog.pg_class ic ON ic.oid = i.indexrelid
 JOIN pg_catalog.pg_class c ON c.oid = i.indrelid
