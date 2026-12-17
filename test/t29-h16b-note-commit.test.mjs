@@ -43,7 +43,7 @@ function project() {
 }
 
 /* The real tool with parity note rules and learning on, behind the real server. `answer` is the 2025 host's answer to
- * the elicitation. */
+ * the elicitation, or a function giving it (a promise holds the question open). */
 async function harness({ modern = false, answer = { action: "decline" } } = {}) {
   const configDir = join(temp("custosa-h16b-cfg-"), "custosa");
   const s = await stub((c) => ({ status: 200, json: { ...EVALUATE_OK, goal: c.body.goal } }));
@@ -67,19 +67,22 @@ async function harness({ modern = false, answer = { action: "decline" } } = {}) 
     let nl;
     while ((nl = buffer.indexOf("\n")) >= 0) {
       const msg = JSON.parse(buffer.slice(0, nl)); buffer = buffer.slice(nl + 1);
-      if (msg.method === "elicitation/create") { asked.push(msg.params); send({ jsonrpc: "2.0", id: msg.id, result: answer }); }
+      if (msg.method === "elicitation/create") {
+        asked.push(msg.params);
+        Promise.resolve(typeof answer === "function" ? answer() : answer).then((result) => send({ jsonrpc: "2.0", id: msg.id, result }));
+      }
       else if (msg.id !== undefined && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); }
     }
   });
   const request = (method, params) => new Promise((ok) => { const id = nextId++; pending.set(id, ok); send({ jsonrpc: "2.0", id, method, params }); });
   const caps = { elicitation: {} };
-  const envelope = { _meta: { "io.modelcontextprotocol/protocolVersion": MODERN,
-    "io.modelcontextprotocol/clientInfo": { name: "h16b-test", version: "0" }, "io.modelcontextprotocol/clientCapabilities": caps } };
+  const envelope = (extra = {}) => ({ _meta: { "io.modelcontextprotocol/protocolVersion": MODERN,
+    "io.modelcontextprotocol/clientInfo": { name: "h16b-test", version: "0" }, "io.modelcontextprotocol/clientCapabilities": caps }, ...extra });
   if (!modern) {
     await request("initialize", { protocolVersion: "2025-11-25", clientInfo: { name: "h16b-test", version: "0" }, capabilities: caps });
     send({ jsonrpc: "2.0", method: "notifications/initialized" });
   }
-  const call = async (args) => (await request("tools/call", { name: "check_schema", arguments: args, ...(modern ? envelope : {}) })).result;
+  const call = async (args, extra = {}) => (await request("tools/call", { name: "check_schema", arguments: args, ...(modern ? envelope(extra) : {}) })).result;
   return { s, call, asked, root, end: async () => { stdin.end(); await done; await s.close(); } };
 }
 const refusal = (r) => JSON.parse(r.content[0].text.slice(r.content[0].text.indexOf("\n\n") + 2));
@@ -125,3 +128,56 @@ for (const modern of [false, true]) {
     } finally { await h.end(); }
   });
 }
+
+/* T29-P3-C1495 med 1: a check sent while a fix's question is still open moves the last sent note, so the fix's notes are
+ * screened against it once the person says yes, just before the fix is sent. Either order pairs the two notes, as on
+ * base 1ae58828: here the check goes first and the fix is refused, nothing more sent. */
+const YES = { action: "accept", content: { apply: true } };
+const until = async (ok) => { for (let i = 0; i < 500 && !ok(); i += 1) await new Promise((r) => setTimeout(r, 10)); assert.ok(ok()); };
+
+test("C1495 med 1 (2025 elicitation): a check sent while the fix's question is open pairs with the fix's note on the yes", async () => {
+  let release;
+  const gate = new Promise((ok) => { release = ok; });
+  const h = await harness({ answer: () => gate });
+  try {
+    const fix = h.call({ ...FIX, concerns: [concern(SEED)] });
+    await until(() => h.asked.length === 1);
+    assert.equal(h.s.calls.length, 0, "nothing sent before the yes");
+    const check = await h.call({ goal: "check", session: SESSION, concerns: [concern(VALUE)] });
+    assert.equal(check.isError, undefined, JSON.stringify(check));
+    assert.deepEqual(sentNotes(h.s), [VALUE]);
+    release(YES);
+    const two = await fix;
+    assert.equal(two.isError, true, JSON.stringify(two));
+    assert.equal(refusal(two).error, "note_refused");
+    assert.deepEqual(sentNotes(h.s), [VALUE], "the mrn note is not sent after the value");
+  } finally { await h.end(); }
+});
+
+test("C1495 med 1 (2026-07-28): a check sent between confirm_fix and the yes pairs with the fix's note on the retry", async () => {
+  const h = await harness({ modern: true });
+  try {
+    const first = await h.call({ ...FIX, concerns: [concern(SEED)] });
+    assert.ok(first.inputRequests?.confirm_fix, JSON.stringify(first));
+    const check = await h.call({ goal: "check", session: SESSION, concerns: [concern(VALUE)] });
+    assert.equal(check.isError, undefined, JSON.stringify(check));
+    assert.deepEqual(sentNotes(h.s), [VALUE]);
+    const yes = await h.call({ ...FIX, concerns: [concern(SEED)] }, { inputResponses: { confirm_fix: YES } });
+    assert.equal(yes.isError, true, JSON.stringify(yes));
+    assert.equal(refusal(yes).error, "note_refused");
+    assert.deepEqual(sentNotes(h.s), [VALUE], "the mrn note is not sent after the value");
+  } finally { await h.end(); }
+});
+
+test("C1495 med 1 (2025 elicitation): with nothing sent in between, the yes sends the fix and its note once", async () => {
+  const h = await harness({ answer: YES });
+  try {
+    const two = await h.call({ ...FIX, concerns: [concern(SEED)] });
+    assert.equal(two.isError, undefined, JSON.stringify(two));
+    assert.ok(h.s.calls.length >= 1);
+    assert.ok(sentNotes(h.s).every((n) => n === SEED));
+    const three = await h.call({ goal: "check", session: SESSION, concerns: [concern(VALUE)] });
+    assert.equal(three.isError, true, JSON.stringify(three));
+    assert.equal(refusal(three).error, "note_refused", "the fix's note is the last sent note");
+  } finally { await h.end(); }
+});
