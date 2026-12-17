@@ -107,7 +107,10 @@ test("CL3: a project marked development at setup for its own entry gets its fix;
     assert.equal(ok.error, undefined, JSON.stringify(ok));
     assert.equal(s.calls.filter((c) => c.body.goal === "fix" && !c.body.select).length, 1, "A's fix went out");
     const n = s.calls.length;
-    const refused = await runCheck({ goal: "fix", session, finding_ids: ids }, { roots: [b] });
+    // T29 CL8: A's session is never used for B (another project folder), so B's fix goes on B's own session.
+    const otherRoot = await runCheck({ goal: "fix", session, finding_ids: ids }, { roots: [b] });
+    assert.equal(otherRoot.error, "session_other_root");
+    const refused = await runCheck({ goal: "fix", session: "ps_bbbbbbbbbbbbbbbbbbbbbb", finding_ids: ids }, { roots: [b] });
     assert.equal(refused.error, "fix_not_development");
     assert.ok(refused.next_step.includes("marked production"));
     assert.equal(s.calls.length, n, "B's fix sent nothing");
