@@ -14,7 +14,7 @@ import { makeRunCheck, MAX_ROWS, RECORD_INPUT_SCHEMA, RECORD_NAME, RECORD_TOOL, 
   withRowsRefused } from "../lib/inspector/tool.mjs";
 import { writeToken } from "../lib/inspector/auth.mjs";
 import { loadRules } from "../lib/inspector/rules.mjs";
-import { EVALUATE_OK, stub } from "./stub-evaluator.mjs";
+import { EVALUATE_OK, knownSessions, stub } from "./stub-evaluator.mjs";
 
 const Ajv = AjvModule.default ?? AjvModule;
 const RULES = loadRules(fileURLToPath(new URL("./fixtures/rules/", import.meta.url)));
@@ -37,7 +37,7 @@ async function setup(handler) {
   const configDir = join(temp("c641-rows-cfg-"), "custosa");
   const s = await stub(handler);
   writeToken(TOKEN, { configDir, host: new URL(s.url).origin });
-  const runCheck = makeRunCheck({ configDir, localOnly: false, buildOptions: quiet, stateEnv: {},
+  const runCheck = makeRunCheck({ sessions: knownSessions(), configDir, localOnly: false, buildOptions: quiet, stateEnv: {},
     evaluatorUrl: () => ({ url: s.url, origin: new URL(s.url).origin }), clientOptions: { sleep: async () => {} } });
   return { s, runCheck };
 }

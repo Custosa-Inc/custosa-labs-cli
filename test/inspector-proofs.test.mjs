@@ -23,7 +23,7 @@ import { buildFactDocuments } from "../lib/inspector/factdoc.mjs";
 import { proofBlocks, runProofs } from "../lib/inspector/catalog.mjs";
 import { writeToken } from "../lib/inspector/auth.mjs";
 import { loadRules } from "../lib/inspector/rules.mjs";
-import { EVALUATE_OK, stub } from "./stub-evaluator.mjs";
+import { EVALUATE_OK, knownSessions, stub } from "./stub-evaluator.mjs";
 
 const RULESET = { id: "2026-10-20.0123abcd", rules: loadRules(fileURLToPath(new URL("./fixtures/rules/", import.meta.url))), queries: [] };
 const TOKEN = `phisc_${"t".repeat(43)}`;
@@ -77,7 +77,7 @@ async function setup({ mark = "development", run = null, build = undefined } = {
   const s = await stub(handler);
   writeToken(TOKEN, { configDir, host: new URL(s.url).origin });
   const ran = [];
-  const runCheck = makeRunCheck({ configDir, localOnly: false, buildOptions: quiet, ...(build ? { build } : {}),
+  const runCheck = makeRunCheck({ sessions: knownSessions(), configDir, localOnly: false, buildOptions: quiet, ...(build ? { build } : {}),
     environmentFor: () => ({ environment: { value: typeof mark === "function" ? mark() : mark, source: "setup" }, note: null }),
     runProofs: async (proofs, opts) => { ran.push({ proofs, opts }); return run ? run(proofs) : proofs.map((p) => ({ object_id: p.object_id, proof_id: p.proof_id, result: "pass" })); },
     evaluatorUrl: () => ({ url: s.url, origin: new URL(s.url).origin }), clientOptions: { sleep: async () => {} } });

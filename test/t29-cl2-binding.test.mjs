@@ -21,7 +21,7 @@ import { runDoctor } from "../lib/doctor.mjs";
 import { makeRunCheck } from "../lib/inspector/tool.mjs";
 import { writeToken } from "../lib/inspector/auth.mjs";
 import { NAME, VERSION } from "../lib/clients.mjs";
-import { EVALUATE_OK, stub } from "./stub-evaluator.mjs";
+import { EVALUATE_OK, knownSessions, stub } from "./stub-evaluator.mjs";
 
 const temp = (prefix) => realpathSync(mkdtempSync(join(tmpdir(), prefix)));
 const NOWHERE = (db) => `host=127.0.0.1\nport=1\ndbname=${db}\nuser=phisc_ro\npassword=x\n`;
@@ -220,7 +220,7 @@ test("CL2: fix proofs run on the project's own entry", async () => {
   });
   writeToken(`phisc_${"t".repeat(43)}`, { configDir, host: new URL(s.url).origin });
   const ran = [];
-  const runCheck = makeRunCheck({ configDir, localOnly: false,
+  const runCheck = makeRunCheck({ sessions: knownSessions(), configDir, localOnly: false,
     buildOptions: { ruleset: { id: "2026-10-20.0123abcd", rules: [], queries: [] },
       collectCatalog: async () => ({ status: "not_run", count: 0, reason: "service_missing", preflight: null, queries: [] }),
       collectPlatform: async () => ({ provider: null, status: "not_run", reason: "no_token", settings: {} }) },

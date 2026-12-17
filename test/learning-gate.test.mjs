@@ -13,7 +13,7 @@ import { readTexts } from "../lib/inspector/concerns.mjs";
 import { writeToken } from "../lib/inspector/auth.mjs";
 import { loadRules } from "../lib/inspector/rules.mjs";
 import { rulesFromDoc } from "../lib/screen.mjs";
-import { EVALUATE_OK, stub } from "./stub-evaluator.mjs";
+import { EVALUATE_OK, knownSessions, stub } from "./stub-evaluator.mjs";
 
 const FIXTURE = JSON.parse(readFileSync(new URL("./fixtures/screen-parity.5e907cf8.json", import.meta.url), "utf8"));
 const RULESET = { id: "2026-10-20.0123abcd", rules: loadRules(fileURLToPath(new URL("./fixtures/rules/", import.meta.url))), queries: [] };
@@ -72,7 +72,7 @@ test("while learning is off, no note leaves; a concern sends note_kept_local and
   const configDir = join(temp("gate-cfg-"), "custosa");
   const s = await stub(() => ({ status: 200, json: RAISED }));
   writeToken(TOKEN, { configDir, host: new URL(s.url).origin });
-  const runCheck = makeRunCheck({ configDir, localOnly: false, buildOptions: quiet, noteRules: rulesFromDoc(FIXTURE.doc, FIXTURE.sets),
+  const runCheck = makeRunCheck({ sessions: knownSessions(), configDir, localOnly: false, buildOptions: quiet, noteRules: rulesFromDoc(FIXTURE.doc, FIXTURE.sets),
     evaluatorUrl: () => ({ url: s.url, origin: new URL(s.url).origin }), clientOptions: { sleep: async () => {} } });
   try {
     const out = await runCheck({ goal: "check", session: SESSION, verdicts: [verdict], concerns: [{ ...META, note: NOTE }] }, { roots: [root] });
@@ -92,7 +92,7 @@ test("End to end: an answer that says learning: on lets the session's next notes
   const said = ["on", "on", "off", "off"];
   const s = await stub(() => ({ status: 200, json: { ...RAISED, learning: said.shift() } }));
   writeToken(TOKEN, { configDir, host: new URL(s.url).origin });
-  const runCheck = makeRunCheck({ configDir, localOnly: false, buildOptions: quiet, noteRules: rulesFromDoc(FIXTURE.doc, FIXTURE.sets),
+  const runCheck = makeRunCheck({ sessions: knownSessions(), configDir, localOnly: false, buildOptions: quiet, noteRules: rulesFromDoc(FIXTURE.doc, FIXTURE.sets),
     evaluatorUrl: () => ({ url: s.url, origin: new URL(s.url).origin }), clientOptions: { sleep: async () => {} } });
   const PLAIN = "The handler logs the whole row.";
   const call = () => runCheck({ goal: "check", session: SESSION, verdicts: [verdict], concerns: [{ ...META, note: PLAIN }] }, { roots: [root] });
