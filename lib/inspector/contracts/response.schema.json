@@ -7865,6 +7865,11 @@
                 "type": "integer",
                 "minimum": 0
               },
+              "id": {
+                "type": "string",
+                "maxLength": 600,
+                "description": "T29 GA1: the refused member of a group answer."
+              },
               "reason": {
                 "enum": [
                   "unknown_record",
@@ -7887,6 +7892,15 @@
               }
             }
           }
+        },
+        "covered": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "string",
+            "maxLength": 600
+          },
+          "description": "T29 GA1: the members of group answers that were kept."
         }
       }
     }
