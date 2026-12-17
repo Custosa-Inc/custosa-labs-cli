@@ -297,7 +297,7 @@ test("the input schema takes the fact document contract's answers, sessions and 
   const result = new AjvModule.default({ strict: true }).compile(RESULT_INPUT_SCHEMA);
   assert.ok(guidance({ goal: "explain", practice_id: "access-audit-log" }));
   assert.ok(result({ session: "ps_abcdefghij_-KLMNOPQRST", select: { list: "state.to_commit#3" }, part: "detail" }));
-  assert.ok(!result({ select: { state: "fail" } }), "a read needs its session");
+  assert.ok(result({ select: { state: "fail" } }), "T29 CL8: a read without a session reads the root's last session");
   assert.ok(!result({ session: "ps_abcdefghij_-KLMNOPQRST", select: { state: "fail", practice: "rls-enabled" } }), "one selector");
   assert.ok(!result({ session: "ps_abcdefghij_-KLMNOPQRST", select: { state: "fail" }, page: 2 }), "no page");
 

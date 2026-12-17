@@ -14,7 +14,7 @@ import { writeToken } from "../lib/inspector/auth.mjs";
 import { loadRules } from "../lib/inspector/rules.mjs";
 import { environmentFor as realEnvironmentFor, markKey, serviceFingerprint, writeEnvironment } from "../lib/inspector/environment.mjs";
 import { buildFactDocuments } from "../lib/inspector/factdoc.mjs";
-import { EVALUATE_OK, stub } from "./stub-evaluator.mjs";
+import { EVALUATE_OK, knownSessions, stub } from "./stub-evaluator.mjs";
 
 const RULESET = { id: "2026-10-20.0123abcd", rules: loadRules(fileURLToPath(new URL("./fixtures/rules/", import.meta.url))), queries: [] };
 const temp = (prefix) => realpathSync(mkdtempSync(join(tmpdir(), prefix)));
@@ -48,7 +48,8 @@ async function setup(environmentFor, extra = {}) {
   const s = await stub((call) => ({ status: 200, json: { ...EVALUATE_OK, goal: call.body.goal } }));
   writeToken(`phisc_${"t".repeat(43)}`, { configDir, host: new URL(s.url).origin });
   let builds = 0;
-  const runCheck = makeRunCheck({ configDir, localOnly: false, buildOptions: quiet, environmentFor, ...extra,
+  // the tests send EVALUATE_OK.session by name mid-session: the root takes it as its own (T29 CL8, knownSessions)
+  const runCheck = makeRunCheck({ sessions: knownSessions(), configDir, localOnly: false, buildOptions: quiet, environmentFor, ...extra,
     build: async (roots, opts) => { builds++; return buildFactDocuments(roots, opts); },
     evaluatorUrl: () => ({ url: s.url, origin: new URL(s.url).origin }), clientOptions: { sleep: async () => {} } });
   return { s, runCheck, configDir, builds: () => builds };

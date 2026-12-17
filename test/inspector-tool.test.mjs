@@ -14,7 +14,7 @@ import { writeToken } from "../lib/inspector/auth.mjs";
 import { loadRules } from "../lib/inspector/rules.mjs";
 import { validateFactDocument } from "../lib/inspector/schema.mjs";
 import { hashed } from "../lib/inspector/ids.mjs";
-import { EVALUATE_OK, stub } from "./stub-evaluator.mjs";
+import { EVALUATE_OK, knownSessions, stub } from "./stub-evaluator.mjs";
 
 const RULES = loadRules(fileURLToPath(new URL("./fixtures/rules/", import.meta.url)));
 const RULESET = { id: "2026-10-20.0123abcd", rules: RULES, queries: [] };
@@ -41,7 +41,7 @@ async function setup(handler = () => ({ status: 200, json: EVALUATE_OK }), { sig
   if (signedIn) writeToken(TOKEN, { configDir, host: new URL(s.url).origin });
   const builds = [];
   const runCheck = makeRunCheck({
-    configDir, localOnly: false, buildOptions: quiet,
+    sessions: knownSessions(), configDir, localOnly: false, buildOptions: quiet,
     evaluatorUrl: () => ({ url: s.url, origin: new URL(s.url).origin }), clientOptions: { sleep: async () => {} },
     build: async (roots, opts) => { builds.push(opts); return (await import("../lib/inspector/factdoc.mjs")).buildFactDocuments(roots, opts); },
     ...deps,
@@ -137,7 +137,8 @@ test("fix sends finding_ids; verify sends none and refuses them; advice and get_
     await runCheck({ goal: "check", session: "ps_abcdefghijklmnopqrstuv", select: { practice: "rls-forced" }, part: "fix" }, { roots: [root] });
     assert.deepEqual(s.calls[3].body, { goal: "check", session: "ps_abcdefghijklmnopqrstuv", select: { practice: "rls-forced" }, part: "fix" });
     await runCheck({ goal: "pattern", stack: "nextjs-supabase", need: "audit-log" }, { roots: [root] });
-    assert.deepEqual(s.calls[4].body, { goal: "pattern", stack: "nextjs-supabase", need: "audit-log" });
+    // T29 CL8: advice without a session goes on in the root's last session (the fix call's)
+    assert.deepEqual(s.calls[4].body, { goal: "pattern", session: "ps_abcdefghijklmnopqrstuv", stack: "nextjs-supabase", need: "audit-log" });
     await runCheck({ goal: "plan", entities: [{ name: "patients", columns: [{ name: "dob" }, { name: "first name" }] }] }, { roots: [root] });
     assert.equal(s.calls[5].body.goal, "plan");
     assert.equal(s.calls[5].body.entities[0], "patients");
@@ -146,7 +147,8 @@ test("fix sends finding_ids; verify sends none and refuses them; advice and get_
     assert.equal(builds.length, n, "no facts collected for get_result or advice");
     // Missing inputs are answered locally, nothing sent.
     const before = s.calls.length;
-    assert.equal((await runCheck({ goal: "check", select: { state: "fail" } }, { roots: [root] })).next_step, TOOL_ERRORS.needs_session);
+    // T29 CL8: a get_result without a session reads the root's last one; a root with none is refused
+    assert.equal((await runCheck({ goal: "check", select: { state: "fail" } }, { roots: [repo()] })).next_step, TOOL_ERRORS.needs_session);
     assert.equal((await runCheck({ goal: "explain" }, { roots: [root] })).next_step, TOOL_ERRORS.explain_needs_input);
     assert.equal(s.calls.length, before);
   } finally { await s.close(); }
@@ -403,8 +405,12 @@ test("verdicts: the assistant's, sent with the session on check and verify only,
     await runCheck({ goal: "check", session: "ps_abcdefghijklmnopqrstuv", verdicts: [v] }, { roots: [root] });
     assert.deepEqual(s.calls[0].body.verdicts, [v]);
     assert.equal((await runCheck({ goal: "fix", session: "ps_abcdefghijklmnopqrstuv", verdicts: [v] }, { roots: [root] })).next_step, TOOL_ERRORS.verdicts_need_check);
-    assert.equal((await runCheck({ goal: "check", verdicts: [v] }, { roots: [root] })).next_step, TOOL_ERRORS.verdicts_need_session);
+    // T29 CL8: without a session, verdicts go with the root's last one; a root with none refuses them
+    assert.equal((await runCheck({ goal: "check", verdicts: [v] }, { roots: [repo()] })).next_step, TOOL_ERRORS.verdicts_need_session);
     assert.equal(s.calls.length, 1);
+    await runCheck({ goal: "check", verdicts: [v] }, { roots: [root] });
+    assert.equal(s.calls[1].body.session, "ps_abcdefghijklmnopqrstuv");
+    assert.deepEqual(s.calls[1].body.verdicts, [v]);
   } finally { await s.close(); }
 });
 
@@ -609,6 +615,7 @@ test("Issued questions are kept for the last 100 sessions; the oldest is dropped
   try {
     for (let i = 0; i <= 100; i++) await runCheck({ goal: "check", session: session(i), select: { list: "questions.a-b" } }, { roots: [root] });
     const answer = { object_id: "a-b@one", question_id: "location", answer: "here", location: "src/db.ts:1" };
+    // the root takes each session as its own (knownSessions in setup): T29 CL8 refuses one a root never gave
     for (const i of [0, 1, 100]) await runCheck({ goal: "check", session: session(i), answers: [answer] }, { roots: [root] });
     assert.deepEqual(builds.map((b) => b.answers[0].expects), [undefined, ["call", "function"], ["call", "function"]]);
     assert.equal(s.calls.length, 104);
@@ -936,7 +943,7 @@ test("T29 o2: get_result replaces get_result_page, and no tool takes page, resen
     for (const k of ["page", "resend", "target"]) assert.ok(!Object.hasOwn(t.inputSchema.properties, k), `${t.name} takes ${k}`);
   }
   const input = TOOLS[2].inputSchema;
-  assert.deepEqual([...input.required].sort(), ["select", "session"]);
+  assert.deepEqual([...input.required].sort(), ["select"]); // T29 CL8: session is optional
   const select = input.properties.select;
   assert.deepEqual(Object.keys(select.properties).sort(),
     ["advice", "file", "finding", "list", "practice", "severity", "state", "table"]);
