@@ -5,7 +5,7 @@
  * Google key) and supabase/.env:3, a Postgres URL that is only in history (commit 32fb313). Core's result now names
  * all 4 (its CN3 branch). The report printed each evidence item as source, id and location, so the history one read
  * as a place in today's supabase/.env, where line 3 is blank, and its commit was dropped. Now it says the secret is
- * in git history only, names the commit, and says the current file does not hold it at that line.
+ * in git history, names the commit, and says the current file may still hold it (C1460 med 1).
  * renderReport alone, on a line in the shape of core's list export. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
