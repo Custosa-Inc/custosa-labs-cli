@@ -63,8 +63,8 @@ test("A declined fix makes no evaluator call and says so", async () => {
 // collapsed tool row, so a decline may be a question the person never saw. Every decline, the 2025 call and the
 // 2026-07-28 retry alike, says so in the text and in next_step, and still makes no evaluator call.
 test("A declined fix says to call again if the person missed the question", async () => {
-  for (const [modern, extra] of [[false, {}], [true, { inputResponses: { confirm_fix: { action: "cancel" } } }]]) {
-    const h = harness({ elicitation: true, answer: { action: "cancel" }, modern });
+  for (const [modern, extra] of [[false, {}], [true, { inputResponses: { confirm_fix: { action: "decline" } } }]]) {
+    const h = harness({ elicitation: true, answer: { action: "decline" }, modern });
     await h.open();
     const r = await h.call({ goal: "fix" }, extra);
     assert.equal(h.fetches.length, 0);
@@ -124,6 +124,76 @@ test("An unanswered fix question says no one could be asked, never that the pers
     const r = await h.call({ goal: "fix" });
     assert.match(r.content[0].text, /The person did not approve fixes/, JSON.stringify(answer));
     assert.equal(r.structuredContent.confirmed_by, "person", JSON.stringify(answer));
+    await h.end();
+  }
+});
+
+// T29 CN9b (T29-P3-C1462 low 1): accept with no boolean apply is no answer, not the person's no, on the 2025 call and
+// the 2026-07-28 retry alike. Decline and accept with no stay the person's no; accept with yes stays a yes.
+test("An accept with no apply answer reads as unanswered, on both paths", async () => {
+  const cases = [
+    [false, { action: "accept" }, {}],
+    [true, null, { inputResponses: { confirm_fix: { action: "accept" } } }],
+  ];
+  for (const [modern, answer, extra] of cases) {
+    const h = harness({ elicitation: true, answer, modern });
+    await h.open();
+    const r = await h.call({ goal: "fix" }, extra);
+    const what = JSON.stringify({ modern, answer, extra });
+    assert.equal(h.fetches.length, 0, what);
+    assert.equal(r.structuredContent.charged_units, 0, what);
+    assert.equal(r.structuredContent.confirmed_by, "no_one", what);
+    assert.match(r.content[0].text, /no one could be asked/i, what);
+    assert.doesNotMatch(r.content[0].text, /did not approve/, what);
+    await h.end();
+  }
+  const real = [
+    [false, { action: "decline" }, {}, "person"],
+    [false, { action: "accept", content: { apply: false } }, {}, "person"],
+    [true, null, { inputResponses: { confirm_fix: { action: "decline" } } }, "person"],
+    [true, null, { inputResponses: { confirm_fix: { action: "accept", content: { apply: false } } } }, "person"],
+  ];
+  for (const [modern, answer, extra] of real) {
+    const h = harness({ elicitation: true, answer, modern });
+    await h.open();
+    const r = await h.call({ goal: "fix" }, extra);
+    const what = JSON.stringify({ modern, answer, extra });
+    assert.equal(h.fetches.length, 0, what);
+    assert.match(r.content[0].text, /The person did not approve fixes/, what);
+    assert.equal(r.structuredContent.confirmed_by, "person", what);
+    await h.end();
+  }
+  for (const [modern, answer, extra] of [
+    [false, { action: "accept", content: { apply: true } }, {}],
+    [true, null, { inputResponses: { confirm_fix: { action: "accept", content: { apply: true } } } }],
+  ]) {
+    const h = harness({ elicitation: true, answer, modern });
+    await h.open();
+    const r = await h.call({ goal: "fix" }, extra);
+    assert.equal(h.fetches.length, 1, JSON.stringify({ modern }));
+    assert.equal(r.structuredContent.confirmed_by, "person", JSON.stringify({ modern }));
+    await h.end();
+  }
+});
+
+// T29 CN9b (T29-P3-C1462 low 2): no one answered, so "if you missed the question, call again" would invite a re-ask
+// loop in a run where no one can answer. The unanswered next_step is one clear sentence with no such note.
+test("The unanswered next step is one sentence and never says to call again for a missed question", async () => {
+  const cases = [
+    [false, { action: "cancel" }, {}],
+    [true, null, { inputResponses: { confirm_fix: { action: "cancel" } } }],
+  ];
+  for (const [modern, answer, extra] of cases) {
+    const h = harness({ elicitation: true, answer, modern });
+    await h.open();
+    const r = await h.call({ goal: "fix" }, extra);
+    const what = JSON.stringify({ modern });
+    const next = r.structuredContent.next_step;
+    assert.doesNotMatch(r.content[0].text, /missed the question/i, what);
+    assert.doesNotMatch(r.structuredContent.local_notes.join(" "), /call again/i, what);
+    assert.match(next, /^[^.;]+\.$/, `${what} ${next}`);
+    assert.match(next, /ask the person in chat/i, what);
+    assert.match(next, /only if they/i, what);
     await h.end();
   }
 });
