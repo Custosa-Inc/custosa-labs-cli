@@ -13,7 +13,7 @@ import { INPUT_SCHEMA, locationProblem } from "../lib/inspector/tool.mjs";
 import { makeRunCheck } from "../lib/inspector/tool.mjs";
 import { buildFactDocuments, checkDocument } from "../lib/inspector/factdoc.mjs";
 import { writeToken } from "../lib/inspector/auth.mjs";
-import { EVALUATE_OK, stub } from "./stub-evaluator.mjs";
+import { EVALUATE_OK, knownSessions, stub } from "./stub-evaluator.mjs";
 
 const call = (a) => ({ goal: "check", session: "ps_abcdefghijklmnopqrstuv",
   answers: [{ object_id: "a-b@one", question_id: "location", ...a }] });
@@ -115,7 +115,8 @@ test("a check with a wide problem answer is sent, not refused as document_invali
   const configDir = join(realpathSync(mkdtempSync(join(tmpdir(), "nz3-run-cfg-"))), "custosa");
   const s = await stub(() => ({ status: 200, json: { ...EVALUATE_OK } }));
   writeToken(`phisc_${"t".repeat(43)}`, { configDir, host: new URL(s.url).origin });
-  const runCheck = makeRunCheck({ configDir, localOnly: false, stateEnv: {},
+  // the check sends EVALUATE_OK.session by name: the root takes it as its own (T29 CL8, knownSessions)
+  const runCheck = makeRunCheck({ sessions: knownSessions(), configDir, localOnly: false, stateEnv: {},
     evaluatorUrl: () => ({ url: s.url, origin: new URL(s.url).origin }), clientOptions: { sleep: async () => {} },
     environmentFor: () => ({ environment: { value: "unknown", source: "setup" }, note: null }),
     build: (roots, opts) => buildFactDocuments(roots, { ...opts, ...STUB_COLLECTORS }) });
