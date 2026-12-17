@@ -1,5 +1,5 @@
 {
-  "ruleset_id": "2026-12-17.5c0100ec",
+  "ruleset_id": "2026-12-17.f15c7bd6",
   "min_engine": "0.45.3",
   "files": [
     {
@@ -760,7 +760,7 @@
     },
     {
       "path": "rules/inbound-webhooks-verified/javascript-express.yml",
-      "sha256": "73cdbeb80ec4c1970e255da98005856d75e1058fa7719804af97eaf55394dffb"
+      "sha256": "f52fbbe93ef021eb1c81cb98ecf1675ef2c5c34acd7ed9465a07e7d7d6779a50"
     },
     {
       "path": "rules/inbound-webhooks-verified/javascript-generic.yml",
@@ -768,7 +768,7 @@
     },
     {
       "path": "rules/inbound-webhooks-verified/javascript-nextjs.yml",
-      "sha256": "f084433188dd537704b102cca9ebaa9c60648313e44bd5a946836371dc114aeb"
+      "sha256": "f2cdfc6d402d6a24b085d8131603a1b1ea5556780333a10541f6ef4b29c0e24f"
     },
     {
       "path": "rules/inbound-webhooks-verified/kotlin-spring.yml",
@@ -784,15 +784,15 @@
     },
     {
       "path": "rules/inbound-webhooks-verified/python-django.yml",
-      "sha256": "2bbefe860da46ed65e8d00ad7db9ef9974a3ad0bbc5ded6ed6101e9d4bbb2ec1"
+      "sha256": "3840e3a100507703a34d0eaa4c4540dd6d6587741c4bc0884a62b2b37e9cab38"
     },
     {
       "path": "rules/inbound-webhooks-verified/python-fastapi.yml",
-      "sha256": "e7f4645bfe55c39b25cbf47d49c1afdfe9e9015839d7988fb835051be00c0570"
+      "sha256": "a05d4be5c906da0c7978030e1d84208b2ab9443631304155f23511a22b32ecae"
     },
     {
       "path": "rules/inbound-webhooks-verified/python-flask.yml",
-      "sha256": "e83b91a5f46eae2c1f5f47d40aa2a046b0c4c6a252b0fc449e8cd4c7da687ac2"
+      "sha256": "e6f68370eb9f4e90c55dea20324c8bd3c4b43dee6fc59e2a5510a778f737d740"
     },
     {
       "path": "rules/inbound-webhooks-verified/python-generic.yml",
@@ -808,11 +808,11 @@
     },
     {
       "path": "rules/inbound-webhooks-verified/tsx-nextjs.yml",
-      "sha256": "c6fa7a06c43b6969499d211516bbf7bbd461785dea200e30b86c99eabde9505e"
+      "sha256": "d71f82902656434f63f2a3690684bcb616743535d6b4769b3eaac460f29c9dab"
     },
     {
       "path": "rules/inbound-webhooks-verified/typescript-express.yml",
-      "sha256": "ffc0e744f326b3686c5af8b2d44f6ca074ecb09945563fc378059df3da3f7cd7"
+      "sha256": "c3ecc8dd8e622ba3d6c90a94b43a0cff65ea2b051257cb2e541aafd80a8e5891"
     },
     {
       "path": "rules/inbound-webhooks-verified/typescript-generic.yml",
@@ -820,11 +820,11 @@
     },
     {
       "path": "rules/inbound-webhooks-verified/typescript-nestjs.yml",
-      "sha256": "30982ca69e278d5629f8dce31f03acc54ff74fde720ab6f97fe2bd979b6ecb7a"
+      "sha256": "d6543b48a867dd643c426d1e077b607a713b494f3df721f3c121dd2965e17662"
     },
     {
       "path": "rules/inbound-webhooks-verified/typescript-nextjs.yml",
-      "sha256": "616c75b3d03df44ec88fc6e9ff0ff30e21a4f5c3f8bf5bc3e340128b8fb04689"
+      "sha256": "1b73e5e707b8825984c381d2d4b28a7dc8d5373654c2397c4c3fa7846b163775"
     },
     {
       "path": "rules/minimal-columns-to-client/javascript-expo.yml",
@@ -832,7 +832,7 @@
     },
     {
       "path": "rules/minimal-columns-to-client/javascript-nextjs.yml",
-      "sha256": "1389a0fc39c9aeee4f41f11912690dd28fa212adae666be4bf5e848e3b294881"
+      "sha256": "3b88271c7a6b72c6ee76844a8027f46b84c5fd91984211cec7b13f2f7fa7118c"
     },
     {
       "path": "rules/minimal-columns-to-client/tsx-expo.yml",
@@ -840,7 +840,7 @@
     },
     {
       "path": "rules/minimal-columns-to-client/tsx-nextjs.yml",
-      "sha256": "7ab63f4a887303b34e376c4887f62b1f87ee629fba601076329696246e9a2944"
+      "sha256": "6ccdcc71d7549c4a89a85c5a2c65789b016ac52447b9a39871df4a662a04cd62"
     },
     {
       "path": "rules/minimal-columns-to-client/typescript-expo.yml",
@@ -848,7 +848,7 @@
     },
     {
       "path": "rules/minimal-columns-to-client/typescript-nextjs.yml",
-      "sha256": "5bb0499c21a4e8e3fb2710e1453c430b9b87e2dab95538849a0fb5620b20f336"
+      "sha256": "9b9404cf47101fba3878a5455e207432de45ebc5de68f34430f8cfd1a63a4bda"
     },
     {
       "path": "rules/mobile-keychain-storage/java-generic.yml",
@@ -1654,7 +1654,7 @@
     },
     {
       "path": "contracts/response.schema.json",
-      "sha256": "2866e0a73a39afa6f930664e62306083872279be7a2a6e2ef8fb8c4142fe2d5e"
+      "sha256": "eef2a81be6a0761b5973452b2a8a5b44e28f0715613e9f0296e055734305ad4a"
     },
     {
       "path": "contracts/safe_words.txt",
