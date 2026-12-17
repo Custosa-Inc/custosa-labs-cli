@@ -975,7 +975,7 @@ test("v2: any write privilege on any relation, in any schema, through any route,
   assert.equal(r.preflight.passed, true); assert.equal(r.preflight.writable_tables, 0);
 });
 
-const V2_SCHEMA = JSON.parse(readFileSync(new URL("./fixtures/contracts/fact_document.schema.7f807e83.json", import.meta.url), "utf8"));
+const V2_SCHEMA = JSON.parse(readFileSync(new URL("./fixtures/contracts/fact_document.schema.cb154221.json", import.meta.url), "utf8"));
 const Ajv2020 = Ajv2020Module.default ?? Ajv2020Module;
 const v2ajv = new Ajv2020({ strict: false, allErrors: true });
 v2ajv.addSchema(V2_SCHEMA);
@@ -1084,14 +1084,15 @@ test("v2: the new queries and the parsed policies, end to end, fit the v2 schema
     const cons = Object.fromEntries(q.constraints.map((c) => [c.constraint_name, c]));
     // NOT VALID constraints still bind every new or changed row: kept.
     assert.equal(cons.notes_tenant_ok.type, "check");
-    assert.deepEqual(cons.orders_email_fk, { schema_name: "app", table_name: "orders", constraint_name: "orders_email_fk", type: "foreign", columns: ["email"], expression: false, partial: false, referenced_table: "app.customers" });
+    assert.deepEqual(cons.orders_email_fk, { schema_name: "app", table_name: "orders", constraint_name: "orders_email_fk", type: "foreign", columns: ["email"], expression: false, partial: false, referenced_table: "app.customers", referenced_columns: ["email"] });
     // A ready but invalid unique index (a failed concurrent build) still enforces on writes: kept; one not ready: left out.
     assert.deepEqual(pick(cons.orders_code_invalid, ["type", "columns"]), { type: "unique_index", columns: ["id", "code"] });
     assert.equal(cons.orders_ref_not_ready, undefined);
-    assert.deepEqual(cons.notes_pkey, { schema_name: "app", table_name: "notes", constraint_name: "notes_pkey", type: "primary", columns: ["id"], expression: false, partial: false, referenced_table: null });
+    assert.deepEqual(cons.notes_pkey, { schema_name: "app", table_name: "notes", constraint_name: "notes_pkey", type: "primary", columns: ["id"], expression: false, partial: false, referenced_table: null, referenced_columns: null });
     assert.deepEqual(cons.notes_body_len.columns, ["body"]);
     assert.equal(cons.links_note_id_fkey.referenced_table, "app.notes");
-    assert.deepEqual(cons.links_slug, { schema_name: "app", table_name: "links", constraint_name: "links_slug", type: "unique_index", columns: ["slug"], expression: false, partial: false, referenced_table: null });
+    assert.deepEqual(cons.links_note_id_fkey.referenced_columns, ["id"]); // T29 FX2: the key's referenced columns
+    assert.deepEqual(cons.links_slug, { schema_name: "app", table_name: "links", constraint_name: "links_slug", type: "unique_index", columns: ["slug"], expression: false, partial: false, referenced_table: null, referenced_columns: null });
     assert.deepEqual(pick(cons.links_lower_other, ["type", "columns", "expression", "partial"]), { type: "unique_index", columns: [], expression: true, partial: true });
     assert.deepEqual(q.realtime_publication, [{ publication: "supabase_realtime", schema_name: "app", table_name: "notes" }]);
     const conn = q.connected_roles.filter((x) => x.role_name === "app_user");
