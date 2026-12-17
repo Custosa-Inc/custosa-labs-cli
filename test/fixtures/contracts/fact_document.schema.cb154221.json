@@ -8200,7 +8200,7 @@
       ]
     },
     "row_constraints": {
-      "description": "pg_constraint on tables outside the catalog, plus unique indexes that back no constraint as type unique_index (constraint_name is the index name). columns: the plain key columns in key order (for check, the columns it references). expression: some key part is an expression, so columns is not the whole key. partial: a partial index (WHERE), so it doesn't hold for every row. referenced_table: the table a foreign key references, null for every other type. NOT VALID constraints are kept (they hold for new rows); a unique index is left out only while indisready is false, and a partitioned table's ON ONLY unique index or constraint while it is invalid (relkind I).",
+      "description": "pg_constraint on tables outside the catalog, plus unique indexes that back no constraint as type unique_index (constraint_name is the index name). columns: the plain key columns in key order (for check, the columns it references). expression: some key part is an expression, so columns is not the whole key. partial: a partial index (WHERE), so it doesn't hold for every row. referenced_table: the table a foreign key references, null for every other type. NOT VALID constraints are kept (they hold for new rows); a unique index is left out only while indisready is false, and a partitioned table's ON ONLY unique index or constraint while it is invalid (relkind I). referenced_columns (T29 FX2): for a foreign key, the columns of referenced_table it points at, in key order; null for every other type. Absent (an older CLI) is not read: no owner route is built through the key.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -8256,6 +8256,20 @@
               "type": "null"
             }
           ]
+        },
+        "referenced_columns": {
+          "anyOf": [
+            {
+              "type": "array",
+              "maxItems": 64,
+              "items": {
+                "$ref": "#/$defs/pg_name"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "allOf": [
@@ -8271,12 +8285,23 @@
             "properties": {
               "referenced_table": {
                 "$ref": "#/$defs/qualified_name"
+              },
+              "referenced_columns": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 64,
+                "items": {
+                  "$ref": "#/$defs/pg_name"
+                }
               }
             }
           },
           "else": {
             "properties": {
               "referenced_table": {
+                "type": "null"
+              },
+              "referenced_columns": {
                 "type": "null"
               }
             }
