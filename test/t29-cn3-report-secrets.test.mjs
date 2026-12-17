@@ -41,13 +41,17 @@ test("all 4 secrets of the result reach the report's evidence line", () => {
   for (const id of ["generic-app-secret", "postgres-url-remote-password", "google-api-key"]) assert.ok(line.includes(`\`secrets.${id}\``), id);
 });
 
-test("a history-only secret keeps its commit and says the current line does not hold it", () => {
+test("a history secret keeps its commit and never says the current file is clean", () => {
+  // T29-P3-C1460 med 1: the inspector never opens an untracked or ignored .env (nor a too-large, unreadable or
+  // time-cut file), so a secret committed, then untracked and ignored, is sent from history only while the file on
+  // disk still holds it. The line may not say the current file is clean; it says the file may still hold it.
   const line = evidenceLine(renderReport(record(), { now: new Date("2030-01-10T09:15:30Z") }));
   const items = line.slice("  - Evidence: ".length).split("; ");
   const hist = items.find((i) => i.includes("`supabase/.env:3`"));
   assert.ok(hist.includes(`commit \`${COMMIT}\``), hist);
-  assert.match(hist, /in git history only/);
-  assert.match(hist, /the current file does not hold it at this line/);
+  assert.match(hist, /found in git history/);
+  assert.match(hist, /the current file may still hold it/);
+  assert.doesNotMatch(line, /does not hold|history only|not hold it/);
   // a working-tree secret carries neither
   for (const i of items.filter((x) => x !== hist)) assert.doesNotMatch(i, /history|commit/, i);
 });
