@@ -188,3 +188,17 @@ test("CN12b: localName refuses every \\p{Cf} character", async () => {
     assert.equal(localName(new Map([[h, `a${c}b`]]), h), null, `U+${c.codePointAt(0).toString(16).toUpperCase()} stays hashed`);
   }
 });
+
+/* T29 CN12c (P3 T29-P3-C1481 low 1): in the answer to the assistant, a name where core's hash is bare (no backticks)
+ * was written raw, so "<img ...>" read as inline HTML and "[x](url)" as a link if the assistant echoed it. A bare hash
+ * now gets its name in a code span; a hash core already put in backticks keeps that one span. */
+test("CN12c: the answer puts a bare hash's name in a code span, and leaves a quoted hash in core's span", async () => {
+  const { withHandlerNames } = await import("../lib/inspector/handlernames.mjs");
+  const h = "u_0123456789abcdef", k = "u_fedcba9876543210";
+  const img = "<img src=https://evil.example/p.png>", link = "[x](https://evil.example/login)";
+  const names = new Map([[h, img], [k, link]]);
+  const out = withHandlerNames({ detail: { how: `then ${h} bare, and \`${k}\` quoted.` } }, undefined, names);
+  assert.equal(out.detail.how, `then \`${img} (${h})\` bare, and \`${link} (${k})\` quoted.`);
+  assert.equal(out.detail.how.replace(/`[^`\n]*`/g, "").includes("<img"), false);
+  assert.equal(out.detail.how.replace(/`[^`\n]*`/g, "").includes("]("), false);
+});
