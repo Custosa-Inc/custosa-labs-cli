@@ -1,8 +1,10 @@
 /* T29 tracker CN14 (P5 cold check T29-P5-C73, finding 17): each check or record answer ran to 44,000 to 52,000
- * characters. Measured on core's own answer (test/fixtures/report/check-done.json, page: 19,649 characters as JSON),
- * almost all of it is core's response passed through. What the inspector added was the summary, and most of that was a
- * verbatim copy of next_step (2,397 characters here), which the same result carries beside it. A long next_step is now
- * named in the summary, not copied; the response itself, every id and fact in it, is unchanged. */
+ * characters. Measured on core's own answer, almost all of it is core's response passed through. What the inspector
+ * added was the summary, and most of that was a verbatim copy of next_step, which the same result carries beside it.
+ * A long next_step is now named in the summary, not copied; the response itself, every id and fact in it, is unchanged.
+ * T29-P1-C943: the answer is core's check answer with the findings database (core cf976c64, page 1 as respond_full and
+ * api.py's index build it on the rules-off demo make_fixture2 used): 36,478 characters as JSON, next_step 2,839, and
+ * the records ledger in place of index.fails. On it the summary went from 4,038 characters to 1,260. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync } from "node:fs";
@@ -11,7 +13,7 @@ import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { startServer } from "../lib/inspector/server.mjs";
 
-const PAGE = JSON.parse(readFileSync(new URL("./fixtures/report/check-done.json", import.meta.url), "utf8")).page;
+const PAGE = JSON.parse(readFileSync(new URL("./fixtures/cn14/check-answer-fdb.json", import.meta.url), "utf8"));
 const PAGE_CHARS = JSON.stringify(PAGE).length;
 const SUMMARY_ROOM = 1_500; // the most the inspector's summary may add to core's answer on this check
 const repo = () => { const dir = realpathSync(mkdtempSync(join(tmpdir(), "custosa-cn14-"))); mkdirSync(join(dir, ".git")); return dir; };
@@ -44,17 +46,19 @@ async function call(clientName) {
   return res;
 }
 
-// every id and fact the answer names: finding, object, practice and question ids, and each count and state
+// every id the answer names: object, practice and question ids, the practices the records ledger counts, and the
+// session's own ids (the findings database's answer has no index.fails or index.open; its records ledger names them)
 const IDS = [...new Set([
-  ...PAGE.index.fails.flatMap((f) => [f.object_id, f.practice_id]),
   ...PAGE.index.questions.flatMap((q) => [q.object_id, q.practice_id, q.question_id]),
   ...PAGE.index.practices.map((p) => p.practice_id),
-  ...PAGE.index.open.map((o) => o.practice_id),
+  ...PAGE.records.by_practice.map((p) => p.practice_id),
   PAGE.session, PAGE.correlation_id, PAGE.ruleset_id, PAGE.registry_id,
 ].filter((x) => typeof x === "string"))];
 
-test("CN14: the fixture is a real-sized check answer with ids to keep", () => {
+test("CN14: the fixture is a real-sized findings-database check answer with ids to keep", () => {
   assert.ok(PAGE_CHARS > 15_000, String(PAGE_CHARS));
+  assert.ok(PAGE.records.records > 0 && Array.isArray(PAGE.records.by_practice), "the records ledger is there");
+  assert.equal(PAGE.index.fails, undefined, "no index.fails: the findings database removed it");
   assert.ok(PAGE.next_step.length > 2_000, String(PAGE.next_step.length));
   assert.ok(IDS.length > 20, String(IDS.length));
 });
@@ -78,5 +82,9 @@ test("CN14: a text-only client's text is the summary and the whole response, at 
   assert.ok(text.length <= PAGE_CHARS + SUMMARY_ROOM, `text ${text.length} characters, core's answer ${PAGE_CHARS}`);
   assert.deepEqual(JSON.parse(text.split("\n").at(-1)), PAGE);
   assert.deepEqual(res.structuredContent, PAGE);
-  assert.equal(text.split(PAGE.next_step).length - 1, 1, "next_step is in the text once");
+  // the findings database's next_step holds quotes, so in the response's JSON line it is escaped: count that form, and
+  // the plain form must not be in the summary lines either
+  const inJson = JSON.stringify(PAGE.next_step).slice(1, -1);
+  assert.equal(text.split(inJson).length - 1, 1, "next_step is in the text once, inside the response");
+  assert.ok(!text.split("\n").slice(0, -1).join("\n").includes(PAGE.next_step), "the summary doesn't copy next_step");
 });

@@ -1,13 +1,13 @@
 /* T29 CN14b (P3 review T29-P3-C1465 low 1): on a multi-root answer ({results: [{root, response}]}) there is no
  * top-level next_step, so each long root's summary points to its own: results[i].response.next_step, with i the
- * root's index in results. A one-root answer keeps CN14's pointer. Built from core's check-done.json fixture, as
- * P3's probe was; no service is called. */
+ * root's index in results. A one-root answer keeps CN14's pointer. Built from core's own check answer (P3's probe
+ * used check-done.json; since T29-P1-C943 it is the findings database's answer, fixtures/cn14); no service is called. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { NEXT_STEP_POINTER, summaryText, textFor } from "../lib/inspector/server.mjs";
 
-const PAGE = JSON.parse(readFileSync(new URL("./fixtures/report/check-done.json", import.meta.url), "utf8")).page;
+const PAGE = JSON.parse(readFileSync(new URL("./fixtures/cn14/check-answer-fdb.json", import.meta.url), "utf8"));
 const SHORT = "Answer the open questions, then call check_schema again.";
 const multi = (roots) => ({ results: roots.map((response, i) => ({ root: i, nested: i ? `packages/app${i}` : null, response })) });
 
