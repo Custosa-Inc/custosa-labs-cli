@@ -8,6 +8,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { makeRunCheck } from "../lib/inspector/tool.mjs";
+import { readFileSync } from "node:fs";
+import { rulesFromDoc } from "../lib/screen.mjs";
 import { writeToken } from "../lib/inspector/auth.mjs";
 import { loadRules } from "../lib/inspector/rules.mjs";
 import { environmentFor as realEnvironmentFor, markKey, serviceFingerprint, writeEnvironment } from "../lib/inspector/environment.mjs";
@@ -40,12 +42,13 @@ function projects() {
     key: markKey(serviceFingerprint({ env: {}, home, service: svc }), r), said: value === "development" ? null : `this is ${value}` });
   return { a, b, c, mark, env: (o) => realEnvironmentFor({ ...o, env: {}, home }) };
 }
-async function setup(environmentFor) {
+const FIXTURE = JSON.parse(readFileSync(new URL("./fixtures/screen-parity.5e907cf8.json", import.meta.url), "utf8"));
+async function setup(environmentFor, extra = {}) {
   const configDir = join(temp("cl15-cfg-"), "custosa");
   const s = await stub((call) => ({ status: 200, json: { ...EVALUATE_OK, goal: call.body.goal } }));
   writeToken(`phisc_${"t".repeat(43)}`, { configDir, host: new URL(s.url).origin });
   let builds = 0;
-  const runCheck = makeRunCheck({ configDir, localOnly: false, buildOptions: quiet, environmentFor,
+  const runCheck = makeRunCheck({ configDir, localOnly: false, buildOptions: quiet, environmentFor, ...extra,
     build: async (roots, opts) => { builds++; return buildFactDocuments(roots, opts); },
     evaluatorUrl: () => ({ url: s.url, origin: new URL(s.url).origin }), clientOptions: { sleep: async () => {} } });
   return { s, runCheck, configDir, builds: () => builds };
@@ -118,4 +121,27 @@ test("CL15: an explicit environment option still goes to every root (tests and c
   const p = projects();
   const built = await buildFactDocuments([p.a, p.b], { ...quiet, configDir: join(temp("cl15-cfg-"), "custosa"), environment: prod });
   assert.deepEqual(built.documents.filter((d) => !d.skipped).map((d) => d.document.environment), [prod, prod]);
+});
+
+/* A kept build (the rewrite of a refused note) is reused only while every other root's document still carries the
+ * mark read for it now; a changed mark on b builds again. */
+test("CL15: the rewrite of a refused note rebuilds when another root's mark changed, and reuses the build when none did", async () => {
+  const verdict = (note) => ({ practice_id: "authz-every-handler", state: "fail", reason_code: "control_missing", note });
+  for (const change of [false, true]) {
+    const p = projects();
+    const { s, runCheck, configDir, builds } = await setup(p.env, { noteRules: rulesFromDoc(FIXTURE.doc, FIXTURE.sets), learningFor: () => true });
+    try {
+      p.mark(configDir, "development", p.a, "phisc_a");
+      p.mark(configDir, "production", p.b, "phisc_b");
+      const base = { goal: "check", session: EVALUATE_OK.session, include_other_roots: true };
+      const bad = await runCheck({ ...base, verdicts: [verdict("The notes for Jane Smith are logged.")] }, { roots: [p.a, p.b] });
+      assert.equal(bad.error, "note_refused", JSON.stringify(bad));
+      assert.equal(s.calls.length, 0);
+      if (change) p.mark(configDir, "staging", p.b, "phisc_b");
+      const out = await runCheck({ ...base, verdicts: [verdict("The insert has no owner check.")] }, { roots: [p.a, p.b] });
+      assert.equal(out.error, undefined, JSON.stringify(out));
+      assert.equal(builds(), change ? 2 : 1, change ? "built again" : "the kept build was reused");
+      assert.deepEqual(sentMarks(s), ["development", change ? "staging" : "production"]);
+    } finally { await s.close(); }
+  }
 });
