@@ -10,7 +10,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import AjvModule from "ajv";
 import { INPUT_SCHEMA, locationProblem } from "../lib/inspector/tool.mjs";
-import { buildFactDocuments } from "../lib/inspector/factdoc.mjs";
+import { makeRunCheck } from "../lib/inspector/tool.mjs";
+import { buildFactDocuments, checkDocument } from "../lib/inspector/factdoc.mjs";
+import { writeToken } from "../lib/inspector/auth.mjs";
+import { EVALUATE_OK, stub } from "./stub-evaluator.mjs";
 
 const call = (a) => ({ goal: "check", session: "ps_abcdefghijklmnopqrstuv",
   answers: [{ object_id: "a-b@one", question_id: "location", ...a }] });
@@ -54,21 +57,85 @@ test("the fact document sends a wide problem location and confirms no other wide
     ruleset: { id: "2026-10-20.0123abcd", rules: [], queries: [] }, session: "ps_abcdefghijklmnopqrstuv",
     answers: [{ object_id: "ai-tools@t1", question_id: "location", ...answer }],
     collectCatalog: async () => ({ status: "not_run", count: 0, reason: "service_missing", preflight: null, queries: [] }),
-    collectPlatform: async () => ({ provider: null, status: "not_run", reason: "no_token", settings: {} }) })).documents[0].document.answers[0];
+    collectPlatform: async () => ({ provider: null, status: "not_run", reason: "no_token", settings: {} }) })).documents[0];
   for (const code of ["control_missing", "control_partial"]) {
-    const sent = await build({ answer: "here", location: WIDE, code, at: ["src/a.ts:10-75"] });
+    const entry = await build({ answer: "here", location: WIDE, code, at: ["src/a.ts:10-75"] });
+    // T29-P3-C1525 med 1: the built document passes the local strict check too, or the call is refused before sending
+    assert.equal(entry.problem, null, code);
+    const sent = entry.document.answers[0];
     assert.equal(sent.location, WIDE, code);
     assert.deepEqual(sent.at, ["src/a.ts:10-75"], code);
     assert.equal(sent.code, code);
   }
-  const plain = await build({ answer: "here", location: WIDE });
+  const plain = (await build({ answer: "here", location: WIDE })).document.answers[0];
   assert.equal(plain.location, null);
   assert.equal(plain.location_kind, "not_found");
-  const otherCode = await build({ answer: "here", location: "src/a.ts:1", code: "tool_scoped_at", at: [WIDE] });
+  const otherCode = (await build({ answer: "here", location: "src/a.ts:1", code: "tool_scoped_at", at: [WIDE] })).document.answers[0];
   assert.equal(otherCode.location, null);
-  const noSubject = await build({ answer: "no_subject", at: [WIDE] });
+  const noSubject = (await build({ answer: "no_subject", at: [WIDE] })).document.answers[0];
   assert.equal(noSubject.at, undefined);
   // a problem answer's span must still lie in the file
-  const past = await build({ answer: "here", location: "src/a.ts:1-90", code: "control_missing" });
+  const past = (await build({ answer: "here", location: "src/a.ts:1-90", code: "control_missing" })).document.answers[0];
   assert.equal(past.location, null);
+});
+
+/* T29-P3-C1525 med 1: checkDocument, the strict check on the built document, follows the same rule. Before, it held
+ * every answer's location to 30 lines, so a wide problem answer passed the pre-send check, then the built document came
+ * back with problem {at: /answers/0/location, keyword: strict} and the whole check was refused as document_invalid. */
+const RUN_RULES = async () => ({ matches: [], links: [], notAnalyzed: [], analyzed: 1,
+  analyzedPaths: ["src/a.ts"], languages: ["typescript"], status: "ok", count: 0 });
+const STUB_COLLECTORS = { runRules: RUN_RULES, ruleset: { id: "2026-10-20.0123abcd", rules: [], queries: [] },
+  collectCatalog: async () => ({ status: "not_run", count: 0, reason: "service_missing", preflight: null, queries: [] }),
+  collectPlatform: async () => ({ provider: null, status: "not_run", reason: "no_token", settings: {} }) };
+const eightyLines = () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "nz3-c1525-")));
+  mkdirSync(join(root, "src"));
+  writeFileSync(join(root, "src/a.ts"), Array.from({ length: 80 }, (_, i) => `f${i}();`).join("\n") + "\n");
+  return root;
+};
+
+test("checkDocument takes a wide problem location and still refuses a wide clearing one", async () => {
+  const root = eightyLines();
+  const { document } = (await buildFactDocuments([root], { ...STUB_COLLECTORS, configDir: mkdtempSync(join(tmpdir(), "nz3-cfg-")),
+    session: "ps_abcdefghijklmnopqrstuv", answers: [{ object_id: "ai-tools@t1", question_id: "location", answer: "here", location: "src/a.ts:1-10" }] })).documents[0];
+  assert.equal(document.answers[0].location, "src/a.ts:1-10");
+  assert.equal(checkDocument(document), null, "the narrow document is clean");
+  const withAnswer = (a) => ({ ...document, answers: [{ ...document.answers[0], ...a }] });
+  for (const code of ["control_missing", "control_partial"]) {
+    assert.equal(checkDocument(withAnswer({ location: WIDE, code })), null, code);
+  }
+  const strict = { at: "/answers/0/location", keyword: "strict" };
+  assert.deepEqual(checkDocument(withAnswer({ location: WIDE })), strict, "no code keeps the limit");
+  for (const code of ["control_at", "handled_by_platform"]) assert.deepEqual(checkDocument(withAnswer({ location: WIDE, code })), strict, code);
+  assert.deepEqual(checkDocument(withAnswer({ location: "src/a.ts:60-1", code: "control_missing" })), strict, "a problem range still runs forward");
+});
+
+test("a check with a wide problem answer is sent, not refused as document_invalid (real build and checkDocument, stub core)", async () => {
+  const root = eightyLines();
+  const configDir = join(realpathSync(mkdtempSync(join(tmpdir(), "nz3-run-cfg-"))), "custosa");
+  const s = await stub(() => ({ status: 200, json: { ...EVALUATE_OK } }));
+  writeToken(`phisc_${"t".repeat(43)}`, { configDir, host: new URL(s.url).origin });
+  const runCheck = makeRunCheck({ configDir, localOnly: false, stateEnv: {},
+    evaluatorUrl: () => ({ url: s.url, origin: new URL(s.url).origin }), clientOptions: { sleep: async () => {} },
+    environmentFor: () => ({ environment: { value: "unknown", source: "setup" }, note: null }),
+    build: (roots, opts) => buildFactDocuments(roots, { ...opts, ...STUB_COLLECTORS }) });
+  const ask = (answer) => runCheck({ goal: "check", session: EVALUATE_OK.session,
+    answers: [{ object_id: "ai-tools@t1", question_id: "location", ...answer }] }, { roots: [root] });
+  try {
+    for (const code of ["control_missing", "control_partial"]) {
+      const before = s.calls.length;
+      const out = await ask({ answer: "here", location: WIDE, code });
+      assert.notEqual(out.error, "document_invalid", `${code}: ${JSON.stringify(out).slice(0, 300)}`);
+      assert.equal(s.calls.length, before + 1, `${code}: the check is sent`);
+      const sent = s.calls.at(-1).body.fact_document.answers[0];
+      assert.equal(sent.location, WIDE, code);
+      assert.equal(sent.code, code);
+    }
+    // a wide clearing answer is still not sent wide: the confirm drops it to not_found before the strict check
+    const before = s.calls.length;
+    const out = await ask({ answer: "here", location: WIDE, code: "control_at" });
+    assert.notEqual(out.error, "document_invalid");
+    assert.equal(s.calls.length, before + 1);
+    assert.equal(s.calls.at(-1).body.fact_document.answers[0].location, null);
+  } finally { await s.close(); }
 });
