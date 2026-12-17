@@ -85,7 +85,8 @@ test("Ctrl-C during custosa login stops the sign-in in a cooked terminal, and se
     writeFileSync(driver, DRIVER);
     const env = { PATH: custosaOnPath(home), HOME: home, CUSTOSA_CONFIG_DIR: join(home, "cfg"), CUSTOSA_EVALUATOR_URL: s.url, NO_COLOR: "1", PGSERVICEFILE: join(home, "pg_service.conf") };
     const cwd = boundProject(home); // T29 CL2: setup binds and marks the project it runs in, so it runs in one of its own
-    const steps = [["Add PHI Schema Check to Cursor?", "\r"], ["Sign in to PHI Schema Check now?", "\r"], ["Waiting for you to approve", "\x03"], ["> ", "\r"]];
+    // T29 CN15 (C1470 med 1): setup marks the environment (the "> " chooser) before sign-in now
+    const steps = [["Add PHI Schema Check to Cursor?", "\r"], ["> ", "\r"], ["Sign in to PHI Schema Check now?", "\r"], ["Waiting for you to approve", "\x03"]];
     const child = spawn("python3", [driver, JSON.stringify(steps), JSON.stringify([process.execPath, BIN, "setup", "--client", "cursor"])], { env, cwd });
     let text = "";
     child.stdout.on("data", (d) => { text += d; });
@@ -110,7 +111,8 @@ test("when custosa login can't show the evaluator's sign-in page (not on the all
     writeFileSync(driver, DRIVER);
     const env = { PATH: custosaOnPath(home), HOME: home, CUSTOSA_CONFIG_DIR: join(home, "cfg"), CUSTOSA_EVALUATOR_URL: s.url, NO_COLOR: "1", PGSERVICEFILE: join(home, "pg_service.conf") };
     const cwd = boundProject(home); // T29 CL2: setup binds and marks the project it runs in, so it runs in one of its own
-    const steps = [["Add PHI Schema Check to Cursor?", "\r"], ["Sign in to PHI Schema Check now?", "\r"], ["isn’t available yet", ""], ["> ", "\r"]];
+    // T29 CN15 (C1470 med 1): the environment chooser comes before sign-in
+    const steps = [["Add PHI Schema Check to Cursor?", "\r"], ["> ", "\r"], ["Sign in to PHI Schema Check now?", "\r"], ["isn’t available yet", ""]];
     const child = spawn("python3", [driver, JSON.stringify(steps), JSON.stringify([process.execPath, BIN, "setup", "--client", "cursor"])], { env, cwd });
     let text = "";
     child.stdout.on("data", (d) => { text += d; });
