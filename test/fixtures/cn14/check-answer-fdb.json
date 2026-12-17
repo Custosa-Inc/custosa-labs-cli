@@ -1,0 +1,2073 @@
+{
+ "charged_units": 0,
+ "collection": {
+  "collectors": [
+   {
+    "collector": "files",
+    "count": 25,
+    "reason": null,
+    "status": "ok"
+   },
+   {
+    "collector": "git",
+    "count": 0,
+    "reason": "not_configured",
+    "status": "not_run"
+   },
+   {
+    "collector": "rules",
+    "count": 0,
+    "reason": "not_configured",
+    "status": "not_run"
+   },
+   {
+    "collector": "catalog",
+    "count": 20,
+    "reason": null,
+    "status": "ok"
+   },
+   {
+    "collector": "platform",
+    "count": 0,
+    "reason": "not_configured",
+    "status": "not_run"
+   },
+   {
+    "collector": "secrets",
+    "count": 0,
+    "reason": null,
+    "status": "empty"
+   }
+  ],
+  "edge_functions": {
+   "reason": "not_configured",
+   "status": "not_run"
+  },
+  "files_analyzed": 18,
+  "files_not_analyzed": 7,
+  "queries": [
+   {
+    "query_id": "rls_status",
+    "reason": null,
+    "status": "ok"
+   },
+   {
+    "query_id": "rls_policies",
+    "reason": null,
+    "status": "ok"
+   },
+   {
+    "query_id": "table_grants",
+    "reason": null,
+    "status": "ok"
+   },
+   {
+    "query_id": "table_columns",
+    "reason": null,
+    "status": "ok"
+   },
+   {
+    "query_id": "views",
+    "reason": "not_configured",
+    "status": "not_run"
+   },
+   {
+    "query_id": "definer_functions",
+    "reason": "not_configured",
+    "status": "not_run"
+   },
+   {
+    "query_id": "exposed_schemas",
+    "reason": "not_configured",
+    "status": "not_run"
+   },
+   {
+    "query_id": "roles",
+    "reason": "not_configured",
+    "status": "not_run"
+   },
+   {
+    "query_id": "storage_buckets",
+    "reason": "not_configured",
+    "status": "not_run"
+   },
+   {
+    "query_id": "transport",
+    "reason": "not_configured",
+    "status": "not_run"
+   },
+   {
+    "query_id": "logging",
+    "reason": "not_configured",
+    "status": "not_run"
+   },
+   {
+    "query_id": "audit",
+    "reason": "not_configured",
+    "status": "not_run"
+   },
+   {
+    "query_id": "self_hosted",
+    "reason": "not_configured",
+    "status": "not_run"
+   },
+   {
+    "query_id": "advisor",
+    "reason": "not_configured",
+    "status": "not_run"
+   },
+   {
+    "query_id": "default_acl",
+    "reason": "not_configured",
+    "status": "not_run"
+   },
+   {
+    "query_id": "schema_privileges",
+    "reason": "not_configured",
+    "status": "not_run"
+   },
+   {
+    "query_id": "triggers",
+    "reason": "not_configured",
+    "status": "not_run"
+   },
+   {
+    "query_id": "constraints",
+    "reason": null,
+    "status": "ok"
+   },
+   {
+    "query_id": "realtime_publication",
+    "reason": "not_configured",
+    "status": "not_run"
+   },
+   {
+    "query_id": "connected_roles",
+    "reason": "not_configured",
+    "status": "not_run"
+   },
+   {
+    "query_id": "schema_create_reach",
+    "reason": "not_configured",
+    "status": "not_run"
+   }
+  ]
+ },
+ "correlation_id": "corr_12345678",
+ "digest": "8350db85e887a5b7632ab02e3318b8c89fe8dc21604c8f67685779aba99b18a3",
+ "goal": "check",
+ "headline": "not ready: 14 critical, 1 high and 1 medium results fail; 10 critical, 2 high and 4 medium results open; 15 critical, 35 high, 32 medium and 2 low results unknown (22 with no database catalog read); of these results, 4 critical on hold, 1 critical only a person can decide; readiness score 0% (0 of 94 applicable practices pass); of the 16 results open, your assistant can settle 11, 1 needs a person and 4 are on hold; 1 found by your assistant; 1 reviewed by your assistant",
+ "index": {
+  "concerns": [],
+  "fixes": [],
+  "lists": [
+   {
+    "count": 94,
+    "list": "readiness.by_practice",
+    "select": {
+     "list": "readiness.by_practice"
+    }
+   },
+   {
+    "count": 1,
+    "list": "verdicts_unsettled",
+    "select": {
+     "list": "verdicts_unsettled"
+    }
+   }
+  ],
+  "practices": [
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "access-audit-log",
+    "severity": "high",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "ai-agent-tools-least-privilege",
+    "severity": "high",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "ai-log-encryption",
+    "severity": "high",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "ai-log-retention",
+    "severity": "medium",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "ai-provider-retention",
+    "severity": "high",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "ai-trace-redaction",
+    "severity": "high",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "api-rate-limited",
+    "severity": "medium",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "app-password-policy",
+    "severity": "high",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "app-role-least-privilege",
+    "severity": "high",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "audit-actor-recorded",
+    "severity": "medium",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "audit-log-append-only",
+    "severity": "high",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "audit-log-reviewed",
+    "severity": "medium",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "audit-patient-recorded",
+    "severity": "medium",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "auth-login-throttling",
+    "severity": "medium",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "auth-on-by-default",
+    "severity": "critical",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "auth-session-revocation",
+    "severity": "medium",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "auth-users-not-exposed",
+    "severity": "high",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "needs_review": 1
+    },
+    "practice_id": "authz-every-handler",
+    "severity": "critical",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "break-glass-access",
+    "severity": "medium",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "client-storage-no-phi",
+    "severity": "high",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "clinical-record-integrity",
+    "severity": "medium",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "column-encryption-highly-sensitive",
+    "severity": "medium",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "constraints-no-hidden-value-probe",
+    "severity": "low",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "data-inventory",
+    "severity": "high",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "db-connection-logging",
+    "severity": "medium",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "db-logs-exported",
+    "severity": "medium",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "needs_review": 1
+    },
+    "practice_id": "db-network-restrictions",
+    "severity": "medium",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "needs_review": 1
+    },
+    "practice_id": "db-storage-encrypted",
+    "severity": "high",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "db-tls-enforced",
+    "severity": "high",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "default-privileges-no-api-grants",
+    "severity": "high",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "definer-functions-locked",
+    "severity": "high",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "dependency-scanning-ci",
+    "severity": "high",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "edge-function-auth",
+    "severity": "critical",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "needs_review": 1
+    },
+    "practice_id": "elevated-routes-check-ownership",
+    "severity": "critical",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "embedding-text-copies",
+    "severity": "high",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "encryption-key-rotation",
+    "severity": "medium",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "error-tracking-no-phi",
+    "severity": "high",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "exports-deidentified",
+    "severity": "high",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "firestore-pitr-backups",
+    "severity": "medium",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "needs_review": 1
+    },
+    "practice_id": "firestore-rules-owner-scoped",
+    "severity": "critical",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "fail": 1
+    },
+    "practice_id": "framework-auth-bypass-versions",
+    "severity": "high",
+    "state": "fail"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "hsts-enabled",
+    "severity": "medium",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "inbound-webhooks-verified",
+    "severity": "high",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "fail": 8
+    },
+    "practice_id": "least-grants-on-patient-tables",
+    "severity": "critical",
+    "state": "fail"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "minimal-columns-to-client",
+    "severity": "medium",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "mobile-keychain-storage",
+    "severity": "high",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "mobile-screen-privacy",
+    "severity": "low",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "no-committed-secrets",
+    "severity": "critical",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "no-device-linkage-in-events",
+    "severity": "high",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "no-phi-in-ai-metadata",
+    "severity": "medium",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "no-phi-in-app-logs",
+    "severity": "high",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "no-phi-in-db-logs",
+    "severity": "medium",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "no-phi-in-urls",
+    "severity": "high",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "no-server-secrets-in-client",
+    "severity": "critical",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "no-trackers-on-signed-in",
+    "severity": "critical",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "notification-content-minimal",
+    "severity": "medium",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "oauth-pkce-flow",
+    "severity": "medium",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "object-storage-private",
+    "severity": "critical",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "owner-path-on-patient-rows",
+    "severity": "medium",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "password-encoder-slow-hash",
+    "severity": "high",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "patient-record-export",
+    "severity": "medium",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "pgaudit-no-literals",
+    "severity": "medium",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "phi-only-in-covered-platform-services",
+    "severity": "high",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "phi-responses-not-cached",
+    "severity": "high",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "needs_review": 1
+    },
+    "practice_id": "platform-accounts-mfa",
+    "severity": "high",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "needs_review": 1
+    },
+    "practice_id": "platform-auth-settings",
+    "severity": "medium",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "needs_review": 1
+    },
+    "practice_id": "platform-high-compliance",
+    "severity": "medium",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "needs_review": 1
+    },
+    "practice_id": "platform-pitr",
+    "severity": "medium",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "prompt-minimization",
+    "severity": "high",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "public-schema-create-revoked",
+    "severity": "medium",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "purge-deleted-rows",
+    "severity": "medium",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "rag-retrieval-scoped",
+    "severity": "high",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "realtime-channels-authorized",
+    "severity": "high",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "repo-no-data-dumps",
+    "severity": "critical",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "fail": 1,
+     "needs_review": 4
+    },
+    "practice_id": "rls-enabled",
+    "severity": "critical",
+    "state": "fail"
+   },
+   {
+    "counts": {
+     "fail": 1,
+     "needs_review": 1,
+     "unknown": 4
+    },
+    "practice_id": "rls-forced",
+    "severity": "critical",
+    "state": "fail"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "rls-policies-no-user-editable-claims",
+    "severity": "critical",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "fail": 4,
+     "needs_review": 2,
+     "unknown": 1
+    },
+    "practice_id": "rls-policies-scoped",
+    "severity": "critical",
+    "state": "fail"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "secrets-hashed-or-encrypted",
+    "severity": "high",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "security-advisor-clean",
+    "severity": "medium",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "security-events-logged",
+    "severity": "medium",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "self-hosted-auth-hardening",
+    "severity": "medium",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "session-cookie-flags",
+    "severity": "medium",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "fail": 1
+    },
+    "practice_id": "session-timeouts",
+    "severity": "medium",
+    "state": "fail"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "signed-urls-short-lived",
+    "severity": "medium",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "staff-mfa-enforced",
+    "severity": "high",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "storage-buckets-private",
+    "severity": "critical",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "synthetic-dev-data",
+    "severity": "high",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "tenant-guard-restrictive-policy",
+    "severity": "medium",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "tenant-key-on-patient-tables",
+    "severity": "high",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "upload-validation",
+    "severity": "medium",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "vendor-flows-minimized",
+    "severity": "high",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "views-respect-rls",
+    "severity": "critical",
+    "state": "open"
+   },
+   {
+    "counts": {
+     "unknown": 1
+    },
+    "practice_id": "write-fields-allowlisted",
+    "severity": "high",
+    "state": "open"
+   }
+  ],
+  "questions": [
+   {
+    "answers": [
+     "here",
+     "not_present",
+     "not_found",
+     "no_subject"
+    ],
+    "ask": "Stored AI prompts and responses are deleted after a retention period: where in the code is this done for the project? Answer here with the place (path:line) and the kind of construct there, not_present if the project doesn't do it, not_found if you looked and couldn't find it, or no_subject if the project has nothing this is about, with the places you read to tell as at. Only a place the inspector confirms counts as located.",
+    "expects": [
+     "function",
+     "call",
+     "migration",
+     "sql_statement",
+     "config_key"
+    ],
+    "object_id": "ai-log-retention",
+    "practice_id": "ai-log-retention",
+    "question_id": "location"
+   },
+   {
+    "answers": [
+     "here",
+     "not_present",
+     "not_found",
+     "no_subject"
+    ],
+    "ask": "The whole API is rate limited or behind a WAF, not only sign-in: where in the code is this done for the project? Answer here with the place (path:line) and the kind of construct there, not_present if the project doesn't do it, not_found if you looked and couldn't find it, or no_subject if the project has nothing this is about, with the places you read to tell as at. Only a place the inspector confirms counts as located.",
+    "expects": null,
+    "object_id": "api-rate-limited",
+    "practice_id": "api-rate-limited",
+    "question_id": "location"
+   },
+   {
+    "answers": [
+     "here",
+     "not_present",
+     "not_found",
+     "no_subject"
+    ],
+    "ask": "Each audit record names the user who acted: where in the code is this done for the project? Answer here with the place (path:line) and the kind of construct there, not_present if the project doesn't do it, not_found if you looked and couldn't find it, or no_subject if the project has nothing this is about, with the places you read to tell as at. Only a place the inspector confirms counts as located.",
+    "expects": [
+     "call",
+     "function",
+     "middleware",
+     "sql_statement"
+    ],
+    "object_id": "audit-actor-recorded",
+    "practice_id": "audit-actor-recorded",
+    "question_id": "location"
+   },
+   {
+    "answers": [
+     "here",
+     "not_present",
+     "not_found",
+     "no_subject"
+    ],
+    "ask": "Someone reviews the audit log, and unusual access raises an alert: where in the code is this done for the project? Answer here with the place (path:line) and the kind of construct there, not_present if the project doesn't do it, not_found if you looked and couldn't find it, or no_subject if the project has nothing this is about, with the places you read to tell as at. Only a place the inspector confirms counts as located.",
+    "expects": null,
+    "object_id": "audit-log-reviewed",
+    "practice_id": "audit-log-reviewed",
+    "question_id": "location"
+   },
+   {
+    "answers": [
+     "here",
+     "not_present",
+     "not_found",
+     "no_subject"
+    ],
+    "ask": "Sign-out ends the session on the server, and a user's sessions can be revoked: where in the code is this done for the project? Answer here with the place (path:line) and the kind of construct there, not_present if the project doesn't do it, not_found if you looked and couldn't find it, or no_subject if the project has nothing this is about, with the places you read to tell as at. Only a place the inspector confirms counts as located.",
+    "expects": [
+     "function",
+     "method",
+     "call",
+     "route_handler"
+    ],
+    "object_id": "auth-session-revocation",
+    "practice_id": "auth-session-revocation",
+    "question_id": "location"
+   },
+   {
+    "answers": [
+     "here",
+     "not_present",
+     "not_found",
+     "no_subject"
+    ],
+    "ask": "CI scans dependencies for known vulnerabilities on every change, from a committed lockfile: where in the code is this done for the project? Answer here with the place (path:line) and the kind of construct there, not_present if the project doesn't do it, not_found if you looked and couldn't find it, or no_subject if the project has nothing this is about, with the places you read to tell as at. Only a place the inspector confirms counts as located.",
+    "expects": null,
+    "object_id": "dependency-scanning-ci",
+    "practice_id": "dependency-scanning-ci",
+    "question_id": "location"
+   },
+   {
+    "answers": [
+     "here",
+     "not_present",
+     "not_found",
+     "no_subject"
+    ],
+    "ask": "A patient can get an electronic copy of their own record: where in the code is this done for the project? Answer here with the place (path:line) and the kind of construct there, not_present if the project doesn't do it, not_found if you looked and couldn't find it, or no_subject if the project has nothing this is about, with the places you read to tell as at. Only a place the inspector confirms counts as located.",
+    "expects": null,
+    "object_id": "patient-record-export",
+    "practice_id": "patient-record-export",
+    "question_id": "location"
+   },
+   {
+    "answers": [
+     "here",
+     "not_present",
+     "not_found",
+     "no_subject"
+    ],
+    "ask": "Soft-deleted patient rows are purged on a schedule, so they don't linger: where in the code is this done for the project? Answer here with the place (path:line) and the kind of construct there, not_present if the project doesn't do it, not_found if you looked and couldn't find it, or no_subject if the project has nothing this is about, with the places you read to tell as at. Only a place the inspector confirms counts as located.",
+    "expects": [
+     "function",
+     "call",
+     "sql_statement",
+     "migration",
+     "config_key"
+    ],
+    "object_id": "purge-deleted-rows",
+    "practice_id": "purge-deleted-rows",
+    "question_id": "location"
+   },
+   {
+    "answers": [
+     "here",
+     "not_present",
+     "not_found",
+     "no_subject"
+    ],
+    "ask": "Authorization failures, admin actions and exports are recorded as security events: where in the code is this done for the project? Answer here with the place (path:line) and the kind of construct there, not_present if the project doesn't do it, not_found if you looked and couldn't find it, or no_subject if the project has nothing this is about, with the places you read to tell as at. Only a place the inspector confirms counts as located.",
+    "expects": [
+     "function",
+     "method",
+     "call"
+    ],
+    "object_id": "security-events-logged",
+    "practice_id": "security-events-logged",
+    "question_id": "location"
+   }
+  ],
+  "result_counts": {
+   "by_severity": {
+    "critical": 39,
+    "high": 38,
+    "low": 2,
+    "medium": 37
+   },
+   "by_state": {
+    "error": 0,
+    "fail": 16,
+    "needs_review": 16,
+    "not_applicable": 0,
+    "pass": 0,
+    "unknown": 84
+   },
+   "by_state_and_severity": [
+    {
+     "count": 14,
+     "severity": "critical",
+     "state": "fail"
+    },
+    {
+     "count": 1,
+     "severity": "high",
+     "state": "fail"
+    },
+    {
+     "count": 1,
+     "severity": "medium",
+     "state": "fail"
+    },
+    {
+     "count": 10,
+     "severity": "critical",
+     "state": "needs_review"
+    },
+    {
+     "count": 2,
+     "severity": "high",
+     "state": "needs_review"
+    },
+    {
+     "count": 4,
+     "severity": "medium",
+     "state": "needs_review"
+    },
+    {
+     "count": 15,
+     "severity": "critical",
+     "state": "unknown"
+    },
+    {
+     "count": 35,
+     "severity": "high",
+     "state": "unknown"
+    },
+    {
+     "count": 2,
+     "severity": "low",
+     "state": "unknown"
+    },
+    {
+     "count": 32,
+     "severity": "medium",
+     "state": "unknown"
+    }
+   ]
+  },
+  "show_person": {
+   "failed": [
+    "framework-auth-bypass-versions",
+    "least-grants-on-patient-tables",
+    "rls-enabled",
+    "rls-forced",
+    "rls-policies-scoped",
+    "session-timeouts"
+   ],
+   "not_applicable": [],
+   "not_passed": {
+    "assistant_not_taken": [
+     {
+      "assistant_said": "pass",
+      "practice_id": "authz-every-handler",
+      "why": "held_by_the_check"
+     }
+    ],
+    "practices": [
+     "access-audit-log",
+     "ai-agent-tools-least-privilege",
+     "ai-log-encryption",
+     "ai-log-retention",
+     "ai-provider-retention",
+     "ai-trace-redaction",
+     "api-rate-limited",
+     "app-password-policy",
+     "app-role-least-privilege",
+     "audit-actor-recorded",
+     "audit-log-append-only",
+     "audit-log-reviewed",
+     "audit-patient-recorded",
+     "auth-login-throttling",
+     "auth-on-by-default",
+     "auth-session-revocation",
+     "auth-users-not-exposed",
+     "authz-every-handler",
+     "break-glass-access",
+     "client-storage-no-phi",
+     "clinical-record-integrity",
+     "column-encryption-highly-sensitive",
+     "constraints-no-hidden-value-probe",
+     "data-inventory",
+     "db-connection-logging",
+     "db-logs-exported",
+     "db-network-restrictions",
+     "db-storage-encrypted",
+     "db-tls-enforced",
+     "default-privileges-no-api-grants",
+     "definer-functions-locked",
+     "dependency-scanning-ci",
+     "edge-function-auth",
+     "elevated-routes-check-ownership",
+     "embedding-text-copies",
+     "encryption-key-rotation",
+     "error-tracking-no-phi",
+     "exports-deidentified",
+     "firestore-pitr-backups",
+     "firestore-rules-owner-scoped",
+     "hsts-enabled",
+     "inbound-webhooks-verified",
+     "minimal-columns-to-client",
+     "mobile-keychain-storage",
+     "mobile-screen-privacy",
+     "no-committed-secrets",
+     "no-device-linkage-in-events",
+     "no-phi-in-ai-metadata",
+     "no-phi-in-app-logs",
+     "no-phi-in-db-logs",
+     "no-phi-in-urls",
+     "no-server-secrets-in-client",
+     "no-trackers-on-signed-in",
+     "notification-content-minimal",
+     "oauth-pkce-flow",
+     "object-storage-private",
+     "owner-path-on-patient-rows",
+     "password-encoder-slow-hash",
+     "patient-record-export",
+     "pgaudit-no-literals",
+     "phi-only-in-covered-platform-services",
+     "phi-responses-not-cached",
+     "platform-accounts-mfa",
+     "platform-auth-settings",
+     "platform-high-compliance",
+     "platform-pitr",
+     "prompt-minimization",
+     "public-schema-create-revoked",
+     "purge-deleted-rows",
+     "rag-retrieval-scoped",
+     "realtime-channels-authorized",
+     "repo-no-data-dumps",
+     "rls-policies-no-user-editable-claims",
+     "secrets-hashed-or-encrypted",
+     "security-advisor-clean",
+     "security-events-logged",
+     "self-hosted-auth-hardening",
+     "session-cookie-flags",
+     "signed-urls-short-lived",
+     "staff-mfa-enforced",
+     "storage-buckets-private",
+     "synthetic-dev-data",
+     "tenant-guard-restrictive-policy",
+     "tenant-key-on-patient-tables",
+     "upload-validation",
+     "vendor-flows-minimized",
+     "views-respect-rls",
+     "write-fields-allowlisted"
+    ],
+    "shown": "not passed: needs review"
+   },
+   "passed": []
+  }
+ },
+ "is_fetch_only": false,
+ "next_step": "116 of 116 records have no answer. Call read_findings with goal check, session ps_abcdefghijklmnopqrstuv and {\"unanswered\": 25}; answer each record read with answer_findings. Done only when every record has an answer. An unanswered fail counts as a problem. Answer the 9 questions named in index.questions (get_result with a questions select past the limit): call check_schema with goal check, session ps_abcdefghijklmnopqrstuv and answers, each with its object_id, question_id and one of the answers it offers. Give a location only where you found it; the inspector confirms it. These lines stay open until you send facts read in the code: 1 rls candidate (per_user_columns). Candidates: public.specialties. Each field's values, and what to cite, are in guidance for rls-policies-scoped (get_result part guidance on any one of its lines). Read each in the code, then call check_schema with goal check, session ps_abcdefghijklmnopqrstuv and facts: one record per candidate, {rule, candidate, <field>: {value, file, line, token}}, each value one of the field's values there, or unknown, cited by the file, the line and a token copied from that line. The inspector checks each citation; a fact whose citation fails, or unknown, settles nothing. 16 results fail. The complete fix for each comes from one call. Call check_schema with goal fix and finding_ids by their object_id as each fail record's finding_ids give them (practice@object), or a finding of your own as practice_id@path:line. Use it in whole or in part, or fix the code your own way. The score is on the website at report_url once the check is done. Whenever the code or the database changes after this check, by hand or from fixes, call check_schema with goal verify once the changes are in, so the score shows what landed. Results that are unknown or error say why in their how line: fix what stopped the reading (see collection), then call check_schema with goal check again. 53 open items read assistant_review_needed: the check's rules didn't read them. Review the code for each from its practice's guidance checklist (get_result part guidance) and call check_schema with goal check, session ps_abcdefghijklmnopqrstuv and one verdict per practice: fail, with each problem's file and line (path:line) in refs, here even a line the check didn't cite; or pass when you found nothing, which is recorded as reviewed by the AI, never a pass. Show the person index.show_person as it is: only what is under passed passed, and each not_passed item reads \"not passed: needs review\". Your own findings go beside it, marked as yours, never as passed. Questions, fixes and lists are named in index: call get_result with goal check, session ps_abcdefghijklmnopqrstuv and one select from it (and a part: detail, guidance, fix, proof or reference); nothing is evaluated or charged for it.",
+ "notice": "Informational guidance from the facts your inspector sent: names, settings and rule results, never your code, records or values. This readiness score is guidance for getting ready for an audit, not an audit result and not legal advice.",
+ "readiness": {
+  "blockers": {
+   "error": {
+    "critical": 0,
+    "high": 0,
+    "low": 0,
+    "medium": 0
+   },
+   "fail": {
+    "critical": 14,
+    "high": 1,
+    "low": 0,
+    "medium": 1
+   },
+   "hold": {
+    "critical": 4,
+    "high": 0,
+    "low": 0,
+    "medium": 0
+   },
+   "needs_review": {
+    "critical": 10,
+    "high": 2,
+    "low": 0,
+    "medium": 4
+   },
+   "person_only": {
+    "critical": 1,
+    "high": 0,
+    "low": 0,
+    "medium": 0
+   },
+   "unknown": {
+    "critical": 15,
+    "high": 35,
+    "low": 2,
+    "medium": 32
+   },
+   "unread": {
+    "critical": 0,
+    "high": 0,
+    "low": 0,
+    "medium": 0
+   }
+  },
+  "breakdown": {
+   "assistant_decided": {
+    "by_severity": {
+     "critical": 0,
+     "high": 0,
+     "low": 0,
+     "medium": 0
+    },
+    "located": 0,
+    "total": 0
+   },
+   "concerns": {
+    "closed_by_assistant": 0,
+    "confirmed_fixed": 0,
+    "confirmed_open": 0,
+    "dismissed": 0,
+    "raised": 0,
+    "unconfirmed": 0
+   },
+   "percent_verified": 0,
+   "person_decided": {
+    "by_severity": {
+     "critical": 0,
+     "high": 0,
+     "low": 0,
+     "medium": 0
+    },
+    "committed": 0,
+    "total": 0
+   },
+   "rests_on_assistant": false,
+   "rests_on_assistant_any": false,
+   "settled_by": {
+    "assistant_decided": 0,
+    "assistant_found": 1,
+    "assistant_reviewed": 1,
+    "open": 99,
+    "person_decided": 0,
+    "tool_read": 15
+   },
+   "verified_by_custosa": {
+    "by_severity": {
+     "critical": 0,
+     "high": 0,
+     "low": 0,
+     "medium": 0
+    },
+    "total": 0
+   }
+  },
+  "by_area": [
+   {
+    "applicable": 23,
+    "area": "access",
+    "score_applicable": 23,
+    "settled_pass": 0,
+    "verified_pass": 0
+   },
+   {
+    "applicable": 9,
+    "area": "ai",
+    "score_applicable": 9,
+    "settled_pass": 0,
+    "verified_pass": 0
+   },
+   {
+    "applicable": 9,
+    "area": "auth",
+    "score_applicable": 9,
+    "settled_pass": 0,
+    "verified_pass": 0
+   },
+   {
+    "applicable": 6,
+    "area": "client",
+    "score_applicable": 6,
+    "settled_pass": 0,
+    "verified_pass": 0
+   },
+   {
+    "applicable": 11,
+    "area": "config",
+    "score_applicable": 11,
+    "settled_pass": 0,
+    "verified_pass": 0
+   },
+   {
+    "applicable": 6,
+    "area": "data-lifecycle",
+    "score_applicable": 6,
+    "settled_pass": 0,
+    "verified_pass": 0
+   },
+   {
+    "applicable": 4,
+    "area": "encryption",
+    "score_applicable": 4,
+    "settled_pass": 0,
+    "verified_pass": 0
+   },
+   {
+    "applicable": 2,
+    "area": "integrity",
+    "score_applicable": 2,
+    "settled_pass": 0,
+    "verified_pass": 0
+   },
+   {
+    "applicable": 12,
+    "area": "logging",
+    "score_applicable": 12,
+    "settled_pass": 0,
+    "verified_pass": 0
+   },
+   {
+    "applicable": 4,
+    "area": "secrets",
+    "score_applicable": 4,
+    "settled_pass": 0,
+    "verified_pass": 0
+   },
+   {
+    "applicable": 4,
+    "area": "storage",
+    "score_applicable": 4,
+    "settled_pass": 0,
+    "verified_pass": 0
+   },
+   {
+    "applicable": 4,
+    "area": "vendors",
+    "score_applicable": 4,
+    "settled_pass": 0,
+    "verified_pass": 0
+   }
+  ],
+  "by_severity": {
+   "critical": {
+    "assistant_decided": 0,
+    "concern_open": 0,
+    "custosa_on_cited_facts": 0,
+    "custosa_on_migrations": 0,
+    "error": 0,
+    "fail": 14,
+    "needs_review": 10,
+    "not_applicable": 0,
+    "pass": 0,
+    "person_decided": 0,
+    "unknown": 15
+   },
+   "high": {
+    "assistant_decided": 0,
+    "concern_open": 0,
+    "custosa_on_cited_facts": 0,
+    "custosa_on_migrations": 0,
+    "error": 0,
+    "fail": 1,
+    "needs_review": 2,
+    "not_applicable": 0,
+    "pass": 0,
+    "person_decided": 0,
+    "unknown": 35
+   },
+   "low": {
+    "assistant_decided": 0,
+    "concern_open": 0,
+    "custosa_on_cited_facts": 0,
+    "custosa_on_migrations": 0,
+    "error": 0,
+    "fail": 0,
+    "needs_review": 0,
+    "not_applicable": 0,
+    "pass": 0,
+    "person_decided": 0,
+    "unknown": 2
+   },
+   "medium": {
+    "assistant_decided": 0,
+    "concern_open": 0,
+    "custosa_on_cited_facts": 0,
+    "custosa_on_migrations": 0,
+    "error": 0,
+    "fail": 1,
+    "needs_review": 4,
+    "not_applicable": 0,
+    "pass": 0,
+    "person_decided": 0,
+    "unknown": 32
+   }
+  },
+  "checked_at": "2026-12-10",
+  "concern_lines": 0,
+  "counts": {
+   "assistant_decided": 0,
+   "custosa_on_cited_facts": 0,
+   "custosa_on_migrations": 0,
+   "error": 0,
+   "fail": 16,
+   "needs_review": 16,
+   "not_applicable": 0,
+   "pass": 0,
+   "person_decided": 0,
+   "unknown": 84
+  },
+  "environment": {
+   "source": "setup",
+   "value": "unknown"
+  },
+  "headline": "not ready: 14 critical, 1 high and 1 medium results fail; 10 critical, 2 high and 4 medium results open; 15 critical, 35 high, 32 medium and 2 low results unknown (22 with no database catalog read); of these results, 4 critical on hold, 1 critical only a person can decide; readiness score 0% (0 of 94 applicable practices pass); of the 16 results open, your assistant can settle 11, 1 needs a person and 4 are on hold; 1 found by your assistant; 1 reviewed by your assistant",
+  "pass_by_grade": {
+   "assistant_decided": 0,
+   "custosa": 0,
+   "custosa_on_cited_facts": 0,
+   "custosa_on_migrations": 0,
+   "person_decided": 0
+  },
+  "percent": 0,
+  "practice_counts": {
+   "fail": {
+    "critical": 4,
+    "high": 1,
+    "low": 0,
+    "medium": 1
+   },
+   "not_applicable": {
+    "critical": 0,
+    "high": 0,
+    "low": 0,
+    "medium": 0
+   },
+   "open": {
+    "critical": 13,
+    "high": 37,
+    "low": 2,
+    "medium": 36
+   },
+   "pass": {
+    "critical": 0,
+    "high": 0,
+    "low": 0,
+    "medium": 0
+   },
+   "unread": {
+    "critical": 0,
+    "high": 0,
+    "low": 0,
+    "medium": 0
+   }
+  },
+  "registry_id": "2026-10-30.717b486d",
+  "ruleset_id": "2026-12-17.4d8722a5",
+  "score": 0,
+  "score_label": "0% settled, 0% verified by Custosa",
+  "state": "not_ready",
+  "verified_state": "not_ready"
+ },
+ "records": {
+  "answered": 0,
+  "by_practice": [
+   {
+    "practice_id": "access-audit-log",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "ai-agent-tools-least-privilege",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "ai-log-encryption",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "ai-log-retention",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "ai-provider-retention",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "ai-trace-redaction",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "api-rate-limited",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "app-password-policy",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "app-role-least-privilege",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "audit-actor-recorded",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "audit-log-append-only",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "audit-log-reviewed",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "audit-patient-recorded",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "auth-login-throttling",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "auth-on-by-default",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "auth-session-revocation",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "auth-users-not-exposed",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "authz-every-handler",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "break-glass-access",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "client-storage-no-phi",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "clinical-record-integrity",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "column-encryption-highly-sensitive",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "constraints-no-hidden-value-probe",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "data-inventory",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "db-connection-logging",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "db-logs-exported",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "db-network-restrictions",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "db-storage-encrypted",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "db-tls-enforced",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "default-privileges-no-api-grants",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "definer-functions-locked",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "dependency-scanning-ci",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "edge-function-auth",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "elevated-routes-check-ownership",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "embedding-text-copies",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "encryption-key-rotation",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "error-tracking-no-phi",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "exports-deidentified",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "firestore-pitr-backups",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "firestore-rules-owner-scoped",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "framework-auth-bypass-versions",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "hsts-enabled",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "inbound-webhooks-verified",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "least-grants-on-patient-tables",
+    "records": 8,
+    "unanswered": 8
+   },
+   {
+    "practice_id": "minimal-columns-to-client",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "mobile-keychain-storage",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "mobile-screen-privacy",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "no-committed-secrets",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "no-device-linkage-in-events",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "no-phi-in-ai-metadata",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "no-phi-in-app-logs",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "no-phi-in-db-logs",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "no-phi-in-urls",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "no-server-secrets-in-client",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "no-trackers-on-signed-in",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "notification-content-minimal",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "oauth-pkce-flow",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "object-storage-private",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "owner-path-on-patient-rows",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "password-encoder-slow-hash",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "patient-record-export",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "pgaudit-no-literals",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "phi-only-in-covered-platform-services",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "phi-responses-not-cached",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "platform-accounts-mfa",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "platform-auth-settings",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "platform-high-compliance",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "platform-pitr",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "prompt-minimization",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "public-schema-create-revoked",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "purge-deleted-rows",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "rag-retrieval-scoped",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "realtime-channels-authorized",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "repo-no-data-dumps",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "rls-enabled",
+    "records": 5,
+    "unanswered": 5
+   },
+   {
+    "practice_id": "rls-forced",
+    "records": 6,
+    "unanswered": 6
+   },
+   {
+    "practice_id": "rls-policies-no-user-editable-claims",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "rls-policies-scoped",
+    "records": 7,
+    "unanswered": 7
+   },
+   {
+    "practice_id": "secrets-hashed-or-encrypted",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "security-advisor-clean",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "security-events-logged",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "self-hosted-auth-hardening",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "session-cookie-flags",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "session-timeouts",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "signed-urls-short-lived",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "staff-mfa-enforced",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "storage-buckets-private",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "synthetic-dev-data",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "tenant-guard-restrictive-policy",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "tenant-key-on-patient-tables",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "upload-validation",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "vendor-flows-minimized",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "views-respect-rls",
+    "records": 1,
+    "unanswered": 1
+   },
+   {
+    "practice_id": "write-fields-allowlisted",
+    "records": 1,
+    "unanswered": 1
+   }
+  ],
+  "by_state": {
+   "error": 0,
+   "fail": 16,
+   "needs_review": 16,
+   "unknown": 84
+  },
+  "done": false,
+  "how": "Every fail and open item is a record, id practice@place. query_findings: record ids by practice, area, state, place, severity, unanswered or text, with counts. read_findings: short lines by ids, or {\"unanswered\": 25}; {\"detail\": id} gives every finding of one record in full. answer_findings: per id, problem; or ok or not_applicable with a reason code from that practice's answer_codes and refs. ok or not_applicable on a fail, unknown, critical or high record needs its detail read first and second_look with agree true from a fresh read; agree false stores it as problem. Done only when every record has an answer. An unanswered fail counts as a problem. An unanswered open item stays open.",
+  "not_applicable": 0,
+  "ok": 0,
+  "open": 100,
+  "problems": 16,
+  "records": 116,
+  "unanswered": 116
+ },
+ "registry_id": "2026-10-30.717b486d",
+ "report": null,
+ "ruleset_id": "2026-12-17.4d8722a5",
+ "session": "ps_abcdefghijklmnopqrstuv",
+ "status": "in_progress",
+ "unsettled_how": {
+  "held_by_the_check": "This item is open for a reason the check has to clear itself (it couldn't read everything it needs, or a security definer function can return rows past what it judges), so your assistant's verdict doesn't settle it. It stays open, with the verdict beside it."
+ },
+ "verdicts_unsettled": [
+  {
+   "lines": 1,
+   "practice_id": "authz-every-handler",
+   "state": "pass",
+   "why": "held_by_the_check"
+  }
+ ]
+}
