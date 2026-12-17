@@ -337,8 +337,11 @@ rule:
             kind: expression_statement
             regex: '^[''"]use server[''"]'
       # only an exported function is an action. The return's nearest function must be exported: in place (export
-      # function, export const f = async () => ..., export default), or a top-level function or const named in an
-      # export clause or export default. A helper the file keeps to itself, or one nested inside an action, is evidence
+      # function, export default, export const, let or var f = ...), or a top-level function, const, let or var named
+      # in an export clause or export default. A function that is the direct argument of a call (a next-safe-action
+      # client, an auth wrapper) counts when that call is itself exported that way.
+      # Parentheses, as and satisfies are walked through. A helper the file keeps to itself, or one nested inside an
+      # action, is evidence
       - inside:
           stopBy:
             any:
@@ -349,14 +352,66 @@ rule:
           any:
           # export async function f() {...}, export default async function () {...}, export default async () => ...
           - inside:
+              stopBy:
+                not:
+                  any:
+                  - kind: parenthesized_expression
+                  - kind: as_expression
+                  - kind: satisfies_expression
               kind: export_statement
-          # export const f = async () => {...}
+          # export const f = async () => {...}, or a top-level const named in an export clause or export default
           - inside:
+              stopBy:
+                not:
+                  any:
+                  - kind: parenthesized_expression
+                  - kind: as_expression
+                  - kind: satisfies_expression
               kind: variable_declarator
-              inside:
-                kind: lexical_declaration
-                inside:
-                  kind: export_statement
+              any:
+              # export const f = ..., export let f = ..., export var f = ...
+              - inside:
+                  any:
+                  - kind: lexical_declaration
+                  - kind: variable_declaration
+                  inside:
+                    kind: export_statement
+              # a top-level const, let or var, named in an export clause or export default
+              - all:
+                - has:
+                    field: name
+                    kind: identifier
+                    pattern:
+                      context: 'const $FN = 0'
+                      selector: identifier
+                - inside:
+                    any:
+                    - kind: lexical_declaration
+                    - kind: variable_declaration
+                    inside:
+                      kind: program
+                      has:
+                        any:
+                        # export { f } or export { f as g }
+                        - kind: export_statement
+                          has:
+                            kind: export_clause
+                            has:
+                              kind: export_specifier
+                              has:
+                                field: name
+                                kind: identifier
+                                pattern:
+                                  context: 'const $FN = 0'
+                                  selector: identifier
+                        # export default f
+                        - kind: export_statement
+                          has:
+                            field: value
+                            kind: identifier
+                            pattern:
+                              context: 'const $FN = 0'
+                              selector: identifier
           # a top-level function declaration, named in an export clause or export default
           - all:
             - kind: function_declaration
@@ -390,42 +445,66 @@ rule:
                       pattern:
                         context: 'const $FN = 0'
                         selector: identifier
-          # a top-level const holding the function, named in an export clause or export default
+          # the direct argument of a call that is exported as above: export const f = client.action(async () => ...),
+          # export default withAuth(async () => ...)
           - inside:
-              kind: variable_declarator
-              all:
-              - has:
-                  field: name
-                  kind: identifier
-                  pattern:
-                    context: 'const $FN = 0'
-                    selector: identifier
-              - inside:
-                  kind: lexical_declaration
-                  inside:
-                    kind: program
-                    has:
+              kind: arguments
+              inside:
+                kind: call_expression
+                inside:
+                  stopBy:
+                    not:
                       any:
-                      # export { f } or export { f as g }
-                      - kind: export_statement
-                        has:
-                          kind: export_clause
-                          has:
-                            kind: export_specifier
-                            has:
-                              field: name
-                              kind: identifier
-                              pattern:
-                                context: 'const $FN = 0'
-                                selector: identifier
-                      # export default f
-                      - kind: export_statement
-                        has:
-                          field: value
+                      - kind: parenthesized_expression
+                      - kind: as_expression
+                      - kind: satisfies_expression
+                  any:
+                  - kind: export_statement
+                  - kind: variable_declarator
+                    any:
+                    # export const f = ..., export let f = ..., export var f = ...
+                    - inside:
+                        any:
+                        - kind: lexical_declaration
+                        - kind: variable_declaration
+                        inside:
+                          kind: export_statement
+                    # a top-level const, let or var, named in an export clause or export default
+                    - all:
+                      - has:
+                          field: name
                           kind: identifier
                           pattern:
                             context: 'const $FN = 0'
                             selector: identifier
+                      - inside:
+                          any:
+                          - kind: lexical_declaration
+                          - kind: variable_declaration
+                          inside:
+                            kind: program
+                            has:
+                              any:
+                              # export { f } or export { f as g }
+                              - kind: export_statement
+                                has:
+                                  kind: export_clause
+                                  has:
+                                    kind: export_specifier
+                                    has:
+                                      field: name
+                                      kind: identifier
+                                      pattern:
+                                        context: 'const $FN = 0'
+                                        selector: identifier
+                              # export default f
+                              - kind: export_statement
+                                has:
+                                  field: value
+                                  kind: identifier
+                                  pattern:
+                                    context: 'const $FN = 0'
+                                    selector: identifier
 min_engine: 0.39.0
 ---
 id: minimal-columns-to-client.typescript-nextjs.server-whole-rows
