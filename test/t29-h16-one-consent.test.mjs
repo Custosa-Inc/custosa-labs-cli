@@ -6,7 +6,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PassThrough } from "node:stream";
-import { mkdirSync, mkdtempSync, realpathSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -280,4 +280,89 @@ test("the server instructions say a yes covers every fix, applied to the local d
   assert.match(flat, /every fix/);
   assert.match(flat, /local development database/);
   assert.doesNotMatch(flat, /in whole or in part/);
+});
+
+/* T29 H16b (T29-P3-C1459 low): with include_other_roots, every root the call would send is held to its own mark
+ * (CL3), so the question waits for those marks. A nested repository "inner" marked production: no question, and the
+ * tool refuses the fix naming inner, with nothing sent. All roots development: the one question, asked once, and every
+ * root's fix goes out. The server's mark read gets a folder; the tool's gets {configDir, root}. */
+const byRoot = (inner) => (x) => {
+  const root = typeof x === "string" ? x : x?.root;
+  return { environment: { value: String(root).endsWith("/inner") ? inner : "development", source: "setup" }, note: null, service: "app" };
+};
+const nest = (root) => {
+  mkdirSync(join(root, "inner", ".git", "objects"), { recursive: true });
+  writeFileSync(join(root, "inner", ".git", "HEAD"), "ref: refs/heads/main\n");
+  writeFileSync(join(root, "inner", "x.ts"), "export const x = 1;\n");
+};
+const OTHER = { goal: "fix", session: EVALUATE_OK.session, finding_ids: IDS, include_other_roots: true };
+
+test("H16b (C1459 low): include_other_roots with a nested root marked production: no question, refused naming it, nothing sent", async () => {
+  for (const modern of [false, true]) {
+    const markFor = byRoot("production");
+    const t = await realTool(markFor);
+    const h = harness({ markFor, runCheck: t.runCheck, modern });
+    try {
+      nest(h.root);
+      await h.open();
+      const r = await h.call(OTHER);
+      assert.equal(r.inputRequests, undefined, JSON.stringify(r));
+      assert.equal(h.asked.length, 0, `modern ${modern}: the person is not asked for a fix that can't run`);
+      assert.equal(r.isError, true, JSON.stringify(r));
+      assert.equal(r.structuredContent, undefined, "no confirmed_by on a refusal");
+      const out = refusal(r);
+      assert.equal(out.error, "fix_not_development");
+      assert.equal(out.next_step, tool.TOOL_ERRORS.fix_not_development_other.replace("{root}", "inner").replace("{mark}", "production"));
+      assert.equal(t.s.calls.length, 0, "nothing sent");
+    } finally { await h.end(); await t.s.close(); }
+  }
+});
+
+test("H16b (C1459 low): include_other_roots with every root development: one question, then both roots' fixes go out", async () => {
+  const markFor = byRoot("development");
+  const t = await realTool(markFor);
+  const h = harness({ markFor, runCheck: t.runCheck });
+  try {
+    nest(h.root);
+    await h.open();
+    const r = await h.call(OTHER);
+    assert.equal(h.asked.length, 1);
+    assert.equal(r.isError, undefined, JSON.stringify(r));
+    assert.equal(r.structuredContent.confirmed_by, "person");
+    assert.equal(t.fixes(), 2, "the project's fix and inner's");
+    const again = await h.call(OTHER);
+    assert.equal(h.asked.length, 1, "the yes covers the session's next fix call");
+    assert.equal(again.structuredContent.confirmed_by, "person");
+    assert.equal(t.fixes(), 4);
+  } finally { await h.end(); await t.s.close(); }
+});
+
+test("H16b (C1459 low): include_other_roots, every root development, a no: nothing sent", async () => {
+  const markFor = byRoot("development");
+  const t = await realTool(markFor);
+  const h = harness({ markFor, runCheck: t.runCheck, answer: { action: "decline" } });
+  try {
+    nest(h.root);
+    await h.open();
+    const r = await h.call(OTHER);
+    assert.equal(h.asked.length, 1);
+    assert.equal(r.structuredContent.headline, "The person did not approve fixes.");
+    assert.equal(t.s.calls.length, 0, "nothing sent");
+  } finally { await h.end(); await t.s.close(); }
+});
+
+test("H16b (C1459 low): 2026-07-28, include_other_roots, every root development: the yes rides input_required, then the fixes go out", async () => {
+  const markFor = byRoot("development");
+  const t = await realTool(markFor);
+  const h = harness({ markFor, runCheck: t.runCheck, modern: true });
+  try {
+    nest(h.root);
+    const first = await h.call(OTHER);
+    assert.ok(first.inputRequests?.confirm_fix, JSON.stringify(first));
+    assert.equal(t.s.calls.length, 0, "nothing sent before the yes");
+    const yes = await h.call(OTHER, { inputResponses: { confirm_fix: { action: "accept", content: { apply: true } } } });
+    assert.equal(yes.isError, undefined, JSON.stringify(yes));
+    assert.equal(yes.structuredContent.confirmed_by, "person");
+    assert.equal(t.fixes(), 2);
+  } finally { await h.end(); await t.s.close(); }
 });
