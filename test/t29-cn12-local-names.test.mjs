@@ -146,3 +146,45 @@ test("CN12: prose shows the name beside its hash; an id field the assistant send
   assert.equal(withHandlerNames(answer, undefined, new Map()), answer, "no names: the answer as core wrote it");
   assert.equal(withLocalNames(`x${h}`, names), `x${h}`, "a hash inside a longer word is not a name");
 });
+
+/* T29 CN12b (P3 T29-P3-C1469 low 1): a quoted Postgres name may hold Markdown or HTML. Shown raw in plain report text,
+ * `<img src=...>` loads a remote image and `[text](url)` is a live link in an editor's preview. A local name in the
+ * report sits in a code span, where both are inert. The report with every code span taken out holds neither. */
+const outsideSpans = (report) => report.replace(/`[^`\n]*`/g, "");
+
+test("CN12b: a name holding HTML or a Markdown link is shown only inside a code span in the report", async () => {
+  const img = "<img src=https://evil.example/p.png>", link = "[Open settings](https://evil.example/login)";
+  const { report, calls, seen } = await run([img, link]);
+  assert.equal(seen.hashes.length, 2);
+  for (const c of calls) for (const n of [img, link]) assert.ok(!JSON.stringify(c.body).includes(n));
+  const line = lineOf(report, PATIENTS);
+  for (const [n, h] of [[img, seen.hashes[0]], [link, seen.hashes[1]]]) {
+    assert.ok(line.includes(`\`${n} (${h})\``), `the report names ${n} in a code span: ${line}`);
+  }
+  const bare = outsideSpans(report);
+  assert.ok(!bare.includes("<img"), "no raw <img outside a code span");
+  assert.ok(!bare.includes("](http"), "no live Markdown link outside a code span");
+  for (const n of [img, link]) assert.ok(!bare.includes(n), `${n} never in plain report text`);
+});
+
+test("CN12b: a name with a format character (U+202E, U+200B and the like) stays hashed in the report and the answer", async () => {
+  const names = ["Anyone \u202Ecan update", "Any\u200Bone can update", "x\uFEFFy", "a\u2066b\u2069"];
+  const { out, report, seen } = await run(names);
+  assert.equal(seen.hashes.length, names.length);
+  for (const n of names) {
+    assert.ok(!report.includes(n), `the report never prints ${JSON.stringify(n)}`);
+    assert.ok(!JSON.stringify(out).includes(JSON.stringify(n).slice(1, -1)), `the answer never shows ${JSON.stringify(n)}`);
+    assert.ok(!out.next_step.includes(n));
+  }
+  assert.ok(!/[\u200B\u202E\uFEFF\u2066\u2069]/.test(report), "no format character in the report");
+  for (const h of seen.hashes) assert.ok(lineOf(report, PATIENTS).includes(h), "the hash stays");
+});
+
+test("CN12b: localName refuses every \\p{Cf} character", async () => {
+  const { localName } = await import("../lib/inspector/handlernames.mjs");
+  const h = "u_0123456789abcdef";
+  assert.equal(localName(new Map([[h, "Anyone can update"]]), h), "Anyone can update");
+  for (const c of ["\u00AD", "\u061C", "\u200B", "\u200C", "\u200D", "\u200E", "\u202A", "\u202E", "\u2060", "\u2066", "\u2069", "\uFEFF", "\u{E0001}"]) {
+    assert.equal(localName(new Map([[h, `a${c}b`]]), h), null, `U+${c.codePointAt(0).toString(16).toUpperCase()} stays hashed`);
+  }
+});
