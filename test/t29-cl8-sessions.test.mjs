@@ -69,7 +69,7 @@ async function setup({ handler = evaluator(), configDir = join(temp("cl8-cfg-"),
 }
 const evaluations = (s) => s.calls.filter((c) => !c.body.select).map((c) => c.body);
 
-test("CL8: session is optional in every tool's input schema", () => {
+test("CL8: session is optional in the input schema of every tool but the three findings tools, which require it", () => {
   const ajv = new Ajv({ strict: false });
   // The findings tools came with the findings DB after CL8 and keep their session required (CL8 r3 restack).
   for (const tool of TOOLS.filter((t) => !FINDINGS_NAMES.includes(t.name))) {

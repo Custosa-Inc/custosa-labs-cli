@@ -100,19 +100,28 @@ test("CL3: a project marked development at setup for its own entry gets its fix;
   const a = repo(), b = repo();
   for (const r of [a, b]) { mkdirSync(join(r, ".custosa")); writeFileSync(join(r, ".custosa/config.json"), '{"pg_service": "phisc_a"}\n'); }
   const env = (o) => realEnvironmentFor({ ...o, env: {}, home });
-  const { s, runCheck, configDir } = await setup(env);
+  // each project's own session, from a real check on it: a check without a session starts a new one
+  const started = [`ps_${"a".repeat(22)}`, `ps_${"b".repeat(22)}`];
+  const handler = (call) => ({ status: 200, json: { ...EVALUATE_OK, goal: call.body.goal, session: call.body.session ?? started.shift() } });
+  const { s, runCheck, configDir } = await setup(env, { handler, known: false });
   try {
     const fp = serviceFingerprint({ env: {}, home, service: "phisc_a" });
     writeEnvironment("development", { configDir, key: markKey(fp, a) });
     writeEnvironment("production", { configDir, key: markKey(fp, b), said: "this is production" });
-    const ok = await runCheck({ goal: "fix", session, finding_ids: ids }, { roots: [a] });
+    const sessionA = (await runCheck({ goal: "check" }, { roots: [a] })).session;
+    assert.equal(sessionA, `ps_${"a".repeat(22)}`);
+    const ok = await runCheck({ goal: "fix", session: sessionA, finding_ids: ids }, { roots: [a] });
     assert.equal(ok.error, undefined, JSON.stringify(ok));
     assert.equal(s.calls.filter((c) => c.body.goal === "fix" && !c.body.select).length, 1, "A's fix went out");
-    const n = s.calls.length;
+    let n = s.calls.length;
     // T29 CL8: A's session is never used for B (another project folder), so B's fix goes on B's own session.
-    const otherRoot = await runCheck({ goal: "fix", session, finding_ids: ids }, { roots: [b] });
+    const otherRoot = await runCheck({ goal: "fix", session: sessionA, finding_ids: ids }, { roots: [b] });
     assert.equal(otherRoot.error, "session_other_root");
-    const refused = await runCheck({ goal: "fix", session: "ps_bbbbbbbbbbbbbbbbbbbbbb", finding_ids: ids }, { roots: [b] });
+    assert.equal(s.calls.length, n, "nothing sent");
+    const sessionB = (await runCheck({ goal: "check" }, { roots: [b] })).session; // a check goes out on any mark
+    assert.equal(sessionB, `ps_${"b".repeat(22)}`);
+    n = s.calls.length;
+    const refused = await runCheck({ goal: "fix", session: sessionB, finding_ids: ids }, { roots: [b] });
     assert.equal(refused.error, "fix_not_development");
     assert.ok(refused.next_step.includes("marked production"));
     assert.equal(s.calls.length, n, "B's fix sent nothing");
