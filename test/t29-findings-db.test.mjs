@@ -137,3 +137,32 @@ test("answer_findings takes nothing_found, the outcomes core's answers list", ()
   for (const e of answerEnums) assert.deepEqual(e.filter((o) => o !== "unanswered"), outcomes, JSON.stringify(e));
   assert.equal(findingsProblem(ANSWER_NAME, { session: BASE.session, answers: [{ id: "audit-log@code", outcome: "nothing_found" }] }), null);
 });
+
+// T29 FO3 (T29-P1-C1000 item 1, P5 C101): a detail read of a large record comes in pages, and core sets next_offset
+// while more remain. The text block named next_offset on a query only, so the model never saw where the next page
+// starts and its answers were refused detail_not_read. A detail page names it, with the exact next read.
+test("a detail page names next_offset and the exact next read while more remain", () => {
+  const id = "write-fields-allowlisted@backend/src/main.ts";
+  const finding = (j) => ({ object_id: `write-fields-allowlisted@x${j}`, state: "needs_review", grade: "E2",
+    reason: "needs_dataflow", objects: ["backend/src/main.ts"],
+    evidence: [{ source: "rule", id: "write-fields-allowlisted.typescript-express.write", location: `backend/src/main.ts:${j + 1}` }],
+    how: "Read the write." });
+  const page = (findings, extra) => ({ ...BASE, op: "read", is_fetch_only: true, records: "1 of 1,482",
+    practices: [{ practice_id: "write-fields-allowlisted", title: "Write fields", guidance: null, reference: null,
+      answer_codes: { problem: ["mass_assignment"], ok: ["allowlist_at"], not_applicable: ["no_writes"] },
+      records: [{ id, place: "backend/src/main.ts", state: "needs_review", severity: "high",
+        finding_ids: ["write-fields-allowlisted@x0", "write-fields-allowlisted@x1", "write-fields-allowlisted@x2",
+          "write-fields-allowlisted@x3"], findings }] }],
+    unanswered_ids: [id], ...extra });
+  const first = page([finding(0), finding(1), finding(2)], { next_offset: 3 });
+  assert.equal(validateResponse(first), null, JSON.stringify(validateResponse(first)));
+  const lines = findingsText(first).split("\n");
+  assert.ok(lines.includes("next_offset: 3"), lines.join("\n"));
+  const at = lines.findIndex((l) => l.startsWith("next_offset: "));
+  assert.ok(at > lines.findIndex((l) => l.startsWith("unanswered_ids: ")), "after the record, before the ledger");
+  assert.ok(lines.some((l) => l.includes(`read_findings with ${JSON.stringify({ detail: id, offset: 3 })}`)), lines.join("\n"));
+  // the last page has none, and says nothing of a next page
+  const last = page([finding(3)], {});
+  assert.equal(validateResponse(last), null);
+  assert.ok(!findingsText(last).includes("next_offset"));
+});
