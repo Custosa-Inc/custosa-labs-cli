@@ -6730,26 +6730,8 @@
                 ]
               },
               "fields": {
-                "type": "array",
-                "minItems": 1,
-                "maxItems": 4,
-                "uniqueItems": true,
-                "items": {
-                  "type": "string",
-                  "enum": [
-                    "handler",
-                    "guard",
-                    "record_id_source",
-                    "owner_value_source",
-                    "data_shape",
-                    "parser",
-                    "owner_source",
-                    "server_fields_source",
-                    "table",
-                    "rls_enabled",
-                    "per_user_columns"
-                  ]
-                }
+                "description": "The result's own fields (T29 ER1): a finding in a detail read is the same result line.",
+                "$ref": "#/$defs/result/properties/facts_needed/items/properties/fields"
               }
             }
           }
