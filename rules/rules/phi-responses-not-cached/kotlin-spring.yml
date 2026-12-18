@@ -7,10 +7,12 @@
 # no-store (on Node, or private: T29-P1-C9) (also cacheControl(CacheControl.noStore()); CacheControl...cachePublic()
 # or sMaxAge() are shared). No control: fail, unless unobserved-header holds it. On Next.js only a GET or HEAD route
 # handler and getServerSideProps are one, and on NestJS only a @Get, @Head or @All method: a POST, PUT, PATCH or
-# DELETE reply, a Server Action's included, isn't stored by a shared cache by default (T29-P1-C9). The header counts
-# only in a response write (setHeader or addHeader on the response, header on a ResponseEntity builder), never in
-# RestTemplate HttpHeaders, WebClient or OkHttp, nor in a comment. A no-store literal no write placed holds the item,
-# never a fail.
+# DELETE reply, a Server Action's included, isn't stored by a shared cache by default (T29-P1-C9). Elsewhere a handler
+# on a route named or listed for POST, PUT, PATCH or DELETE alone is none (app.post, @app.post, methods=["POST"], a
+# class view's post, require_POST, Route::post, @PostMapping, r.POST); one whose method can't be read here stays an
+# item. The header counts only in a response write (setHeader or addHeader on the response, header on a ResponseEntity
+# builder), never in RestTemplate HttpHeaders, WebClient or OkHttp, nor in a comment. A no-store literal no write
+# placed holds the item, never a fail.
 id: phi-responses-not-cached.kotlin-spring.items-handler
 practice_id: phi-responses-not-cached
 language: kotlin
@@ -19,12 +21,24 @@ frameworks:
 kind: items
 rule:
   all:
-  - kind: function_declaration
-    has:
-      kind: modifiers
+  - all:
+    - kind: function_declaration
       has:
-        kind: annotation
-        regex: ^@(Get|Post|Put|Patch|Delete|Request)Mapping\b
+        kind: modifiers
+        has:
+          kind: annotation
+          regex: ^@(Get|Post|Put|Patch|Delete|Request)Mapping\b
+    - has:
+        kind: modifiers
+        has:
+          any:
+          - kind: annotation
+            regex: ^@GetMapping\b
+          - kind: annotation
+            regex: ^@RequestMapping\b
+            not:
+              kind: annotation
+              regex: (?s)\bmethod\s*=\s*[\[{]?\s*RequestMethod\s*\.\s*(POST|PUT|PATCH|DELETE)(\s*,\s*RequestMethod\s*\.\s*(POST|PUT|PATCH|DELETE))*\s*,?\s*[\]}]?\s*[,)]
   - any:
     - kind: function_declaration
       regex: (\b(\w*[Rr]epository|\w*[Rr]epo|jdbcTemplate|jdbc|entityManager|em|dsl|jooq)\s*\.\s*(save\w*|find\w*|insert\w*|update\w*|delete\w*|query\w*|persist|merge|execute\w*|batchUpdate|select\w*)\s*\(|\b\w*(Service|Dao|Mapper)\s*\.\s*\w+\s*\()
@@ -69,12 +83,24 @@ frameworks:
 kind: evidence
 rule:
   all:
-  - kind: function_declaration
-    has:
-      kind: modifiers
+  - all:
+    - kind: function_declaration
       has:
-        kind: annotation
-        regex: ^@(Get|Post|Put|Patch|Delete|Request)Mapping\b
+        kind: modifiers
+        has:
+          kind: annotation
+          regex: ^@(Get|Post|Put|Patch|Delete|Request)Mapping\b
+    - has:
+        kind: modifiers
+        has:
+          any:
+          - kind: annotation
+            regex: ^@GetMapping\b
+          - kind: annotation
+            regex: ^@RequestMapping\b
+            not:
+              kind: annotation
+              regex: (?s)\bmethod\s*=\s*[\[{]?\s*RequestMethod\s*\.\s*(POST|PUT|PATCH|DELETE)(\s*,\s*RequestMethod\s*\.\s*(POST|PUT|PATCH|DELETE))*\s*,?\s*[\]}]?\s*[,)]
   - any:
     - kind: function_declaration
       regex: (\b(\w*[Rr]epository|\w*[Rr]epo|jdbcTemplate|jdbc|entityManager|em|dsl|jooq)\s*\.\s*(save\w*|find\w*|insert\w*|update\w*|delete\w*|query\w*|persist|merge|execute\w*|batchUpdate|select\w*)\s*\(|\b\w*(Service|Dao|Mapper)\s*\.\s*\w+\s*\()
@@ -148,12 +174,24 @@ frameworks:
 kind: violation
 rule:
   all:
-  - kind: function_declaration
-    has:
-      kind: modifiers
+  - all:
+    - kind: function_declaration
       has:
-        kind: annotation
-        regex: ^@(Get|Post|Put|Patch|Delete|Request)Mapping\b
+        kind: modifiers
+        has:
+          kind: annotation
+          regex: ^@(Get|Post|Put|Patch|Delete|Request)Mapping\b
+    - has:
+        kind: modifiers
+        has:
+          any:
+          - kind: annotation
+            regex: ^@GetMapping\b
+          - kind: annotation
+            regex: ^@RequestMapping\b
+            not:
+              kind: annotation
+              regex: (?s)\bmethod\s*=\s*[\[{]?\s*RequestMethod\s*\.\s*(POST|PUT|PATCH|DELETE)(\s*,\s*RequestMethod\s*\.\s*(POST|PUT|PATCH|DELETE))*\s*,?\s*[\]}]?\s*[,)]
   - any:
     - kind: function_declaration
       regex: (\b(\w*[Rr]epository|\w*[Rr]epo|jdbcTemplate|jdbc|entityManager|em|dsl|jooq)\s*\.\s*(save\w*|find\w*|insert\w*|update\w*|delete\w*|query\w*|persist|merge|execute\w*|batchUpdate|select\w*)\s*\(|\b\w*(Service|Dao|Mapper)\s*\.\s*\w+\s*\()

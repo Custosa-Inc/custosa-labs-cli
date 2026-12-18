@@ -8,7 +8,9 @@
 # fresh_when with public: true, http_cache_forever or cache_control[:public] = true are shared). No control: fail,
 # unless unobserved-header holds it. On Next.js only a GET or HEAD route handler and getServerSideProps are one, and
 # on NestJS only a @Get, @Head or @All method: a POST, PUT, PATCH or DELETE reply, a Server Action's included, isn't
-# stored by a shared cache by default (T29-P1-C9).
+# stored by a shared cache by default (T29-P1-C9). Elsewhere a handler on a route named or listed for POST, PUT, PATCH
+# or DELETE alone is none (app.post, @app.post, methods=["POST"], a class view's post, require_POST, Route::post,
+# @PostMapping, r.POST); one whose method can't be read here stays an item.
 id: phi-responses-not-cached.ruby-rails.items-handler
 practice_id: phi-responses-not-cached
 language: ruby
