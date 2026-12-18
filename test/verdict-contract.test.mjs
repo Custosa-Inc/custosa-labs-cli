@@ -156,7 +156,9 @@ test("each verdict, concern and decision the tool sends fits core's request.sche
       const ok = ajv.validate({ $ref: `request#/$defs/${def}` }, item);
       assert.ok(ok, `${def} ${JSON.stringify(item)}: ${ajv.errorsText()}`);
     };
-    assert.deepEqual(schema.$defs.verdict.properties.reason_code.enum, CORE_REASON_CODES);
+    // T29 CD1: core states the enum once, in $defs.reason_code, and the verdict refers to it
+    const reason = schema.$defs.verdict.properties.reason_code;
+    assert.deepEqual((reason.$ref === "#/$defs/reason_code" ? schema.$defs.reason_code : reason).enum, CORE_REASON_CODES);
     assert.deepEqual(schema.$defs.decider_ref.oneOf[0].enum, CORE_ROLES);
     const root = repo();
     const { s, runCheck } = await setup();
