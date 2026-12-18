@@ -108,3 +108,17 @@ test("each fan_out and slice request the tool builds fits core's request.schema.
     assert.ok(!fits({ goal: "check", session: SID, fan_out: "split" }));
     assert.ok(!fits({ goal: "check", session: SID, fan_out: "plan", answer: [{ id: "a@b", outcome: "problem" }] }));
   });
+
+test("a slice nonce is exactly the 24 characters core mints, on both tools (C1719 low 2)", () => {
+  // The pattern took 16 to 64 characters, so a secret-shaped value of that length passed and was sent to core.
+  for (const name of ["answer_findings", "read_findings"]) {
+    const ok = valid(name);
+    const body = (nonce) => (name === "read_findings"
+      ? { session: SID, unanswered: 5, slice: { id: "s004", nonce } }
+      : { session: SID, answers: [{ id: "x@y", outcome: "problem" }], slice: { id: "s004", nonce } });
+    assert.ok(ok(body("a".repeat(24))), name);
+    for (const wrong of ["a".repeat(23), "a".repeat(25), "a".repeat(16), "sk_live_" + "a".repeat(24)]) {
+      assert.ok(!ok(body(wrong)), `${name} ${wrong}`);
+    }
+  }
+});
