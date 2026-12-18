@@ -146,8 +146,8 @@ test("a detail page names next_offset and the exact next read while more remain"
   const finding = (j) => ({ object_id: `write-fields-allowlisted@x${j}`, state: "needs_review", grade: "E2",
     reason: "needs_dataflow", objects: ["backend/src/main.ts"],
     evidence: [{ source: "rule", id: "write-fields-allowlisted.typescript-express.write", location: `backend/src/main.ts:${j + 1}` }],
-    how: "Read the write." });
-  const page = (findings, extra) => ({ ...BASE, op: "read", is_fetch_only: true, records: "1 of 1,482",
+    how_id: 0 });
+  const page = (findings, extra) => ({ ...BASE, op: "read", is_fetch_only: true, records: "1 of 1,482", hows: ["Read the write."],
     practices: [{ practice_id: "write-fields-allowlisted", title: "Write fields", guidance: null, reference: null,
       answer_codes: { problem: ["mass_assignment"], ok: ["allowlist_at"], not_applicable: ["no_writes"] },
       records: [{ id, place: "backend/src/main.ts", state: "needs_review", severity: "high",
@@ -165,4 +165,35 @@ test("a detail page names next_offset and the exact next read while more remain"
   const last = page([finding(3)], {});
   assert.equal(validateResponse(last), null);
   assert.ok(!findingsText(last).includes("next_offset"));
+});
+
+// T29 FO1 reply size (T29-P1-C1009, T29-P3-C1714): core sends each distinct how text and decision evidence item once
+// per reply (hows, decision_evidence) and a finding names them by index; a list read whose ids pass the id room counts
+// the rest in not_listed. The text block must carry all three, or the model sees how_id indexes and no how text.
+test("a read's hows, decision_evidence and not_listed reach the text block", () => {
+  const id = "rls-enabled@public.patients";
+  const finding = { object_id: id, state: "needs_review", grade: "E2", reason: "needs_dataflow", objects: ["public.patients"],
+    evidence: [{ source: "rule", id: "rls-enabled.sql.table", location: "db/schema.sql:3" }], how_id: 0,
+    decision: { question: "Is this table reached by the app?", why_asked: "assistant_could_not_decide", evidence: [0, 1] } };
+  const read = { ...BASE, op: "read", is_fetch_only: true, records: "1 of 1,482",
+    practices: [{ practice_id: "rls-enabled", title: "RLS on", guidance: null, reference: null,
+      answer_codes: { problem: ["control_missing"], ok: ["control_at"], not_applicable: ["not_used"] },
+      records: [{ id, place: "public.patients", state: "needs_review", severity: "high", finding_ids: [id], findings: [finding] }] }],
+    unanswered_ids: [id], hows: ["Read the table's policies."],
+    decision_evidence: [{ source: "rule", says: "rls-enabled.sql.table" }, { source: "catalog", says: "patients" }],
+    not_listed: 3 };
+  assert.equal(validateResponse(read), null, JSON.stringify(validateResponse(read)));
+  const lines = findingsText(read).split("\n");
+  assert.ok(lines.includes(`hows (a finding's how_id is its index here): ${JSON.stringify(read.hows)}`), lines.join("\n"));
+  assert.ok(lines.includes(`decision_evidence (a decision's evidence numbers index here): ${JSON.stringify(read.decision_evidence)}`), lines.join("\n"));
+  assert.ok(lines.some((l) => l.startsWith("not_listed: 3 ")), lines.join("\n"));
+  // the tables sit before the records that name them
+  const rec = lines.findIndex((l) => l.includes(`"id":"${id}"`));
+  assert.ok(lines.findIndex((l) => l.startsWith("hows ")) < rec);
+  assert.ok(lines.findIndex((l) => l.startsWith("decision_evidence ")) < rec);
+  // a reply without them says nothing of them
+  const { hows, decision_evidence, not_listed, ...bare } = read;
+  bare.practices = [{ ...read.practices[0], records: [{ ...read.practices[0].records[0], findings: [] }] }];
+  const text = findingsText(bare);
+  assert.ok(!/hows|decision_evidence|not_listed/.test(text), text);
 });
