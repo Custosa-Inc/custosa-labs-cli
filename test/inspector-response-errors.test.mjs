@@ -37,6 +37,21 @@ test("a findings reply that breaks deep inside a finding names that place, not t
   }
 });
 
+/* T29 ER1 r3 (P2's VERDICT T29-P2-C1536 low 1): a record is an anyOf of the short line and the record line, and the
+ * short line's branch came first, so a bad field deep in a record line read as "/practices/0/records/0" (required:
+ * the short line's evidence), a missing field that was never the cause. A record with a findings list is a record
+ * line, and its error is reported from that branch, at the field. */
+const AT = "/practices/0/records/0/findings/0/facts_needed/0/fields";
+test("a bad field in a detail record line is named at the field, from the record line's branch", () => {
+  assert.deepEqual(validateResponse(detail([...FIVE, "handler"])), { at: AT, keyword: "maxItems" });
+  assert.deepEqual(validateResponse(detail(["data_shape", "not_a_field"])), { at: `${AT}/1`, keyword: "enum" });
+  const short = detail(FIVE);
+  short.practices[0].records = [{ id: "write-fields-allowlisted@src/a.ts", place: "src/a.ts", state: "needs_review",
+    findings: 2, evidence: 7 }];
+  assert.deepEqual(validateResponse(short), { at: "/practices/0/records/0/evidence", keyword: "type" },
+    "a short line's error still comes from the short line");
+});
+
 test("an error reply that breaks names its own place in the error shape", () => {
   const got = validateResponse({ error: "rate_limited", next_step: "Wait.", correlation_id: "corr_12345678", retry_after_seconds: "soon" });
   assert.notEqual(got, null);
