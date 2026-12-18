@@ -3,12 +3,17 @@
  * text shows the slices, the look nonce and the merge. The shapes match core's request.schema. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import AjvModule from "ajv";
+import Ajv2020Module from "ajv/dist/2020.js";
 import { findingsText } from "../lib/inspector/server.mjs";
 import * as tool from "../lib/inspector/tool.mjs";
 import { validateResponse } from "../lib/inspector/schema.mjs";
+import { coreSkip, requireCore } from "./core-checkout.mjs";
 
 const Ajv = AjvModule.default ?? AjvModule;
+const Ajv2020 = Ajv2020Module.default ?? Ajv2020Module;
 const schemaOf = (name) => tool.TOOLS.find((t) => t.name === name).inputSchema;
 const valid = (name) => new Ajv({ strict: true }).compile(schemaOf(name));
 const SLICE = { id: "s004", nonce: "abcdefghijklmnopqrstuvwx" };
@@ -80,3 +85,26 @@ test("a look and a merge reply read plainly", () => {
   assert.match(findingsText(merged), /^merged answers: 3$/m);
   assert.match(findingsText(merged), /^concern: /m);
 });
+
+// --- core's request schema ------------------------------------------------------------------------------------------
+const CORE_DIR = process.env.CUSTOSA_CORE_CONTRACTS ?? "";
+const REQUEST = CORE_DIR && join(CORE_DIR, "request.schema.json"); // unset: "", never a file in the working folder
+
+test("each fan_out and slice request the tool builds fits core's request.schema.json",
+  { skip: coreSkip(existsSync(REQUEST), "no core request.schema.json (set CUSTOSA_CORE_CONTRACTS)") }, () => {
+    requireCore("CUSTOSA_CORE_CONTRACTS", existsSync(REQUEST));
+    const ajv = new Ajv2020({ strict: false, allErrors: true });
+    ajv.addSchema(JSON.parse(readFileSync(join(CORE_DIR, "fact_document.schema.json"), "utf8")));
+    const fits = ajv.compile(JSON.parse(readFileSync(REQUEST, "utf8")));
+    const sent = [
+      tool.findingsArgs("answer_findings", { session: SID, fan_out: "plan", offset: 10 }),
+      tool.findingsArgs("answer_findings", { session: SID, fan_out: "merge" }),
+      tool.findingsArgs("answer_findings", { session: SID, fan_out: { look: "s001" } }),
+      tool.findingsArgs("answer_findings", { session: SID, slice: SLICE, answers: [{ id: "rls-enabled@public.a", outcome: "problem" }] }),
+      tool.findingsArgs("read_findings", { session: SID, unanswered: 5, slice: SLICE }),
+      tool.findingsArgs("read_findings", { session: SID, detail: "rls-enabled@public.a", offset: 2, slice: SLICE }),
+    ];
+    for (const body of sent) assert.ok(fits(body), `${JSON.stringify(body)}: ${JSON.stringify(fits.errors?.slice(0, 2))}`);
+    assert.ok(!fits({ goal: "check", session: SID, fan_out: "split" }));
+    assert.ok(!fits({ goal: "check", session: SID, fan_out: "plan", answer: [{ id: "a@b", outcome: "problem" }] }));
+  });
