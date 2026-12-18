@@ -7941,7 +7941,7 @@
               },
               "writer_nonce": {
                 "type": "string",
-                "pattern": "^[A-Za-z0-9_-]{16,64}$"
+                "pattern": "^[A-Za-z0-9_-]{24}$"
               },
               "answered": {
                 "type": "integer",
@@ -7972,7 +7972,7 @@
         "nonce": {
           "description": "T29 FO1 fan_out look: the slice's look nonce, for a helper that did not answer it.",
           "type": "string",
-          "pattern": "^[A-Za-z0-9_-]{16,64}$"
+          "pattern": "^[A-Za-z0-9_-]{24}$"
         },
         "concerns": {
           "description": "T29 FO1 fan_out merge: each concern the helpers raised, once, by what it is about and a hash of its words, with every slice and nonce id that raised it.",
