@@ -528,7 +528,7 @@ test("a platform.json that is a symbolic link is refused", () => {
 // --- toFactPlatform against the contract schema -------------------------------------------------------------------
 
 // The contract's fact document schema (contract v2.1), copied in test/fixtures/contracts.
-const SCHEMA = JSON.parse(fixture("../contracts/fact_document.schema.4532eb3f.json"));
+const SCHEMA = JSON.parse(fixture("../contracts/fact_document.schema.ba9f286f.json"));
 const Ajv2020 = Ajv2020Module.default ?? Ajv2020Module;
 const ajv = new Ajv2020({ strict: false, allErrors: true });
 ajv.addSchema(SCHEMA);
