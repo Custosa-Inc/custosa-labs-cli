@@ -7,12 +7,14 @@
 # no-store (on Node, or private: T29-P1-C9) (Django: also never_cache, cache_control(no_store=True),
 # patch_cache_control or add_never_cache_headers; cache_page and cache_control(public=True) or s_maxage are shared).
 # No control: fail, unless unobserved-header holds it. On Next.js only a GET or HEAD route handler and
-# getServerSideProps are one: a POST, PUT, PATCH or DELETE reply, a Server Action's included, isn't stored by a shared
-# cache by default (T29-P1-C9). The header counts only in a response write (response[...] =, response.headers[...] =,
-# resp.headers.set, a Response class or make_response given the headers, or Flask's returned tuple), never in a
-# request sent with requests, httpx or aiohttp, on a name bound from one (or from a session's get or post, or a
-# Response imported from httpx or requests), nor in a comment. A no-store literal no write placed holds the item,
-# never a fail.
+# getServerSideProps are one, and on NestJS only a @Get, @Head or @All method: a POST, PUT, PATCH or DELETE reply, a
+# Server Action's included, isn't stored by a shared cache by default (T29-P1-C9). Elsewhere a handler on a route
+# named or listed for POST, PUT, PATCH or DELETE alone is none (app.post, @app.post, methods=["POST"], a class view's
+# post, require_POST, Route::post, @PostMapping, r.POST); one whose method can't be read here stays an item. The
+# header counts only in a response write (response[...] =, response.headers[...] =, resp.headers.set, a Response class
+# or make_response given the headers, or Flask's returned tuple), never in a request sent with requests, httpx or
+# aiohttp, on a name bound from one (or from a session's get or post, or a Response imported from httpx or requests),
+# nor in a comment. A no-store literal no write placed holds the item, never a fail.
 id: phi-responses-not-cached.python-flask.items-handler
 practice_id: phi-responses-not-cached
 language: python
@@ -27,6 +29,9 @@ rule:
       has:
         kind: decorator
         regex: ^@\w+\.(route|get|post|put|patch|delete)\(
+        not:
+          kind: decorator
+          regex: (?is)^@\w+\.((post|put|patch|delete)\(|(route|api_route)\([\s\S]*\bmethods\s*=\s*[\[(]\s*['\"](POST|PUT|PATCH|DELETE)['\"](\s*,\s*['\"](POST|PUT|PATCH|DELETE)['\"])*\s*,?\s*[\])]\s*[,)])
   - any:
     - kind: function_definition
       regex: (\b(db|session|cursor|cur|conn|connection|engine)(\s*\.\s*\w+)*\s*\.\s*(execute|executemany|add|add_all|query|merge|delete|insert\w*|update\w*|scalars?|get|fetch\w*)\s*\(|\b[A-Z]\w*\.objects\b|\bget_object_or_404\s*\(|\b\w*(_service|Service|_repo|Repository|_dao|Dao|crud)\s*\.\s*\w+\s*\()
@@ -222,6 +227,9 @@ rule:
       has:
         kind: decorator
         regex: ^@\w+\.(route|get|post|put|patch|delete)\(
+        not:
+          kind: decorator
+          regex: (?is)^@\w+\.((post|put|patch|delete)\(|(route|api_route)\([\s\S]*\bmethods\s*=\s*[\[(]\s*['\"](POST|PUT|PATCH|DELETE)['\"](\s*,\s*['\"](POST|PUT|PATCH|DELETE)['\"])*\s*,?\s*[\])]\s*[,)])
   - any:
     - kind: function_definition
       regex: (\b(db|session|cursor|cur|conn|connection|engine)(\s*\.\s*\w+)*\s*\.\s*(execute|executemany|add|add_all|query|merge|delete|insert\w*|update\w*|scalars?|get|fetch\w*)\s*\(|\b[A-Z]\w*\.objects\b|\bget_object_or_404\s*\(|\b\w*(_service|Service|_repo|Repository|_dao|Dao|crud)\s*\.\s*\w+\s*\()
@@ -580,6 +588,9 @@ rule:
       has:
         kind: decorator
         regex: ^@\w+\.(route|get|post|put|patch|delete)\(
+        not:
+          kind: decorator
+          regex: (?is)^@\w+\.((post|put|patch|delete)\(|(route|api_route)\([\s\S]*\bmethods\s*=\s*[\[(]\s*['\"](POST|PUT|PATCH|DELETE)['\"](\s*,\s*['\"](POST|PUT|PATCH|DELETE)['\"])*\s*,?\s*[\])]\s*[,)])
   - any:
     - kind: function_definition
       regex: (\b(db|session|cursor|cur|conn|connection|engine)(\s*\.\s*\w+)*\s*\.\s*(execute|executemany|add|add_all|query|merge|delete|insert\w*|update\w*|scalars?|get|fetch\w*)\s*\(|\b[A-Z]\w*\.objects\b|\bget_object_or_404\s*\(|\b\w*(_service|Service|_repo|Repository|_dao|Dao|crud)\s*\.\s*\w+\s*\()

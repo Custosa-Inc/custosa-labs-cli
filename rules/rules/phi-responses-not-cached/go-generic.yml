@@ -5,10 +5,13 @@
 
 # items-handler: a route handler whose body makes a data call. The control is a literal Cache-Control value holding
 # no-store (on Node, or private: T29-P1-C9). No control: fail, unless unobserved-header holds it. On Next.js only a
-# GET or HEAD route handler and getServerSideProps are one: a POST, PUT, PATCH or DELETE reply, a Server Action's
-# included, isn't stored by a shared cache by default (T29-P1-C9). The header counts only in a response write
-# (w.Header().Set or .Add, the w.Header() map, or gin's c.Header), never on a request's Header field or gin's c.Set,
-# nor in a comment. A no-store literal no write placed holds the item, never a fail.
+# GET or HEAD route handler and getServerSideProps are one, and on NestJS only a @Get, @Head or @All method: a POST,
+# PUT, PATCH or DELETE reply, a Server Action's included, isn't stored by a shared cache by default (T29-P1-C9).
+# Elsewhere a handler on a route named or listed for POST, PUT, PATCH or DELETE alone is none (app.post, @app.post,
+# methods=["POST"], a class view's post, require_POST, Route::post, @PostMapping, r.POST); one whose method can't be
+# read here stays an item. The header counts only in a response write (w.Header().Set or .Add, the w.Header() map, or
+# gin's c.Header), never on a request's Header field or gin's c.Set, nor in a comment. A no-store literal no write
+# placed holds the item, never a fail.
 id: phi-responses-not-cached.go-generic.items-handler
 practice_id: phi-responses-not-cached
 language: go
@@ -17,19 +20,32 @@ frameworks:
 kind: items
 rule:
   all:
-  - any:
-    - kind: function_declaration
-      has:
-        kind: parameter_list
-        regex: \*gin\.Context|echo\.Context|\*fiber\.Ctx|http\.ResponseWriter
-    - kind: method_declaration
-      has:
-        kind: parameter_list
-        regex: \*gin\.Context|echo\.Context|\*fiber\.Ctx|http\.ResponseWriter
-    - kind: func_literal
-      has:
-        kind: parameter_list
-        regex: \*gin\.Context|echo\.Context|\*fiber\.Ctx|http\.ResponseWriter
+  - all:
+    - any:
+      - kind: function_declaration
+        has:
+          kind: parameter_list
+          regex: \*gin\.Context|echo\.Context|\*fiber\.Ctx|http\.ResponseWriter
+      - kind: method_declaration
+        has:
+          kind: parameter_list
+          regex: \*gin\.Context|echo\.Context|\*fiber\.Ctx|http\.ResponseWriter
+      - kind: func_literal
+        has:
+          kind: parameter_list
+          regex: \*gin\.Context|echo\.Context|\*fiber\.Ctx|http\.ResponseWriter
+    - not:
+        inside:
+          kind: argument_list
+          inside:
+            kind: call_expression
+            has:
+              field: function
+              kind: selector_expression
+              has:
+                field: field
+                kind: field_identifier
+                regex: ^(POST|PUT|PATCH|DELETE|Post|Put|Patch|Delete)$
   - any:
     - kind: function_declaration
       regex: (\b(db|tx|conn|pool|gdb|gormDB|database|DB|repo|store)\s*\.\s*(Exec|Query|QueryRow|Create|Save|First|Find|Where|Update|Delete|Insert|Select|Model|Table)\w*\s*\(|\b\w+(Service|Svc|Repository|Repo|Store)\s*\.\s*\w+\s*\()
@@ -71,19 +87,32 @@ frameworks:
 kind: evidence
 rule:
   all:
-  - any:
-    - kind: function_declaration
-      has:
-        kind: parameter_list
-        regex: \*gin\.Context|echo\.Context|\*fiber\.Ctx|http\.ResponseWriter
-    - kind: method_declaration
-      has:
-        kind: parameter_list
-        regex: \*gin\.Context|echo\.Context|\*fiber\.Ctx|http\.ResponseWriter
-    - kind: func_literal
-      has:
-        kind: parameter_list
-        regex: \*gin\.Context|echo\.Context|\*fiber\.Ctx|http\.ResponseWriter
+  - all:
+    - any:
+      - kind: function_declaration
+        has:
+          kind: parameter_list
+          regex: \*gin\.Context|echo\.Context|\*fiber\.Ctx|http\.ResponseWriter
+      - kind: method_declaration
+        has:
+          kind: parameter_list
+          regex: \*gin\.Context|echo\.Context|\*fiber\.Ctx|http\.ResponseWriter
+      - kind: func_literal
+        has:
+          kind: parameter_list
+          regex: \*gin\.Context|echo\.Context|\*fiber\.Ctx|http\.ResponseWriter
+    - not:
+        inside:
+          kind: argument_list
+          inside:
+            kind: call_expression
+            has:
+              field: function
+              kind: selector_expression
+              has:
+                field: field
+                kind: field_identifier
+                regex: ^(POST|PUT|PATCH|DELETE|Post|Put|Patch|Delete)$
   - any:
     - kind: function_declaration
       regex: (\b(db|tx|conn|pool|gdb|gormDB|database|DB|repo|store)\s*\.\s*(Exec|Query|QueryRow|Create|Save|First|Find|Where|Update|Delete|Insert|Select|Model|Table)\w*\s*\(|\b\w+(Service|Svc|Repository|Repo|Store)\s*\.\s*\w+\s*\()
@@ -154,19 +183,32 @@ frameworks:
 kind: violation
 rule:
   all:
-  - any:
-    - kind: function_declaration
-      has:
-        kind: parameter_list
-        regex: \*gin\.Context|echo\.Context|\*fiber\.Ctx|http\.ResponseWriter
-    - kind: method_declaration
-      has:
-        kind: parameter_list
-        regex: \*gin\.Context|echo\.Context|\*fiber\.Ctx|http\.ResponseWriter
-    - kind: func_literal
-      has:
-        kind: parameter_list
-        regex: \*gin\.Context|echo\.Context|\*fiber\.Ctx|http\.ResponseWriter
+  - all:
+    - any:
+      - kind: function_declaration
+        has:
+          kind: parameter_list
+          regex: \*gin\.Context|echo\.Context|\*fiber\.Ctx|http\.ResponseWriter
+      - kind: method_declaration
+        has:
+          kind: parameter_list
+          regex: \*gin\.Context|echo\.Context|\*fiber\.Ctx|http\.ResponseWriter
+      - kind: func_literal
+        has:
+          kind: parameter_list
+          regex: \*gin\.Context|echo\.Context|\*fiber\.Ctx|http\.ResponseWriter
+    - not:
+        inside:
+          kind: argument_list
+          inside:
+            kind: call_expression
+            has:
+              field: function
+              kind: selector_expression
+              has:
+                field: field
+                kind: field_identifier
+                regex: ^(POST|PUT|PATCH|DELETE|Post|Put|Patch|Delete)$
   - any:
     - kind: function_declaration
       regex: (\b(db|tx|conn|pool|gdb|gormDB|database|DB|repo|store)\s*\.\s*(Exec|Query|QueryRow|Create|Save|First|Find|Where|Update|Delete|Insert|Select|Model|Table)\w*\s*\(|\b\w+(Service|Svc|Repository|Repo|Store)\s*\.\s*\w+\s*\()
