@@ -236,3 +236,20 @@ test("the first answer's owed rows are counted from rows_missing, as on every la
   const none = textFor({ ...EVALUATE_OK }, { full: false });
   assert.doesNotMatch(none, /no row/);
 });
+
+// T29 RO1 slice 2 (T29-P1-C1003 item 3): records.reopened, the records whose ok or not_applicable no longer stands,
+// gets one line after the ledger; reopened_more counts the ones past the list. No line when there is none.
+test("the summary names the reopened records after the ledger, with was, now and why, and how many more", async () => {
+  const { textFor } = await import("../lib/inspector/server.mjs");
+  const records = { records: 3, answered: 1, unanswered: 2, problems: 1, ok: 0, not_applicable: 0, nothing_found: 1, open: 1, done: false };
+  const reopened = [{ id: "p@src/a.ts", was: "ok", now: "fail", why: "new_fail" },
+    { id: "q@public.t", was: "not_applicable", now: "needs_review", why: "lines_changed" }];
+  const text = textFor({ ...EVALUATE_OK, records: { ...records, reopened, reopened_more: 4 } }, { full: false });
+  assert.match(text, /\nReopened: p@src\/a\.ts \(ok -> fail, new_fail\), q@public\.t \(not_applicable -> needs_review, lines_changed\) and 4 more\.\n/);
+  assert.ok(text.indexOf("Records: ") < text.indexOf("Reopened: "));
+  const one = textFor({ ...EVALUATE_OK, records: { ...records, reopened: reopened.slice(0, 1) } }, { full: false });
+  assert.match(one, /\nReopened: p@src\/a\.ts \(ok -> fail, new_fail\)\.\n/);
+  for (const none of [records, { ...records, reopened: [] }]) {
+    assert.doesNotMatch(textFor({ ...EVALUATE_OK, records: none }, { full: false }), /Reopened/);
+  }
+});
