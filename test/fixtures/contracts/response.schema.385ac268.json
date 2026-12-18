@@ -7238,7 +7238,8 @@
           "enum": [
             "query",
             "read",
-            "answer"
+            "answer",
+            "fan_out"
           ]
         },
         "goal": {
@@ -7883,7 +7884,10 @@
                   "second_look_needed",
                   "code_record_outcome",
                   "nothing_found_code_only",
-                  "needs_code_place"
+                  "needs_code_place",
+                  "not_in_slice",
+                  "self_look",
+                  "no_pending_answer"
                 ]
               },
               "do": {
@@ -7901,6 +7905,120 @@
             "maxLength": 600
           },
           "description": "T29 GA1: the members of group answers that were kept."
+        },
+        "slices": {
+          "description": "T29 FO1 fan_out plan: each slice with its id, practice, bucket, record count and writer nonce; fan_out status: each slice's records, answered, pending looks and left, and whether its look nonce was given.",
+          "type": "array",
+          "maxItems": 2000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^s[0-9]{3,5}$"
+              },
+              "slice": {
+                "type": "string",
+                "pattern": "^s[0-9]{3,5}$"
+              },
+              "practice_id": {
+                "type": "string",
+                "maxLength": 64,
+                "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+              },
+              "bucket": {
+                "enum": [
+                  "code",
+                  "file",
+                  "object",
+                  "practice"
+                ]
+              },
+              "records": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "writer_nonce": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{16,64}$"
+              },
+              "answered": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "pending": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "left": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "look_minted": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "slices_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "slice": {
+          "type": "string",
+          "pattern": "^s[0-9]{3,5}$"
+        },
+        "nonce": {
+          "description": "T29 FO1 fan_out look: the slice's look nonce, for a helper that did not answer it.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{16,64}$"
+        },
+        "concerns": {
+          "description": "T29 FO1 fan_out merge: each concern the helpers raised, once, by what it is about and a hash of its words, with every slice and nonce id that raised it.",
+          "type": "array",
+          "maxItems": 2000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "about",
+              "key",
+              "sources"
+            ],
+            "properties": {
+              "about": {
+                "type": "string",
+                "maxLength": 600
+              },
+              "key": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{16}$"
+              },
+              "sources": {
+                "type": "array",
+                "maxItems": 2000,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "slice",
+                    "by"
+                  ],
+                  "properties": {
+                    "slice": {
+                      "type": "string",
+                      "pattern": "^s[0-9]{3,5}$"
+                    },
+                    "by": {
+                      "type": "string",
+                      "pattern": "^n-[0-9a-f]{12}$"
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     }
