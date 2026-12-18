@@ -159,7 +159,7 @@ test("a detail page names next_offset and the exact next read while more remain"
   const lines = findingsText(first).split("\n");
   assert.ok(lines.includes("next_offset: 3"), lines.join("\n"));
   const at = lines.findIndex((l) => l.startsWith("next_offset: "));
-  assert.ok(at > lines.findIndex((l) => l.startsWith("unanswered_ids: ")), "after the record, before the ledger");
+  assert.equal(at, lines.findIndex((l) => l.startsWith("records: ")) + 1, "right under records, before the record");
   assert.ok(lines.some((l) => l.includes(`read_findings with ${JSON.stringify({ detail: id, offset: 3 })}`)), lines.join("\n"));
   // the last page has none, and says nothing of a next page
   const last = page([finding(3)], {});
