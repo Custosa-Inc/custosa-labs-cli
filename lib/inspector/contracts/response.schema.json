@@ -3583,7 +3583,7 @@
           }
         },
         "to_commit": {
-          "description": "Entries the CLI writes to the state file (contract 2.3 §5.2): only for this body's person choices the core accepted whose token still equals the one the person was asked on. Empty until B28 brings options.",
+          "description": "Entries the CLI writes to the state file (contract 2.3 \u00a75.2): only for this body's person choices the core accepted whose token still equals the one the person was asked on. Empty until B28 brings options.",
           "type": "array",
           "maxItems": 1000,
           "items": {
@@ -6518,7 +6518,7 @@
       }
     },
     "findings_line": {
-      "description": "T29 findings DB: one findings line of a record, verbatim: the result definition less practice_id, title, area and severity, which the practice block and the record carry.",
+      "description": "T29 findings DB: one findings line of a record, verbatim: the result definition less practice_id, title, area and severity, which the practice block and the record carry. T29 FO1 (T29-P1-C1009): its how text is in the reply's hows, named by how_id (absent when it has none), and its decision drops options, scope and object_id and names its evidence items by index into the reply's decision_evidence.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -6527,8 +6527,7 @@
         "grade",
         "reason",
         "objects",
-        "evidence",
-        "how"
+        "evidence"
       ],
       "properties": {
         "object_id": {
@@ -6619,12 +6618,10 @@
             "$ref": "#/$defs/evidence"
           }
         },
-        "how": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "maxLength": 2000
+        "how_id": {
+          "description": "T29 FO1: the index of this line's how text in the reply's hows.",
+          "type": "integer",
+          "minimum": 0
         },
         "settled_by": {
           "type": "string",
@@ -6840,21 +6837,15 @@
           "const": true
         },
         "decision": {
-          "description": "The structured decision this run offers the person on an open line (B28-core, design v3 section 2.1.4): the question, why it is asked, what Custosa read, and the options with the state each settles as (null leaves the item open). An option sent back as decisions {object_id, option} settles the line only when this run offers it.",
+          "description": "The structured decision this run offers the person on an open line (B28-core, design v3 section 2.1.4): the question, why it is asked, what Custosa read, and the options with the state each settles as (null leaves the item open). An option sent back as decisions {object_id, option} settles the line only when this run offers it. T29 FO1: in a findings read, without options, scope and object_id (the line's own object_id), and its evidence as indexes into the reply's decision_evidence.",
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "object_id",
             "question",
             "why_asked",
-            "scope",
-            "evidence",
-            "options"
+            "evidence"
           ],
           "properties": {
-            "object_id": {
-              "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/object_id"
-            },
             "question": {
               "type": "string",
               "minLength": 1,
@@ -6869,90 +6860,12 @@
                 "assistant_could_not_decide"
               ]
             },
-            "scope": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 600
-            },
             "evidence": {
               "type": "array",
               "maxItems": 20000,
               "items": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                  "source",
-                  "says"
-                ],
-                "properties": {
-                  "source": {
-                    "type": "string",
-                    "enum": [
-                      "rule",
-                      "catalog",
-                      "platform",
-                      "secret",
-                      "answer",
-                      "collector"
-                    ]
-                  },
-                  "says": {
-                    "anyOf": [
-                      {
-                        "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/rule_id"
-                      },
-                      {
-                        "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/identifier"
-                      }
-                    ]
-                  },
-                  "at": {
-                    "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/location"
-                  }
-                }
-              }
-            },
-            "options": {
-              "type": "array",
-              "minItems": 2,
-              "maxItems": 4,
-              "items": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                  "id",
-                  "label",
-                  "settles_as",
-                  "readiness"
-                ],
-                "properties": {
-                  "id": {
-                    "type": "string",
-                    "pattern": "^[a-z][a-z0-9_]{0,63}$"
-                  },
-                  "label": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 200
-                  },
-                  "settles_as": {
-                    "type": [
-                      "string",
-                      "null"
-                    ],
-                    "enum": [
-                      "pass",
-                      "fail",
-                      "not_applicable",
-                      null
-                    ]
-                  },
-                  "readiness": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 300
-                  }
-                }
+                "type": "integer",
+                "minimum": 0
               }
             },
             "saw": {
@@ -7901,6 +7814,60 @@
             "maxLength": 600
           },
           "description": "T29 GA1: the members of group answers that were kept."
+        },
+        "decision_evidence": {
+          "description": "T29 FO1 (T29-P1-C1009): each distinct decision evidence item of this reply's findings, once; a finding's decision.evidence names them by index.",
+          "type": "array",
+          "maxItems": 20000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "source",
+              "says"
+            ],
+            "properties": {
+              "source": {
+                "type": "string",
+                "enum": [
+                  "rule",
+                  "catalog",
+                  "platform",
+                  "secret",
+                  "answer",
+                  "collector"
+                ]
+              },
+              "says": {
+                "anyOf": [
+                  {
+                    "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/rule_id"
+                  },
+                  {
+                    "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/identifier"
+                  }
+                ]
+              },
+              "at": {
+                "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/location"
+              }
+            }
+          }
+        },
+        "hows": {
+          "description": "T29 FO1 (T29-P1-C1009): each distinct how text of this reply's findings, once; a finding's how_id names one by index.",
+          "type": "array",
+          "maxItems": 20000,
+          "items": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "not_listed": {
+          "description": "T29 FO1 (T29-P3-C1715): on a list read whose ids alone pass the reply's id room, how many of the ids sent, from the end, were neither read nor listed; send them again in a smaller read.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 40
         }
       }
     }
