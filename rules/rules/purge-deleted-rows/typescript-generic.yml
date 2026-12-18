@@ -270,69 +270,239 @@ language: typescript
 frameworks:
 - generic
 kind: evidence
+# The job a schedule runs, bound by what the schedule call runs, not by a bare name anywhere in it (C1511 med 1).
+# A module-level function or const: passed as the callback, or called by a callback as its body or as one of its
+# statements, with no local or parameter of that name around the schedule call. A method: this.m in its own class,
+# Class.m or new Class().m. An object key, an argument, another object's or module's member of that name binds nothing.
 rule:
-  all:
-  - any:
-    - kind: function_declaration
-      has:
-        field: name
-        pattern:
-          context: ($F)
-          selector: identifier
-    - kind: variable_declarator
-      all:
-      - has:
+  any:
+  - all:
+    - any:
+      - kind: function_declaration
+        has:
           field: name
           pattern:
             context: ($F)
             selector: identifier
-      - has:
-          field: value
-          any:
-          - kind: arrow_function
-          - kind: function_expression
+        any:
+        - inside:
+            kind: program
+        - inside:
+            kind: export_statement
+            inside:
+              kind: program
+      - kind: variable_declarator
+        all:
+        - has:
+            field: name
+            pattern:
+              context: ($F)
+              selector: identifier
+        - has:
+            field: value
+            any:
+            - kind: arrow_function
+            - kind: function_expression
+        - inside:
+            any:
+            - kind: lexical_declaration
+            - kind: variable_declaration
+            inside:
+              any:
+              - kind: program
+              - kind: export_statement
+                inside:
+                  kind: program
+    - inside:
+        stopBy: end
+        kind: program
+        has:
+          stopBy: end
+          all:
+          - any: &sched
+            - kind: call_expression
+              regex: ^(await\s+)?[\w.]*\b(cron|nodeCron|schedule|nodeSchedule|scheduler)\.(schedule|scheduleJob)\(
+            - kind: new_expression
+              regex: ^new\s+([\w.]+\.)?CronJob\(
+            - kind: call_expression
+              regex: ^(await\s+)?Deno\.cron\(
+            - kind: call_expression
+              regex: ^(await\s+)?([\w.]+\.)?onSchedule\(
+            - kind: call_expression
+              regex: ^(await\s+)?[\w.]*\bpubsub\s*\.\s*schedule\(\s*['"`]
+            - kind: call_expression
+              regex: ^(await\s+)?schedules\.task\(
+            - kind: call_expression
+              has:
+                field: arguments
+                has:
+                  kind: object
+                  has:
+                    kind: pair
+                    regex: ^['"]?(cron|schedule)['"]?\s*:\s*['"`](@(yearly|annually|monthly|weekly|daily|hourly)|[\d*/,?LW#-]+(\s+[\d*/,?LW#A-Za-z-]+){4,5})['"`]$
+          - has:
+              field: arguments
+              has:
+                any:
+                - pattern:
+                    context: ($F)
+                    selector: identifier
+                - any:
+                  - kind: arrow_function
+                  - kind: function_expression
+                  has:
+                    field: body
+                    any:
+                    - pattern: $F($$$)
+                    - pattern: await $F($$$)
+                    - kind: statement_block
+                      has:
+                        any:
+                        - kind: expression_statement
+                        - kind: return_statement
+                        has:
+                          any:
+                          - pattern: $F($$$)
+                          - pattern: await $F($$$)
+          - not:
+              inside:
+                stopBy: end
+                any:
+                - kind: statement_block
+                  has:
+                    any:
+                    - kind: lexical_declaration
+                    - kind: variable_declaration
+                    has:
+                      kind: variable_declarator
+                      has:
+                        field: name
+                        pattern:
+                          context: ($F)
+                          selector: identifier
+                - kind: statement_block
+                  has:
+                    kind: function_declaration
+                    has:
+                      field: name
+                      pattern:
+                        context: ($F)
+                        selector: identifier
+          - not:
+              has:
+                stopBy: end
+                all:
+                - any:
+                  - kind: arrow_function
+                  - kind: function_expression
+                - any:
+                  - has:
+                      field: parameters
+                      has:
+                        stopBy: end
+                        pattern:
+                          context: ($F)
+                          selector: identifier
+                  - has:
+                      field: parameter
+                      pattern:
+                        context: ($F)
+                        selector: identifier
+          - not:
+              inside:
+                stopBy: end
+                any:
+                - kind: arrow_function
+                - kind: function_expression
+                - kind: function_declaration
+                - kind: method_definition
+                has:
+                  field: parameters
+                  has:
+                    stopBy: end
+                    pattern:
+                      context: ($F)
+                      selector: identifier
+  - all:
     - kind: method_definition
       has:
         field: name
         pattern:
           context: x.$F
           selector: property_identifier
-  - inside:
-      stopBy: end
-      kind: program
-      has:
-        stopBy: end
-        all:
-        - any:
-          - kind: call_expression
-            regex: ^(await\s+)?[\w.]*\b(cron|nodeCron|schedule|nodeSchedule|scheduler)\.(schedule|scheduleJob)\(
-          - kind: new_expression
-            regex: ^new\s+([\w.]+\.)?CronJob\(
-          - kind: call_expression
-            regex: ^(await\s+)?Deno\.cron\(
-          - kind: call_expression
-            regex: ^(await\s+)?([\w.]+\.)?onSchedule\(
-          - kind: call_expression
-            regex: ^(await\s+)?[\w.]*\bpubsub\s*\.\s*schedule\(\s*['"`]
-          - kind: call_expression
-            regex: ^(await\s+)?schedules\.task\(
-          - kind: call_expression
-            has:
-              field: arguments
-              has:
-                kind: object
-                has:
-                  kind: pair
-                  regex: ^['"]?(cron|schedule)['"]?\s*:\s*['"`](@(yearly|annually|monthly|weekly|daily|hourly)|[\d*/,?LW#-]+(\s+[\d*/,?LW#A-Za-z-]+){4,5})['"`]$
-        - has:
+    - inside:
+        kind: class_body
+        inside:
+          has:
+            field: name
+            pattern:
+              context: class $C {}
+              selector: type_identifier
+    - any:
+      - inside:
+          stopBy: end
+          kind: class_body
+          has:
             stopBy: end
-            any:
-            - pattern:
-                context: ($F)
-                selector: identifier
-            - pattern:
-                context: x.$F
-                selector: property_identifier
+            all:
+            - any: *sched
+            - has:
+                field: arguments
+                has:
+                  any:
+                  - pattern: this.$F
+                  - pattern: this.$F.bind($$$)
+                  - any:
+                    - kind: arrow_function
+                    - kind: function_expression
+                    has:
+                      field: body
+                      any:
+                      - pattern: this.$F($$$)
+                      - pattern: await this.$F($$$)
+                      - kind: statement_block
+                        has:
+                          any:
+                          - kind: expression_statement
+                          - kind: return_statement
+                          has:
+                            any:
+                            - pattern: this.$F($$$)
+                            - pattern: await this.$F($$$)
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            stopBy: end
+            all:
+            - any: *sched
+            - has:
+                field: arguments
+                has:
+                  any:
+                  - pattern: $C.$F
+                  - pattern: $C.$F.bind($$$)
+                  - any:
+                    - kind: arrow_function
+                    - kind: function_expression
+                    has:
+                      field: body
+                      any:
+                      - pattern: $C.$F($$$)
+                      - pattern: await $C.$F($$$)
+                      - pattern: new $C().$F($$$)
+                      - pattern: await new $C().$F($$$)
+                      - kind: statement_block
+                        has:
+                          any:
+                          - kind: expression_statement
+                          - kind: return_statement
+                          has:
+                            any:
+                            - pattern: $C.$F($$$)
+                            - pattern: await $C.$F($$$)
+                            - pattern: new $C().$F($$$)
+                            - pattern: await new $C().$F($$$)
 min_engine: 0.39.0
 ---
 id: purge-deleted-rows.typescript-generic.hard-delete

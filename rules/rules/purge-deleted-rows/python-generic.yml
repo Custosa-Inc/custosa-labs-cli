@@ -76,30 +76,145 @@ language: python
 frameworks:
 - generic
 kind: evidence
+# The job a schedule runs, bound by what add_job or schedule.every().do runs, not by a bare name anywhere in the call
+# (C1511 med 1): the first argument, add_job's func=, or a lambda whose body calls it. A module-level function by its
+# name. A method as self.m in its own class, or Class.m or Class().m. A keyword name (hour=), a chain attribute (.day)
+# or another object's member of that name binds nothing.
 rule:
-  all:
-  - kind: function_definition
-    has:
-      field: name
-      pattern:
-        context: ($F)
-        selector: identifier
-  - inside:
-      stopBy: end
-      kind: module
+  any:
+  - all:
+    - kind: function_definition
       has:
+        field: name
+        pattern:
+          context: ($F)
+          selector: identifier
+      any:
+      - inside:
+          kind: module
+      - inside:
+          kind: decorated_definition
+          inside:
+            kind: module
+    - inside:
         stopBy: end
-        all:
-        - any:
-          - kind: call
-            regex: ^[\w.]*\badd_job\([\s\S]*(['"](cron|interval)['"]|CronTrigger\(|IntervalTrigger\()
-          - kind: call
-            regex: ^schedule\.every\(
-        - has:
+        kind: module
+        has:
+          stopBy: end
+          all:
+          - any: &sched
+            - kind: call
+              regex: ^[\w.]*\badd_job\([\s\S]*(['"](cron|interval)['"]|CronTrigger\(|IntervalTrigger\()
+            - kind: call
+              regex: ^schedule\.every\(
+              has:
+                field: function
+                kind: attribute
+                regex: \.do$
+          - has:
+              field: arguments
+              has:
+                any:
+                - kind: identifier
+                  pattern:
+                    context: ($F)
+                    selector: identifier
+                  follows: &first
+                    stopBy: neighbor
+                    not:
+                      follows:
+                        stopBy: neighbor
+                        any:
+                        - kind: comment
+                        - not:
+                            kind: comment
+                - kind: keyword_argument
+                  regex: ^func\s*=
+                  has:
+                    field: value
+                    pattern:
+                      context: ($F)
+                      selector: identifier
+                - kind: lambda
+                  follows: *first
+                  has:
+                    field: body
+                    pattern: $F($$$)
+  - all:
+    - kind: function_definition
+      has:
+        field: name
+        pattern:
+          context: ($F)
+          selector: identifier
+      any:
+      - inside:
+          kind: block
+          inside: &cls
+            kind: class_definition
+            has:
+              field: name
+              pattern:
+                context: ($C)
+                selector: identifier
+      - inside:
+          kind: decorated_definition
+          inside:
+            kind: block
+            inside: *cls
+    - any:
+      - inside:
+          stopBy: end
+          kind: class_definition
+          has:
             stopBy: end
-            pattern:
-              context: ($F)
-              selector: identifier
+            all:
+            - any: *sched
+            - has:
+                field: arguments
+                has:
+                  any:
+                  - pattern: self.$F
+                    follows: *first
+                  - kind: keyword_argument
+                    regex: ^func\s*=
+                    has:
+                      field: value
+                      pattern: self.$F
+                  - kind: lambda
+                    follows: *first
+                    has:
+                      field: body
+                      pattern: self.$F($$$)
+      - inside:
+          stopBy: end
+          kind: module
+          has:
+            stopBy: end
+            all:
+            - any: *sched
+            - has:
+                field: arguments
+                has:
+                  any:
+                  - any:
+                    - pattern: $C.$F
+                    - pattern: $C().$F
+                    follows: *first
+                  - kind: keyword_argument
+                    regex: ^func\s*=
+                    has:
+                      field: value
+                      any:
+                      - pattern: $C.$F
+                      - pattern: $C().$F
+                  - kind: lambda
+                    follows: *first
+                    has:
+                      field: body
+                      any:
+                      - pattern: $C.$F($$$)
+                      - pattern: $C().$F($$$)
 min_engine: 0.39.0
 ---
 id: purge-deleted-rows.python-generic.schedule-pg-cron
