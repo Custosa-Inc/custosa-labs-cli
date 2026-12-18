@@ -80,7 +80,7 @@ test("a look and a merge reply read plainly", () => {
   const look = fanOut({ slice: "s003", nonce: SLICE.nonce });
   assert.equal(validateResponse(look), null);
   assert.match(findingsText(look), new RegExp(`^look nonce for slice s003: ${SLICE.nonce}$`, "m"));
-  const merged = fanOut({ answered: 3, concerns: [{ about: "app/a.ts", key: "0123456789abcdef", sources: [{ slice: "s000", by: "n-0123456789ab" }] }] });
+  const merged = fanOut({ answered: 3, concerns: [{ about: "app/a.ts", key: "a".repeat(16), sources: [{ slice: "s000", by: "n-0123456789ab" }] }] });
   assert.equal(validateResponse(merged), null);
   assert.match(findingsText(merged), /^merged answers: 3$/m);
   assert.match(findingsText(merged), /^concern: /m);
