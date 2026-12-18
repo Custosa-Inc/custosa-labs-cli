@@ -40,7 +40,7 @@ rule:
             kind: decorated_definition
             has:
               kind: decorator
-              regex: (?is)^@(\w+\.)*(require_POST\b|(require_http_methods|api_view)\(\s*[\[(]\s*['\"](POST|PUT|PATCH|DELETE)['\"](\s*,\s*['\"](POST|PUT|PATCH|DELETE)['\"])*\s*,?\s*[\])])
+              regex: (?is)^@(\w+\.)*(require_POST\b|(require_http_methods|api_view)\(\s*[\[(]\s*['\"](POST|PUT|PATCH|DELETE)['\"](\s*,\s*['\"](POST|PUT|PATCH|DELETE)['\"])*\s*,?\s*[\])]\s*[,)])
     - kind: function_definition
       all:
       - has:
@@ -260,7 +260,7 @@ rule:
             kind: decorated_definition
             has:
               kind: decorator
-              regex: (?is)^@(\w+\.)*(require_POST\b|(require_http_methods|api_view)\(\s*[\[(]\s*['\"](POST|PUT|PATCH|DELETE)['\"](\s*,\s*['\"](POST|PUT|PATCH|DELETE)['\"])*\s*,?\s*[\])])
+              regex: (?is)^@(\w+\.)*(require_POST\b|(require_http_methods|api_view)\(\s*[\[(]\s*['\"](POST|PUT|PATCH|DELETE)['\"](\s*,\s*['\"](POST|PUT|PATCH|DELETE)['\"])*\s*,?\s*[\])]\s*[,)])
     - kind: function_definition
       all:
       - has:
@@ -643,7 +643,7 @@ rule:
             kind: decorated_definition
             has:
               kind: decorator
-              regex: (?is)^@(\w+\.)*(require_POST\b|(require_http_methods|api_view)\(\s*[\[(]\s*['\"](POST|PUT|PATCH|DELETE)['\"](\s*,\s*['\"](POST|PUT|PATCH|DELETE)['\"])*\s*,?\s*[\])])
+              regex: (?is)^@(\w+\.)*(require_POST\b|(require_http_methods|api_view)\(\s*[\[(]\s*['\"](POST|PUT|PATCH|DELETE)['\"](\s*,\s*['\"](POST|PUT|PATCH|DELETE)['\"])*\s*,?\s*[\])]\s*[,)])
     - kind: function_definition
       all:
       - has:

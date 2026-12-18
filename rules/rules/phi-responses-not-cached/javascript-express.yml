@@ -142,25 +142,39 @@ rule:
           inside:
             any:
             - kind: call_expression
-              has:
-                field: function
-                kind: member_expression
-                has:
-                  field: property
-                  kind: property_identifier
-                  regex: ^(post|put|patch|delete)$
+              all:
+              - has:
+                  field: function
+                  kind: member_expression
+                  has:
+                    field: property
+                    kind: property_identifier
+                    regex: ^(post|put|patch|delete)$
+              - has:
+                  field: arguments
+                  kind: arguments
+                  has:
+                    kind: string
+                    regex: ^['"`]/
             - kind: call_expression
               inside:
                 kind: arguments
                 inside:
                   kind: call_expression
-                  has:
-                    field: function
-                    kind: member_expression
-                    has:
-                      field: property
-                      kind: property_identifier
-                      regex: ^(post|put|patch|delete)$
+                  all:
+                  - has:
+                      field: function
+                      kind: member_expression
+                      has:
+                        field: property
+                        kind: property_identifier
+                        regex: ^(post|put|patch|delete)$
+                  - has:
+                      field: arguments
+                      kind: arguments
+                      has:
+                        kind: string
+                        regex: ^['"`]/
   - any:
     - kind: function_declaration
       regex: (\b(db|prisma|supabase|knex|pool|sql|pg|mongo|mongoose|collection|tx|trx|repo|\w+Repository|\w+Model)(\s*\.\s*\w+)*\s*\.\s*(insert|create|update|upsert|delete|remove|save|query|execute|exec|from|find|select|aggregate|put|increment|decrement|count|get)\w*\s*\(|\b\w+(Service|Dao|Repo)\s*\.\s*\w+\s*\(|\b[A-Z]\w*\s*\.\s*(find\w*|aggregate|countDocuments|estimatedDocumentCount|distinct|exists|insertMany|updateOne|updateMany|replaceOne|deleteOne|deleteMany|bulkWrite)\s*\(|\b(?:[A-NP-Z]\w*|O(?:[^b\W]\w*)?|Ob(?:[^j\W]\w*)?|Obj(?:[^e\W]\w*)?|Obje(?:[^c\W]\w*)?|Objec(?:[^t\W]\w*)?|Object\w+)\s*\.\s*create\s*\()
@@ -473,25 +487,39 @@ rule:
           inside:
             any:
             - kind: call_expression
-              has:
-                field: function
-                kind: member_expression
-                has:
-                  field: property
-                  kind: property_identifier
-                  regex: ^(post|put|patch|delete)$
+              all:
+              - has:
+                  field: function
+                  kind: member_expression
+                  has:
+                    field: property
+                    kind: property_identifier
+                    regex: ^(post|put|patch|delete)$
+              - has:
+                  field: arguments
+                  kind: arguments
+                  has:
+                    kind: string
+                    regex: ^['"`]/
             - kind: call_expression
               inside:
                 kind: arguments
                 inside:
                   kind: call_expression
-                  has:
-                    field: function
-                    kind: member_expression
-                    has:
-                      field: property
-                      kind: property_identifier
-                      regex: ^(post|put|patch|delete)$
+                  all:
+                  - has:
+                      field: function
+                      kind: member_expression
+                      has:
+                        field: property
+                        kind: property_identifier
+                        regex: ^(post|put|patch|delete)$
+                  - has:
+                      field: arguments
+                      kind: arguments
+                      has:
+                        kind: string
+                        regex: ^['"`]/
   - any:
     - kind: function_declaration
       regex: (\b(db|prisma|supabase|knex|pool|sql|pg|mongo|mongoose|collection|tx|trx|repo|\w+Repository|\w+Model)(\s*\.\s*\w+)*\s*\.\s*(insert|create|update|upsert|delete|remove|save|query|execute|exec|from|find|select|aggregate|put|increment|decrement|count|get)\w*\s*\(|\b\w+(Service|Dao|Repo)\s*\.\s*\w+\s*\(|\b[A-Z]\w*\s*\.\s*(find\w*|aggregate|countDocuments|estimatedDocumentCount|distinct|exists|insertMany|updateOne|updateMany|replaceOne|deleteOne|deleteMany|bulkWrite)\s*\(|\b(?:[A-NP-Z]\w*|O(?:[^b\W]\w*)?|Ob(?:[^j\W]\w*)?|Obj(?:[^e\W]\w*)?|Obje(?:[^c\W]\w*)?|Objec(?:[^t\W]\w*)?|Object\w+)\s*\.\s*create\s*\()
@@ -803,25 +831,39 @@ rule:
           inside:
             any:
             - kind: call_expression
-              has:
-                field: function
-                kind: member_expression
-                has:
-                  field: property
-                  kind: property_identifier
-                  regex: ^(post|put|patch|delete)$
+              all:
+              - has:
+                  field: function
+                  kind: member_expression
+                  has:
+                    field: property
+                    kind: property_identifier
+                    regex: ^(post|put|patch|delete)$
+              - has:
+                  field: arguments
+                  kind: arguments
+                  has:
+                    kind: string
+                    regex: ^['"`]/
             - kind: call_expression
               inside:
                 kind: arguments
                 inside:
                   kind: call_expression
-                  has:
-                    field: function
-                    kind: member_expression
-                    has:
-                      field: property
-                      kind: property_identifier
-                      regex: ^(post|put|patch|delete)$
+                  all:
+                  - has:
+                      field: function
+                      kind: member_expression
+                      has:
+                        field: property
+                        kind: property_identifier
+                        regex: ^(post|put|patch|delete)$
+                  - has:
+                      field: arguments
+                      kind: arguments
+                      has:
+                        kind: string
+                        regex: ^['"`]/
   - any:
     - kind: function_declaration
       regex: (\b(db|prisma|supabase|knex|pool|sql|pg|mongo|mongoose|collection|tx|trx|repo|\w+Repository|\w+Model)(\s*\.\s*\w+)*\s*\.\s*(insert|create|update|upsert|delete|remove|save|query|execute|exec|from|find|select|aggregate|put|increment|decrement|count|get)\w*\s*\(|\b\w+(Service|Dao|Repo)\s*\.\s*\w+\s*\(|\b[A-Z]\w*\s*\.\s*(find\w*|aggregate|countDocuments|estimatedDocumentCount|distinct|exists|insertMany|updateOne|updateMany|replaceOne|deleteOne|deleteMany|bulkWrite)\s*\(|\b(?:[A-NP-Z]\w*|O(?:[^b\W]\w*)?|Ob(?:[^j\W]\w*)?|Obj(?:[^e\W]\w*)?|Obje(?:[^c\W]\w*)?|Objec(?:[^t\W]\w*)?|Object\w+)\s*\.\s*create\s*\()
@@ -868,13 +910,20 @@ rule:
       regex: ',\s*[A-Za-z_$][\w$.]*\s*,?\s*\)$'
   - not:
       kind: call_expression
-      has:
-        field: function
-        kind: member_expression
-        has:
-          field: property
-          kind: property_identifier
-          regex: ^(post|put|patch|delete)$
+      all:
+      - has:
+          field: function
+          kind: member_expression
+          has:
+            field: property
+            kind: property_identifier
+            regex: ^(post|put|patch|delete)$
+      - has:
+          field: arguments
+          kind: arguments
+          has:
+            kind: string
+            regex: ^['"`]/
 control:
   has:
     field: arguments
@@ -913,13 +962,20 @@ rule:
         regex: ',\s*[A-Za-z_$][\w$.]*\s*,?\s*\)$'
     - not:
         kind: call_expression
-        has:
-          field: function
-          kind: member_expression
-          has:
-            field: property
-            kind: property_identifier
-            regex: ^(post|put|patch|delete)$
+        all:
+        - has:
+            field: function
+            kind: member_expression
+            has:
+              field: property
+              kind: property_identifier
+              regex: ^(post|put|patch|delete)$
+        - has:
+            field: arguments
+            kind: arguments
+            has:
+              kind: string
+              regex: ^['"`]/
   - not:
       has:
         field: arguments
@@ -1119,25 +1175,39 @@ rule:
         inside:
           any:
           - kind: call_expression
-            has:
-              field: function
-              kind: member_expression
-              has:
-                field: property
-                kind: property_identifier
-                regex: ^(post|put|patch|delete)$
+            all:
+            - has:
+                field: function
+                kind: member_expression
+                has:
+                  field: property
+                  kind: property_identifier
+                  regex: ^(post|put|patch|delete)$
+            - has:
+                field: arguments
+                kind: arguments
+                has:
+                  kind: string
+                  regex: ^['"`]/
           - kind: call_expression
             inside:
               kind: arguments
               inside:
                 kind: call_expression
-                has:
-                  field: function
-                  kind: member_expression
-                  has:
-                    field: property
-                    kind: property_identifier
-                    regex: ^(post|put|patch|delete)$
+                all:
+                - has:
+                    field: function
+                    kind: member_expression
+                    has:
+                      field: property
+                      kind: property_identifier
+                      regex: ^(post|put|patch|delete)$
+                - has:
+                    field: arguments
+                    kind: arguments
+                    has:
+                      kind: string
+                      regex: ^['"`]/
 control:
   has:
     stopBy: end
@@ -1498,25 +1568,39 @@ rule:
           inside:
             any:
             - kind: call_expression
-              has:
-                field: function
-                kind: member_expression
-                has:
-                  field: property
-                  kind: property_identifier
-                  regex: ^(post|put|patch|delete)$
+              all:
+              - has:
+                  field: function
+                  kind: member_expression
+                  has:
+                    field: property
+                    kind: property_identifier
+                    regex: ^(post|put|patch|delete)$
+              - has:
+                  field: arguments
+                  kind: arguments
+                  has:
+                    kind: string
+                    regex: ^['"`]/
             - kind: call_expression
               inside:
                 kind: arguments
                 inside:
                   kind: call_expression
-                  has:
-                    field: function
-                    kind: member_expression
-                    has:
-                      field: property
-                      kind: property_identifier
-                      regex: ^(post|put|patch|delete)$
+                  all:
+                  - has:
+                      field: function
+                      kind: member_expression
+                      has:
+                        field: property
+                        kind: property_identifier
+                        regex: ^(post|put|patch|delete)$
+                  - has:
+                      field: arguments
+                      kind: arguments
+                      has:
+                        kind: string
+                        regex: ^['"`]/
   - not:
       has:
         stopBy: end
@@ -1827,25 +1911,39 @@ rule:
         inside:
           any:
           - kind: call_expression
-            has:
-              field: function
-              kind: member_expression
-              has:
-                field: property
-                kind: property_identifier
-                regex: ^(post|put|patch|delete)$
+            all:
+            - has:
+                field: function
+                kind: member_expression
+                has:
+                  field: property
+                  kind: property_identifier
+                  regex: ^(post|put|patch|delete)$
+            - has:
+                field: arguments
+                kind: arguments
+                has:
+                  kind: string
+                  regex: ^['"`]/
           - kind: call_expression
             inside:
               kind: arguments
               inside:
                 kind: call_expression
-                has:
-                  field: function
-                  kind: member_expression
-                  has:
-                    field: property
-                    kind: property_identifier
-                    regex: ^(post|put|patch|delete)$
+                all:
+                - has:
+                    field: function
+                    kind: member_expression
+                    has:
+                      field: property
+                      kind: property_identifier
+                      regex: ^(post|put|patch|delete)$
+                - has:
+                    field: arguments
+                    kind: arguments
+                    has:
+                      kind: string
+                      regex: ^['"`]/
   has:
     stopBy: end
     kind: new_expression
@@ -2153,25 +2251,39 @@ rule:
           inside:
             any:
             - kind: call_expression
-              has:
-                field: function
-                kind: member_expression
-                has:
-                  field: property
-                  kind: property_identifier
-                  regex: ^(post|put|patch|delete)$
+              all:
+              - has:
+                  field: function
+                  kind: member_expression
+                  has:
+                    field: property
+                    kind: property_identifier
+                    regex: ^(post|put|patch|delete)$
+              - has:
+                  field: arguments
+                  kind: arguments
+                  has:
+                    kind: string
+                    regex: ^['"`]/
             - kind: call_expression
               inside:
                 kind: arguments
                 inside:
                   kind: call_expression
-                  has:
-                    field: function
-                    kind: member_expression
-                    has:
-                      field: property
-                      kind: property_identifier
-                      regex: ^(post|put|patch|delete)$
+                  all:
+                  - has:
+                      field: function
+                      kind: member_expression
+                      has:
+                        field: property
+                        kind: property_identifier
+                        regex: ^(post|put|patch|delete)$
+                  - has:
+                      field: arguments
+                      kind: arguments
+                      has:
+                        kind: string
+                        regex: ^['"`]/
     has:
       stopBy: end
       kind: new_expression

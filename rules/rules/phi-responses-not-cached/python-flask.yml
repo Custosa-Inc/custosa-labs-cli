@@ -31,7 +31,7 @@ rule:
         regex: ^@\w+\.(route|get|post|put|patch|delete)\(
         not:
           kind: decorator
-          regex: (?is)^@\w+\.((post|put|patch|delete)\(|(route|api_route)\([\s\S]*\bmethods\s*=\s*[\[(]\s*['\"](POST|PUT|PATCH|DELETE)['\"](\s*,\s*['\"](POST|PUT|PATCH|DELETE)['\"])*\s*,?\s*[\])])
+          regex: (?is)^@\w+\.((post|put|patch|delete)\(|(route|api_route)\([\s\S]*\bmethods\s*=\s*[\[(]\s*['\"](POST|PUT|PATCH|DELETE)['\"](\s*,\s*['\"](POST|PUT|PATCH|DELETE)['\"])*\s*,?\s*[\])]\s*[,)])
   - any:
     - kind: function_definition
       regex: (\b(db|session|cursor|cur|conn|connection|engine)(\s*\.\s*\w+)*\s*\.\s*(execute|executemany|add|add_all|query|merge|delete|insert\w*|update\w*|scalars?|get|fetch\w*)\s*\(|\b[A-Z]\w*\.objects\b|\bget_object_or_404\s*\(|\b\w*(_service|Service|_repo|Repository|_dao|Dao|crud)\s*\.\s*\w+\s*\()
@@ -229,7 +229,7 @@ rule:
         regex: ^@\w+\.(route|get|post|put|patch|delete)\(
         not:
           kind: decorator
-          regex: (?is)^@\w+\.((post|put|patch|delete)\(|(route|api_route)\([\s\S]*\bmethods\s*=\s*[\[(]\s*['\"](POST|PUT|PATCH|DELETE)['\"](\s*,\s*['\"](POST|PUT|PATCH|DELETE)['\"])*\s*,?\s*[\])])
+          regex: (?is)^@\w+\.((post|put|patch|delete)\(|(route|api_route)\([\s\S]*\bmethods\s*=\s*[\[(]\s*['\"](POST|PUT|PATCH|DELETE)['\"](\s*,\s*['\"](POST|PUT|PATCH|DELETE)['\"])*\s*,?\s*[\])]\s*[,)])
   - any:
     - kind: function_definition
       regex: (\b(db|session|cursor|cur|conn|connection|engine)(\s*\.\s*\w+)*\s*\.\s*(execute|executemany|add|add_all|query|merge|delete|insert\w*|update\w*|scalars?|get|fetch\w*)\s*\(|\b[A-Z]\w*\.objects\b|\bget_object_or_404\s*\(|\b\w*(_service|Service|_repo|Repository|_dao|Dao|crud)\s*\.\s*\w+\s*\()
@@ -590,7 +590,7 @@ rule:
         regex: ^@\w+\.(route|get|post|put|patch|delete)\(
         not:
           kind: decorator
-          regex: (?is)^@\w+\.((post|put|patch|delete)\(|(route|api_route)\([\s\S]*\bmethods\s*=\s*[\[(]\s*['\"](POST|PUT|PATCH|DELETE)['\"](\s*,\s*['\"](POST|PUT|PATCH|DELETE)['\"])*\s*,?\s*[\])])
+          regex: (?is)^@\w+\.((post|put|patch|delete)\(|(route|api_route)\([\s\S]*\bmethods\s*=\s*[\[(]\s*['\"](POST|PUT|PATCH|DELETE)['\"](\s*,\s*['\"](POST|PUT|PATCH|DELETE)['\"])*\s*,?\s*[\])]\s*[,)])
   - any:
     - kind: function_definition
       regex: (\b(db|session|cursor|cur|conn|connection|engine)(\s*\.\s*\w+)*\s*\.\s*(execute|executemany|add|add_all|query|merge|delete|insert\w*|update\w*|scalars?|get|fetch\w*)\s*\(|\b[A-Z]\w*\.objects\b|\bget_object_or_404\s*\(|\b\w*(_service|Service|_repo|Repository|_dao|Dao|crud)\s*\.\s*\w+\s*\()

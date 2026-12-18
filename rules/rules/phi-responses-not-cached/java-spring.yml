@@ -41,14 +41,14 @@ rule:
             regex: ^@RequestMapping\b
             not:
               kind: annotation
-              regex: (?s)\bmethod\s*=\s*[\[{]?\s*RequestMethod\s*\.\s*(POST|PUT|PATCH|DELETE)(\s*,\s*RequestMethod\s*\.\s*(POST|PUT|PATCH|DELETE))*\s*,?\s*[\]}]?\s*[,)]
+              regex: (?s)\bmethod\s*=\s*(RequestMethod\s*\.\s*(POST|PUT|PATCH|DELETE)|[\[{]\s*RequestMethod\s*\.\s*(POST|PUT|PATCH|DELETE)(\s*,\s*RequestMethod\s*\.\s*(POST|PUT|PATCH|DELETE))*\s*,?\s*[\]}])\s*[,)]
           - kind: marker_annotation
             regex: ^@GetMapping\b
           - kind: marker_annotation
             regex: ^@RequestMapping\b
             not:
               kind: marker_annotation
-              regex: (?s)\bmethod\s*=\s*[\[{]?\s*RequestMethod\s*\.\s*(POST|PUT|PATCH|DELETE)(\s*,\s*RequestMethod\s*\.\s*(POST|PUT|PATCH|DELETE))*\s*,?\s*[\]}]?\s*[,)]
+              regex: (?s)\bmethod\s*=\s*(RequestMethod\s*\.\s*(POST|PUT|PATCH|DELETE)|[\[{]\s*RequestMethod\s*\.\s*(POST|PUT|PATCH|DELETE)(\s*,\s*RequestMethod\s*\.\s*(POST|PUT|PATCH|DELETE))*\s*,?\s*[\]}])\s*[,)]
   - any:
     - kind: method_declaration
       regex: (\b(\w*[Rr]epository|\w*[Rr]epo|jdbcTemplate|jdbc|entityManager|em|dsl|jooq)\s*\.\s*(save\w*|find\w*|insert\w*|update\w*|delete\w*|query\w*|persist|merge|execute\w*|batchUpdate|select\w*)\s*\(|\b\w*(Service|Dao|Mapper)\s*\.\s*\w+\s*\()
@@ -135,14 +135,14 @@ rule:
             regex: ^@RequestMapping\b
             not:
               kind: annotation
-              regex: (?s)\bmethod\s*=\s*[\[{]?\s*RequestMethod\s*\.\s*(POST|PUT|PATCH|DELETE)(\s*,\s*RequestMethod\s*\.\s*(POST|PUT|PATCH|DELETE))*\s*,?\s*[\]}]?\s*[,)]
+              regex: (?s)\bmethod\s*=\s*(RequestMethod\s*\.\s*(POST|PUT|PATCH|DELETE)|[\[{]\s*RequestMethod\s*\.\s*(POST|PUT|PATCH|DELETE)(\s*,\s*RequestMethod\s*\.\s*(POST|PUT|PATCH|DELETE))*\s*,?\s*[\]}])\s*[,)]
           - kind: marker_annotation
             regex: ^@GetMapping\b
           - kind: marker_annotation
             regex: ^@RequestMapping\b
             not:
               kind: marker_annotation
-              regex: (?s)\bmethod\s*=\s*[\[{]?\s*RequestMethod\s*\.\s*(POST|PUT|PATCH|DELETE)(\s*,\s*RequestMethod\s*\.\s*(POST|PUT|PATCH|DELETE))*\s*,?\s*[\]}]?\s*[,)]
+              regex: (?s)\bmethod\s*=\s*(RequestMethod\s*\.\s*(POST|PUT|PATCH|DELETE)|[\[{]\s*RequestMethod\s*\.\s*(POST|PUT|PATCH|DELETE)(\s*,\s*RequestMethod\s*\.\s*(POST|PUT|PATCH|DELETE))*\s*,?\s*[\]}])\s*[,)]
   - any:
     - kind: method_declaration
       regex: (\b(\w*[Rr]epository|\w*[Rr]epo|jdbcTemplate|jdbc|entityManager|em|dsl|jooq)\s*\.\s*(save\w*|find\w*|insert\w*|update\w*|delete\w*|query\w*|persist|merge|execute\w*|batchUpdate|select\w*)\s*\(|\b\w*(Service|Dao|Mapper)\s*\.\s*\w+\s*\()
@@ -280,14 +280,14 @@ rule:
             regex: ^@RequestMapping\b
             not:
               kind: annotation
-              regex: (?s)\bmethod\s*=\s*[\[{]?\s*RequestMethod\s*\.\s*(POST|PUT|PATCH|DELETE)(\s*,\s*RequestMethod\s*\.\s*(POST|PUT|PATCH|DELETE))*\s*,?\s*[\]}]?\s*[,)]
+              regex: (?s)\bmethod\s*=\s*(RequestMethod\s*\.\s*(POST|PUT|PATCH|DELETE)|[\[{]\s*RequestMethod\s*\.\s*(POST|PUT|PATCH|DELETE)(\s*,\s*RequestMethod\s*\.\s*(POST|PUT|PATCH|DELETE))*\s*,?\s*[\]}])\s*[,)]
           - kind: marker_annotation
             regex: ^@GetMapping\b
           - kind: marker_annotation
             regex: ^@RequestMapping\b
             not:
               kind: marker_annotation
-              regex: (?s)\bmethod\s*=\s*[\[{]?\s*RequestMethod\s*\.\s*(POST|PUT|PATCH|DELETE)(\s*,\s*RequestMethod\s*\.\s*(POST|PUT|PATCH|DELETE))*\s*,?\s*[\]}]?\s*[,)]
+              regex: (?s)\bmethod\s*=\s*(RequestMethod\s*\.\s*(POST|PUT|PATCH|DELETE)|[\[{]\s*RequestMethod\s*\.\s*(POST|PUT|PATCH|DELETE)(\s*,\s*RequestMethod\s*\.\s*(POST|PUT|PATCH|DELETE))*\s*,?\s*[\]}])\s*[,)]
   - any:
     - kind: method_declaration
       regex: (\b(\w*[Rr]epository|\w*[Rr]epo|jdbcTemplate|jdbc|entityManager|em|dsl|jooq)\s*\.\s*(save\w*|find\w*|insert\w*|update\w*|delete\w*|query\w*|persist|merge|execute\w*|batchUpdate|select\w*)\s*\(|\b\w*(Service|Dao|Mapper)\s*\.\s*\w+\s*\()
