@@ -122,6 +122,21 @@ rule:
     regex: \.delete\(\)[\s\S]*\.(lt|lte)\(\s*['\"]deleted_at['\"]\s*,\s*[A-Za-z_]
 min_engine: 0.39.0
 ---
+id: purge-deleted-rows.typescript-generic.purge-soft-deleted-model
+practice_id: purge-deleted-rows
+language: typescript
+frameworks:
+- generic
+kind: evidence
+rule:
+  all:
+  - kind: call_expression
+    regex: ^(await\s+)?(this\.)?[\w.]+\.(delete|destroy)\w*\([\s\S]*(deleted_?[aA]t|deletedAt)[\s\S]*(LessThan|Op\.lt)\(
+  - not:
+      kind: call_expression
+      regex: (?i)audit
+min_engine: 0.39.0
+---
 id: purge-deleted-rows.typescript-generic.purge-history
 practice_id: purge-deleted-rows
 language: typescript
@@ -157,4 +172,205 @@ rule:
     - not:
         kind: template_string
         regex: (?i)(?-u:\b)where\s+[\w.\"]*(?-u:\b)id\"?\s*=\s*[^\s\'\"`]+\s*[\'\"`]$
+min_engine: 0.39.0
+---
+id: purge-deleted-rows.typescript-generic.schedule-call
+practice_id: purge-deleted-rows
+language: typescript
+frameworks:
+- generic
+kind: evidence
+rule:
+  any:
+  - kind: call_expression
+    regex: ^(await\s+)?[\w.]*\b(cron|nodeCron|schedule|nodeSchedule|scheduler)\.(schedule|scheduleJob)\(
+  - kind: new_expression
+    regex: ^new\s+([\w.]+\.)?CronJob\(
+  - kind: call_expression
+    regex: ^(await\s+)?Deno\.cron\(
+  - kind: call_expression
+    regex: ^(await\s+)?([\w.]+\.)?onSchedule\(
+  - kind: call_expression
+    regex: ^(await\s+)?[\w.]*\bpubsub\s*\.\s*schedule\(\s*['"`]
+  - kind: call_expression
+    regex: ^(await\s+)?schedules\.task\(
+min_engine: 0.39.0
+---
+id: purge-deleted-rows.typescript-generic.schedule-decorator
+practice_id: purge-deleted-rows
+language: typescript
+frameworks:
+- generic
+kind: evidence
+rule:
+  any:
+  - kind: method_definition
+    has:
+      kind: decorator
+      regex: ^@(Cron|Interval)\(
+  - kind: method_definition
+    follows:
+      kind: decorator
+      regex: ^@(Cron|Interval)\(
+      stopBy: neighbor
+min_engine: 0.39.0
+---
+id: purge-deleted-rows.typescript-generic.schedule-pg-cron
+practice_id: purge-deleted-rows
+language: typescript
+frameworks:
+- generic
+kind: evidence
+rule:
+  any:
+  - kind: string
+    regex: (?i)^[rbufRBUF]*("""|'''|["'`])\s*select\s+cron\.schedule\s*\(
+  - kind: template_string
+    regex: (?i)^[rbufRBUF]*("""|'''|["'`])\s*select\s+cron\.schedule\s*\(
+min_engine: 0.39.0
+---
+id: purge-deleted-rows.typescript-generic.schedule-config
+practice_id: purge-deleted-rows
+language: typescript
+frameworks:
+- generic
+kind: evidence
+rule:
+  any:
+  - kind: call_expression
+    has:
+      field: arguments
+      has:
+        kind: object
+        has:
+          kind: pair
+          regex: ^['"]?(cron|schedule)['"]?\s*:\s*['"`](@(yearly|annually|monthly|weekly|daily|hourly)|[\d*/,?LW#-]+(\s+[\d*/,?LW#A-Za-z-]+){4,5})['"`]$
+  - all:
+    - any:
+      - kind: function_declaration
+        regex: ^(export\s+)?(async\s+)?function\s*\*?\s*handler\b
+      - kind: variable_declarator
+        regex: ^handler\s*(:[^=]+)?=
+    - inside:
+        stopBy: end
+        kind: program
+        has:
+          stopBy: end
+          kind: export_statement
+          regex: ^export\s+const\s+config\b
+          has:
+            stopBy: end
+            kind: pair
+            regex: ^['"]?(cron|schedule)['"]?\s*:\s*['"`](@(yearly|annually|monthly|weekly|daily|hourly)|[\d*/,?LW#-]+(\s+[\d*/,?LW#A-Za-z-]+){4,5})['"`]$
+min_engine: 0.39.0
+---
+id: purge-deleted-rows.typescript-generic.schedule-named
+practice_id: purge-deleted-rows
+language: typescript
+frameworks:
+- generic
+kind: evidence
+rule:
+  all:
+  - any:
+    - kind: function_declaration
+      has:
+        field: name
+        pattern:
+          context: ($F)
+          selector: identifier
+    - kind: variable_declarator
+      all:
+      - has:
+          field: name
+          pattern:
+            context: ($F)
+            selector: identifier
+      - has:
+          field: value
+          any:
+          - kind: arrow_function
+          - kind: function_expression
+    - kind: method_definition
+      has:
+        field: name
+        pattern:
+          context: x.$F
+          selector: property_identifier
+  - inside:
+      stopBy: end
+      kind: program
+      has:
+        stopBy: end
+        all:
+        - any:
+          - kind: call_expression
+            regex: ^(await\s+)?[\w.]*\b(cron|nodeCron|schedule|nodeSchedule|scheduler)\.(schedule|scheduleJob)\(
+          - kind: new_expression
+            regex: ^new\s+([\w.]+\.)?CronJob\(
+          - kind: call_expression
+            regex: ^(await\s+)?Deno\.cron\(
+          - kind: call_expression
+            regex: ^(await\s+)?([\w.]+\.)?onSchedule\(
+          - kind: call_expression
+            regex: ^(await\s+)?[\w.]*\bpubsub\s*\.\s*schedule\(\s*['"`]
+          - kind: call_expression
+            regex: ^(await\s+)?schedules\.task\(
+          - kind: call_expression
+            has:
+              field: arguments
+              has:
+                kind: object
+                has:
+                  kind: pair
+                  regex: ^['"]?(cron|schedule)['"]?\s*:\s*['"`](@(yearly|annually|monthly|weekly|daily|hourly)|[\d*/,?LW#-]+(\s+[\d*/,?LW#A-Za-z-]+){4,5})['"`]$
+        - has:
+            stopBy: end
+            any:
+            - pattern:
+                context: ($F)
+                selector: identifier
+            - pattern:
+                context: x.$F
+                selector: property_identifier
+min_engine: 0.39.0
+---
+id: purge-deleted-rows.typescript-generic.hard-delete
+practice_id: purge-deleted-rows
+language: typescript
+frameworks:
+- generic
+kind: evidence
+rule:
+  any:
+  - all:
+    - kind: call_expression
+      regex: '^(await\s+)?[\w.]+\.\w+\.(delete|deleteMany)\(\s*\{\s*where\s*:'
+    - not:
+        kind: call_expression
+        regex: (?i)audit|deleted_?at
+  - all:
+    - kind: call_expression
+      regex: ^(await\s+)?[\w.]+\.delete\(\s*\w+(\.\w+)?\s*\)\.where\(
+    - not:
+        kind: call_expression
+        regex: (?i)audit|deleted_?at
+  - all:
+    - kind: call_expression
+      regex: ^(await\s+)?[\w.]+\.from\(\s*['"`][\w.]+['"`]\s*\)\.delete\(\s*\)$
+    - not:
+        kind: call_expression
+        regex: (?i)audit|deleted_?at
+  - all:
+    - kind: string
+      regex: (?i)^['"]\s*delete\s+from\s+[\w."]+\s+where\b
+    - not:
+        kind: string
+        regex: (?i)audit|deleted_?at
+  - all:
+    - kind: template_string
+      regex: (?i)^`\s*delete\s+from\s+[\w."]+\s+where\b
+    - not:
+        kind: template_string
+        regex: (?i)audit|deleted_?at
 min_engine: 0.39.0
