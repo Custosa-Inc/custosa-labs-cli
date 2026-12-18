@@ -238,6 +238,8 @@ test("GA1: each group answer and detail list the tool sends fits core's request.
     try {
       for (const [name, given] of [[ANSWER_NAME, { session: SESSION, answers: [GROUP, { id: C, outcome: "problem" }] }],
         [ANSWER_NAME, { session: SESSION, answers: [{ ids: many(200), outcome: "problem" }] }],
+        // T29 ER1 r3: an answer's read list, each page's read token sent back
+        [ANSWER_NAME, { session: SESSION, answers: [{ ...GROUP, read: ["0-1." + "ab".repeat(16), "1-4." + "cd".repeat(16)] }] }],
         [READ_NAME, { session: SESSION, detail: [A, B] }], [READ_NAME, { session: SESSION, detail: many(40) }]]) {
         await runCheck(findingsArgs(name, given), { roots: [] });
         const body = s.calls.at(-1).body;
