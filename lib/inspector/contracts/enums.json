@@ -1,5 +1,10 @@
 {
   "_generated": "Generated from app/contracts/enums.py by scripts/build_enums.py (scripts/regen.sh); do not edit. The CLI reads its copy, synced by sync-rules.mjs, in lib/inspector/contracts.mjs.",
+  "ADVICE_GOALS": [
+    "plan",
+    "pattern",
+    "explain"
+  ],
   "CONCERN_AREAS": [
     "access",
     "encryption",
@@ -211,6 +216,24 @@
     "unavailable",
     "internal_error"
   ],
+  "EVALUATION_GOALS": [
+    "check",
+    "fix",
+    "verify"
+  ],
+  "GOALS": [
+    "check",
+    "fix",
+    "verify",
+    "plan",
+    "pattern",
+    "explain"
+  ],
+  "MAX_CONCERN_NOTE": 500,
+  "MAX_NEED_LENGTH": 60,
+  "MAX_ROWS": 500,
+  "MAX_STACK_LENGTH": 40,
+  "MAX_VERDICT_NOTE": 300,
   "NEED_PATTERN": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
   "NON_BLANK_LINE_PATTERN": "^(?=[^\\r\\n\\u2028\\u2029]*[^\\t\\n\\x0b\\x0c\\r \\x1c-\\x1f\\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000])[^\\r\\n\\u2028\\u2029]+$",
   "PRACTICE_ID_PATTERN": "^[a-z0-9][a-z0-9-]{0,63}$",
@@ -247,5 +270,12 @@
     "ok",
     "nothing_found",
     "not_applicable"
-  ]
+  ],
+  "SEVERITIES": [
+    "critical",
+    "high",
+    "medium",
+    "low"
+  ],
+  "STACK_PATTERN": "^[a-z0-9]+(?:[_-][a-z0-9]+)*$"
 }
