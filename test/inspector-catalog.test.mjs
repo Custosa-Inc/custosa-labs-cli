@@ -1071,7 +1071,13 @@ test("v2: the new queries and the parsed policies, end to end, fit the v2 schema
     const aal = q.rls_policies.find((p) => p.permissive === false);
     assert.match(aal.policy_name, /^u_[0-9a-f]{16}$/); // "needs aal2" has a space: hashed
     assert.equal(aal.requires_aal2, true); assert.equal(aal.owner_comparison, false);
-    for (const p of q.rls_policies) for (const v of Object.values(p)) assert.notEqual(v, "not_read", p.policy_name);
+    // same_owner's owner fields are not_read on purpose (T29 A1 CH-C12-1); nothing else is.
+    for (const p of q.rls_policies) {
+      for (const [k, v] of Object.entries(p)) {
+        if (p === pol.same_owner && ["owner_comparison", "owner_using", "owner_required"].includes(k)) continue;
+        assert.notEqual(v, "not_read", `${p.policy_name} ${k}`);
+      }
+    }
 
     assert.deepEqual(q.default_acl, [ // ORDER BY puts the global default (schema NULL) last
       // authenticated is a Data API grantee, flagged true; postgres is known as not one, false
@@ -1488,7 +1494,9 @@ test("v2 merge: a user-defined = (IS NOT DISTINCT FROM hides which one) makes ev
     const r = await collectCatalog(conn, [RLS_TEST_QUERY]);
     assert.equal(r.preflight.user_operators, 0);
     const pol = Object.fromEntries(toFactCatalog(r, { key: "k" }).catalog.queries[0].rows.map((p) => [p.policy_name, p]));
-    assert.equal(pol.d10.owner_comparison, true);
+    // d10 is IS NOT DISTINCT FROM: not_read even with no user operator (T29 A1 CH-C12-1); d01 shows the reading is back.
+    assert.equal(pol.d10.owner_comparison, "not_read");
+    assert.equal(pol.d01.owner_comparison, true);
   });
 });
 
