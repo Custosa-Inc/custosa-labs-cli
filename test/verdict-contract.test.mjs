@@ -47,9 +47,9 @@ async function setup(handler = () => ({ status: 200, json: EVALUATE_OK })) {
   return { s, runCheck };
 }
 
-// The evaluator's enums.REASON_CODES and enums.DECIDER_ROLES.
+// The evaluator's enums.REASON_CODES and enums.DECIDER_ROLES (no_patient_data: NZ6, T29-P1-C988).
 const CORE_REASON_CODES = ["control_at", "control_missing", "control_partial", "handled_by_platform", "not_used",
-  "firebase_not_used", "no_edge_functions", "no_inbound_webhooks", "no_mobile_client", "no_model_use", "no_retrieval",
+  "firebase_not_used", "no_edge_functions", "no_inbound_webhooks", "no_mobile_client", "no_model_use", "no_patient_data", "no_retrieval",
   "no_tool_calls", "retrieval_filtered_at", "tools_scoped_at"];
 const CORE_ROLES = ["owner", "admin", "developer", "engineering-lead", "security-lead", "privacy-officer",
   "compliance-officer", "clinical-lead", "other"];
