@@ -7530,7 +7530,7 @@
                           "type": "string",
                           "maxLength": 49,
                           "pattern": "^(0|[1-9][0-9]{0,6})-([1-9][0-9]{0,6})\\.([0-9a-f]{32})$",
-                          "description": "T29 ER1 r3: this page's read token, for the findings it holds (a record served whole: all of them). An ok or not_applicable on a record that needs a look sends back every page's read in its read list; a page the model never got can't be sent back, so it never counts as read."
+                          "description": "T29 ER1 r3: this part's read token, for the findings it holds (a record served whole: all of them). An ok or not_applicable on a record that needs a look sends back every part's read in its read list; a part the model never got can't be sent back, so it never counts as read."
                         }
                       }
                     }
