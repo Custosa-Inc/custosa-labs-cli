@@ -119,7 +119,10 @@ test("on a session's third refused call, each note still refused is withheld and
     const body = s.calls[0].body;
     assert.deepEqual(body.verdicts, [verdict(CLEAN), { ...verdict(), note_withheld: true }]);
     assert.deepEqual(body.concerns, [{ ...concern(), note: undefined, note_withheld: true }].map(({ note, ...c }) => c));
-    assert.ok(!JSON.stringify(body).includes("Jane") && !JSON.stringify(body).includes("4471"));
+    // no note text anywhere in the body; root_id is left out of the scan, since it is hex that can hold any digits
+    assert.ok(body.fact_document.root_id.includes("4471"));
+    const sent = JSON.stringify({ ...body, fact_document: { ...body.fact_document, root_id: null } });
+    assert.ok(!sent.includes("Jane") && !sent.includes("4471"));
     const kept = readWithheld(root);
     assert.deepEqual(kept.map((e) => [e.session, e.field, e.note, e.rules]), [
       [SESSION, "verdicts[1].note", NAMED, ["context_name", "name_alone", "name_pair", "placeholder_value"]],
