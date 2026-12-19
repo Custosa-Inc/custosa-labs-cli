@@ -58,6 +58,20 @@ const CITE_FILES = {
     "  return db.note.create({ data: { ...input, ownerId: (await auth()).user.id } });",
     "}",
   ].join("\n"),
+  // the parse call inside the handler names a schema declared loose above it
+  "app/call/route.ts": [
+    "const Loose = z.object({ title: z.string() })",
+    "  .passthrough();",
+    "const Strict = z.object({ title: z.string() }).strict();",
+    "export async function POST(req) {",
+    "  const input = Loose.parse(await req.json());",
+    "  return db.note.create({ data: { ...input, ownerId: (await auth()).user.id } });",
+    "}",
+    "export async function PUT(req) {",
+    "  const input = Strict.parse(await req.json());",
+    "  return db.note.create({ data: { ...input, ownerId: (await auth()).user.id } });",
+    "}",
+  ].join("\n"),
   // pydantic v2 model_config as a plain dict
   "api/dict.py": [
     "class NoteIn(BaseModel):",
@@ -109,6 +123,12 @@ test("CH-C10-2: a .passthrough() after a comment or blank line still belongs to 
   for (const f of ["app/gap/route.ts", "app/blank/route.ts"]) {
     assert.equal(await parserCite(write(`${f}:4`, cite(f, 6, "...input"), cite(f, 1, "const Input"))), "failed", f);
   }
+});
+
+test("CH-C10-2: a parse call inside the handler that names a schema declared loose is failed", async () => {
+  const f = "app/call/route.ts";
+  assert.equal(await parserCite(write(`${f}:4`, cite(f, 6, "...input"), cite(f, 5, "Loose.parse"))), "failed");
+  assert.equal(await parserCite(write(`${f}:8`, cite(f, 10, "...input"), cite(f, 9, "Strict.parse"))), "ok");
 });
 
 test("CH-C10-2: a // inside a string does not cut the .passthrough() after it", async () => {
