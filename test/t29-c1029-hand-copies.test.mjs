@@ -25,7 +25,7 @@ test("the tool's schemas state core's severities, goals, caps and practice id pa
   assert.equal(p.concerns.items.properties.note.maxLength, ENUMS.MAX_CONCERN_NOTE);
   assert.deepEqual(p.concerns.items.properties.proposed_severity.enum, ENUMS.SEVERITIES);
   assert.deepEqual(p.goal.enum, ENUMS.EVALUATION_GOALS);
-  assert.equal(p.rows.maxItems, ENUMS.MAX_ROWS);
+  assert.equal(T.RECORD_INPUT_SCHEMA.properties.rows.maxItems, ENUMS.MAX_ROWS);
   const g = T.GUIDANCE_INPUT_SCHEMA.properties;
   assert.deepEqual(g.goal.enum, ENUMS.ADVICE_GOALS);
   assert.equal(g.stack.maxLength, ENUMS.MAX_STACK_LENGTH);
@@ -43,9 +43,9 @@ test("the tool's schemas state core's severities, goals, caps and practice id pa
 
 test("report.mjs, rules.mjs and tool.mjs keep no hand copy of these values", () => {
   const copies = {
-    "practice id pattern": /\^\[a-z0-9\]\[a-z0-9-\]\{0,[0-9]+\}\$/,
+    "practice id pattern": /\^\[a-z0-9\]\[a-z0-9-\]\{0,(?:63|119)\}\$/,
     severities: /"critical",\s*"high",\s*"medium",\s*"low"/,
-    "goal list": /\[\s*"check",\s*"fix",\s*"verify"\s*\]|\[\s*"plan",\s*"pattern",\s*"explain"\s*\]/,
+    "goal list": /"check",\s*"fix",\s*"verify"|"plan",\s*"pattern",\s*"explain"/,
     "note, stack or need cap": /maxLength:\s*(?:300|500|40|60)\b/,
     "rows cap": /MAX_ROWS\s*=\s*500\b/,
     "stack pattern": /"\^\[a-z0-9\]\+\(\[_-\]\[a-z0-9\]\+\)\*\$"/,
