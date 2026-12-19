@@ -4,12 +4,14 @@
  * fails closed. Made-up names only. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { checkCitation, citedFactRows } from "../lib/inspector/cite.mjs";
 import { policyFields } from "../lib/inspector/policyexpr.mjs";
 import { azurePolicyKeeps } from "../lib/inspector/platform.mjs";
+import { loadRules, runRules } from "../lib/inspector/rules.mjs";
+import { engineAvailable } from "../lib/inspector/parse.mjs";
 
 /* ---------------------------------------------------------------- CH-C10-2: cite.mjs */
 
@@ -143,4 +145,134 @@ test("CH-C14-2: an Azure delete rule whose prefixMatch holds a non-string entry 
   }
   assert.equal(azurePolicyKeeps(rule("x")), null); // a non-array already gave unknown
   assert.equal(azurePolicyKeeps(rule(["other-container/"])), true); // a rule for another container still doesn't count
+});
+
+/* ---------------------------------------------------------------- CH-C15-5: followimport.mjs (the part P5 confirmed) */
+
+// The t28-authz-helper rules: an items rule for GET handlers whose control is auth(), and a follow_import evidence rule.
+const FI_ITEMS = "authz-every-handler.typescript-nextjs.route";
+const FI_UNOBSERVED = "authz-every-handler.typescript-nextjs.auth-unobserved-import";
+const FI_RULES = `id: ${FI_ITEMS}
+practice_id: authz-every-handler
+language: typescript
+frameworks:
+- nextjs
+kind: items
+rule:
+  kind: function_declaration
+  all:
+  - has:
+      field: name
+      kind: identifier
+      regex: '^(GET|POST)$'
+  - inside:
+      kind: export_statement
+control:
+  has:
+    stopBy: end
+    pattern: auth()
+min_engine: 0.39.0
+---
+id: ${FI_UNOBSERVED}
+practice_id: authz-every-handler
+language: typescript
+frameworks:
+- nextjs
+kind: evidence
+follow_import: true
+rule:
+  kind: call_expression
+  all:
+  - has:
+      field: function
+      kind: identifier
+  - inside:
+      stopBy: end
+      kind: function_declaration
+      inside:
+        kind: export_statement
+min_engine: 0.39.0
+`;
+const fiRoute = (imp, call) => `${imp}
+export async function GET(req) {
+  const { error } = await ${call};
+  if (error) return error;
+  return Response.json({});
+}
+`;
+const FI_FILES = {
+  "src/lib/auth.ts": "export async function auth() { return null; }\n",
+  // only a default export, named requireAuth: import { requireAuth } binds undefined at run time
+  "src/lib/defguard.ts": `import { auth } from "@/lib/auth";
+export default async function requireAuth(roles) {
+  const session = await auth();
+  return session ? { session } : { error: new Response(null, { status: 401 }) };
+}
+`,
+  "src/lib/guard.ts": `import { auth } from "@/lib/auth";
+export async function requireAuth(roles) {
+  const session = await auth();
+  return session ? { session } : { error: new Response(null, { status: 401 }) };
+}
+`,
+  // export * never forwards a default export
+  "src/lib/defall.ts": 'export * from "./defguard";\n',
+  // a type-only re-export binds no value at run time
+  "src/lib/typebarrel.ts": 'export type { requireAuth } from "./guard";\n',
+  "src/lib/typespec.ts": 'export { type requireAuth } from "./guard";\n',
+  "src/lib/typelocal.ts": `import { auth } from "@/lib/auth";
+async function gate(roles) {
+  const session = await auth();
+  return session ? { session } : { error: new Response(null, { status: 401 }) };
+}
+export type { gate };
+`,
+  "src/app/api/named-default/route.ts": fiRoute('import { requireAuth } from "@/lib/defguard";', 'requireAuth(["Admin"])'),
+  "src/app/api/star-default/route.ts": fiRoute('import requireAuth from "@/lib/defall";', 'requireAuth(["Admin"])'),
+  "src/app/api/type-barrel/route.ts": fiRoute('import { requireAuth } from "@/lib/typebarrel";', 'requireAuth(["Admin"])'),
+  "src/app/api/type-spec/route.ts": fiRoute('import { requireAuth } from "@/lib/typespec";', 'requireAuth(["Admin"])'),
+  "src/app/api/type-local/route.ts": fiRoute('import { gate } from "@/lib/typelocal";', 'gate(["Admin"])'),
+  // the shapes that do bind the function still resolve
+  "src/app/api/default-ok/route.ts": fiRoute('import requireAuth from "@/lib/defguard";', 'requireAuth(["Admin"])'),
+  "src/app/api/named-ok/route.ts": fiRoute('import { requireAuth } from "@/lib/guard";', 'requireAuth(["Admin"])'),
+};
+
+async function fiRun() {
+  const temp = (prefix) => realpathSync(mkdtempSync(join(tmpdir(), prefix)));
+  const dir = temp("t29-a1-rules-");
+  mkdirSync(join(dir, "authz-every-handler"));
+  writeFileSync(join(dir, "authz-every-handler", "typescript-nextjs.yml"), FI_RULES);
+  const root = temp("t29-a1-app-");
+  const files = [];
+  for (const [path, text] of Object.entries(FI_FILES)) {
+    mkdirSync(join(root, path, ".."), { recursive: true });
+    writeFileSync(join(root, path), text);
+    files.push({ path, text });
+  }
+  return runRules(loadRules(dir), files, { key: Buffer.from("0123456789abcdef0123456789abcdef"), frameworks: ["nextjs"], root });
+}
+const fiItem = (res, path) => {
+  const items = res.matches.filter((m) => m.path === path && m.rule_id === FI_ITEMS);
+  assert.equal(items.length, 1, path);
+  return items[0];
+};
+const fiHeld = (res, path) => res.matches.filter((m) => m.path === path && m.rule_id === FI_UNOBSERVED);
+
+test("CH-C15-5: a named import never resolves to a default export, and export * never forwards default", { skip: !engineAvailable() }, async () => {
+  const res = await fiRun();
+  for (const path of ["src/app/api/named-default/route.ts", "src/app/api/star-default/route.ts"]) {
+    assert.equal(fiItem(res, path).has_control, false, path);
+    assert.equal(fiHeld(res, path).length, 1, path); // not resolved: held for a person, never a pass
+  }
+  for (const path of ["src/app/api/default-ok/route.ts", "src/app/api/named-ok/route.ts"]) {
+    assert.equal(fiItem(res, path).has_control, true, path);
+  }
+});
+
+test("CH-C15-5: a type-only re-export or export clause binds no function", { skip: !engineAvailable() }, async () => {
+  const res = await fiRun();
+  for (const path of ["src/app/api/type-barrel/route.ts", "src/app/api/type-spec/route.ts", "src/app/api/type-local/route.ts"]) {
+    assert.equal(fiItem(res, path).has_control, false, path);
+    assert.equal(fiHeld(res, path).length, 1, path);
+  }
 });
