@@ -26,7 +26,7 @@ import { EVALUATE_OK, knownSessions, stub } from "./stub-evaluator.mjs";
 
 const Ajv = AjvModule.default ?? AjvModule;
 const validateArgs = new Ajv({ strict: true }).compile(INPUT_SCHEMA);
-const FIXTURE = JSON.parse(readFileSync(new URL("./fixtures/screen-parity.5e907cf8.json", import.meta.url), "utf8"));
+const FIXTURE = JSON.parse(readFileSync(new URL("./fixtures/screen-parity.37f79e93.json", import.meta.url), "utf8"));
 const NOTE_RULES = rulesFromDoc(FIXTURE.doc, FIXTURE.sets);
 const RULESET = { id: "2026-10-20.0123abcd", rules: loadRules(fileURLToPath(new URL("./fixtures/rules/", import.meta.url))), queries: [] };
 const TOKEN = `phisc_${"t".repeat(43)}`;
