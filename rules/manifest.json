@@ -1,5 +1,5 @@
 {
-  "ruleset_id": "2026-12-18.3df1aabd",
+  "ruleset_id": "2026-12-19.b82bb044",
   "min_engine": "0.45.3",
   "files": [
     {
@@ -1140,23 +1140,23 @@
     },
     {
       "path": "rules/phi-responses-not-cached/go-generic.yml",
-      "sha256": "4a2cb2286f6a8240998d1dd4f09b8e186a164a9ce304dff4212858171d019923"
+      "sha256": "8b2fb8f5c9e4c193c682739ba692b03c712f5055708110efc288c0c5fa59e6e8"
     },
     {
       "path": "rules/phi-responses-not-cached/go-gin.yml",
-      "sha256": "0b693e8f733f800c434e771d14a15832a1a5d649a792d90db54014ef428ac697"
+      "sha256": "e8569d41fe645d4daf9633f37d2745916fad928095a00f26024675feda3be1b6"
     },
     {
       "path": "rules/phi-responses-not-cached/java-spring.yml",
-      "sha256": "14c523063c49ee2dd661bda0a96dfa0f00c2b195f006c5751f1a418caddd664c"
+      "sha256": "1023eaf3e0cc24106e2461be078894a1e54d652abbf8691e57a0e15c5b7640f3"
     },
     {
       "path": "rules/phi-responses-not-cached/javascript-express.yml",
-      "sha256": "bcd58365d278842c56831ccf3e05f28b3c30bf271f1d2f4b121cb1ac7471b81d"
+      "sha256": "f5efd6dc3cc34d10c980e2793f5675079ed89f3fd40c4380e085c0eae2cafeb0"
     },
     {
       "path": "rules/phi-responses-not-cached/javascript-nextjs.yml",
-      "sha256": "6ff15fdf3309693bbc1ba67b0c441953073d6b7eb198aea5fca1f646faea3c97"
+      "sha256": "63c987ef1d5cbb45b686ae0d49e7554e5c1db5c154d8741e793a93cd6b62853c"
     },
     {
       "path": "rules/phi-responses-not-cached/json-generic.yml",
@@ -1164,47 +1164,47 @@
     },
     {
       "path": "rules/phi-responses-not-cached/kotlin-spring.yml",
-      "sha256": "872642fac3c1c24ec4805bd5418072baf60c2fd7a3bc2bf60c83a1cc64ff6c46"
+      "sha256": "78e867167c5f8570097f3aaaec053551941d8899e83c047555a901508823cacc"
     },
     {
       "path": "rules/phi-responses-not-cached/php-generic.yml",
-      "sha256": "63152e1970c86c6ef30746e2686cc606dd47c8c6cae4840ef84ad0b708414b15"
+      "sha256": "94c5673af15a4af2ae8481b6e5facaf784b3e28f98fe7da53896e3a5a4c4f32f"
     },
     {
       "path": "rules/phi-responses-not-cached/php-laravel.yml",
-      "sha256": "37e2556c44aa9b4bdc300e44234bdee31ada55760e971c9cbca12251a2e75442"
+      "sha256": "fced25c643aaae8fe2f8e8919324facd175b4af5221b1c3730b3968fb666c6da"
     },
     {
       "path": "rules/phi-responses-not-cached/python-django.yml",
-      "sha256": "cfd901d8683838d45a352afef551fb6e779b129f73ea486da6eba3677d5492ff"
+      "sha256": "66dfc7314866ac3240f8d9686d768e695e2465a28b3da79758ced063e2c42e0d"
     },
     {
       "path": "rules/phi-responses-not-cached/python-fastapi.yml",
-      "sha256": "ac30d4db8d8bdea4681d6c4b65ce495faae78f86cfd862cdca34f1734350be4c"
+      "sha256": "b314be0acdb76f0d7b29753f485fae54ee18dbbf302e722d6ffacad5bac67e69"
     },
     {
       "path": "rules/phi-responses-not-cached/python-flask.yml",
-      "sha256": "1b1ba3178cb8f943a34f69fc58959a7e01b9e31640d7f3387f69cf5421438884"
+      "sha256": "ac7f64dd3a05e04de396581f6b81bed7890a8b4cfd71321ac7c5be782be4fcc3"
     },
     {
       "path": "rules/phi-responses-not-cached/ruby-rails.yml",
-      "sha256": "54bfee39deafe1f64088c89fbcbbc43bba2c7606bf5f0b7106c2edae2b125d69"
+      "sha256": "bbe66a430d10c0eba22c4af8c2487055eea775416d69a83fd00c7fe0b37819be"
     },
     {
       "path": "rules/phi-responses-not-cached/tsx-nextjs.yml",
-      "sha256": "70e1c47e57be05732751d4a15aee9d911245b08eaa0eef197b8e4ac92049481c"
+      "sha256": "44e0f4ad42a9bce13f18d27f82efbc50d8f8c0958e7ecf859069b0932dc45064"
     },
     {
       "path": "rules/phi-responses-not-cached/typescript-express.yml",
-      "sha256": "921e25f7664600a7a97f0ea04b240e8e927adb17087217b7386d95c481c33853"
+      "sha256": "4fd2ad946619313e2bd566424346c7837f2ba09c4500634eb50e754e58219834"
     },
     {
       "path": "rules/phi-responses-not-cached/typescript-nestjs.yml",
-      "sha256": "6f70413811730c00302b8918458120fbee5e98787d9073717115bc6f70078efe"
+      "sha256": "aa1deac9b8d9bcad471c5e405fcb2ca88518a35e1796595bc86fadc8e22b3547"
     },
     {
       "path": "rules/phi-responses-not-cached/typescript-nextjs.yml",
-      "sha256": "5d47553061495c46c972c6651ee5bd4377c1bd35553cfc5f3329921ab1305325"
+      "sha256": "8468c946bf93e792462bcbc811be487af8e4591e1b7d5b99ed6e5e1dbdea76d3"
     },
     {
       "path": "rules/purge-deleted-rows/go-generic.yml",
@@ -1654,7 +1654,7 @@
     },
     {
       "path": "contracts/response.schema.json",
-      "sha256": "603fa8fac0600e04935ef589afb5a8dfa6b21e7e2f8febbc341e0ec925e4d951"
+      "sha256": "4def502a5211c39eb50559815a4c514fac7d6052199de1f5b188e5fed6f0c99e"
     },
     {
       "path": "contracts/safe_words.txt",

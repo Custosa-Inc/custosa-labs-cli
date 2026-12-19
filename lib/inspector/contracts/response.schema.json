@@ -6352,7 +6352,8 @@
         "facts_needed",
         "not_in_refs",
         "decided_by_facts",
-        "held_for_person"
+        "held_for_person",
+        "control_seen"
       ]
     },
     "findings_ledger": {
@@ -7887,7 +7888,8 @@
                   "needs_code_place",
                   "not_in_slice",
                   "self_look",
-                  "no_pending_answer"
+                  "no_pending_answer",
+                  "look_taken"
                 ]
               },
               "do": {

@@ -5,10 +5,13 @@
 
 # items-handler: a route handler whose body makes a data call. The control is a literal Cache-Control value holding
 # no-store (on Node, or private: T29-P1-C9). No control: fail, unless unobserved-header holds it. On Next.js only a
-# GET or HEAD route handler and getServerSideProps are one: a POST, PUT, PATCH or DELETE reply, a Server Action's
-# included, isn't stored by a shared cache by default (T29-P1-C9). The header counts only in a response write
-# (res.set, setHeader, header, writeHead, headers.set, NextResponse or new Response, a name bound from one of those,
-# or a Headers object passed to one), never in a request sent with fetch or axios or on its result, nor in a comment.
+# GET or HEAD route handler and getServerSideProps are one, and on NestJS only a @Get, @Head or @All method: a POST,
+# PUT, PATCH or DELETE reply, a Server Action's included, isn't stored by a shared cache by default (T29-P1-C9).
+# Elsewhere a handler on a route named or listed for POST, PUT, PATCH or DELETE alone is none (app.post, @app.post,
+# methods=["POST"], a class view's post, require_POST, Route::post, @PostMapping, r.POST); one whose method can't be
+# read here stays an item. The header counts only in a response write (res.set, setHeader, header, writeHead,
+# headers.set, NextResponse or new Response, a name bound from one of those, or a Headers object passed to one), never
+# in a request sent with fetch or axios or on its result, nor in a comment.
 id: phi-responses-not-cached.javascript-express.items-handler
 practice_id: phi-responses-not-cached
 language: javascript
@@ -17,15 +20,127 @@ frameworks:
 kind: items
 rule:
   all:
-  - any:
+  - all:
     - any:
-      - kind: arrow_function
-      - kind: function_expression
-      inside:
-        kind: arguments
+      - any:
+        - kind: arrow_function
+        - kind: function_expression
         inside:
-          any:
-          - any:
+          kind: arguments
+          inside:
+            any:
+            - any:
+              - kind: call_expression
+                all:
+                - has:
+                    field: function
+                    kind: member_expression
+                    has:
+                      field: property
+                      kind: property_identifier
+                      regex: ^(get|post|put|patch|delete|all)$
+                - has:
+                    field: arguments
+                    kind: arguments
+                    has:
+                      kind: string
+                      regex: ^['"`]/
+              - kind: call_expression
+                has:
+                  field: function
+                  kind: member_expression
+                  has:
+                    field: property
+                    kind: property_identifier
+                    regex: ^(get|post|put|patch|delete|all)$
+                all:
+                - kind: call_expression
+                  regex: ^[^(]*\.\s*(post|put|patch|all)\s*\(
+                - has:
+                    field: arguments
+                    kind: arguments
+                    regex: ^\(\s*([A-Za-z_$][\w$]*(\s*\.\s*[A-Za-z_$][\w$]*)*\s*,|`[^`]*\$\{)
+            - kind: call_expression
+              inside:
+                kind: arguments
+                inside:
+                  any:
+                  - kind: call_expression
+                    all:
+                    - has:
+                        field: function
+                        kind: member_expression
+                        has:
+                          field: property
+                          kind: property_identifier
+                          regex: ^(get|post|put|patch|delete|all)$
+                    - has:
+                        field: arguments
+                        kind: arguments
+                        has:
+                          kind: string
+                          regex: ^['"`]/
+                  - kind: call_expression
+                    has:
+                      field: function
+                      kind: member_expression
+                      has:
+                        field: property
+                        kind: property_identifier
+                        regex: ^(get|post|put|patch|delete|all)$
+                    all:
+                    - kind: call_expression
+                      regex: ^[^(]*\.\s*(post|put|patch|all)\s*\(
+                    - has:
+                        field: arguments
+                        kind: arguments
+                        regex: ^\(\s*([A-Za-z_$][\w$]*(\s*\.\s*[A-Za-z_$][\w$]*)*\s*,|`[^`]*\$\{)
+      - any:
+        - kind: arrow_function
+        - kind: function_expression
+        inside:
+          kind: arguments
+          inside:
+            kind: call_expression
+            inside:
+              kind: arguments
+              inside:
+                kind: call_expression
+                has:
+                  field: function
+                  kind: member_expression
+                  has:
+                    field: property
+                    kind: property_identifier
+                    regex: ^(get|post|put|patch|delete|all)$
+                all:
+                - has:
+                    field: arguments
+                    kind: arguments
+                    has:
+                      kind: string
+                      regex: ^['"`]/
+      - any:
+        - kind: function_declaration
+          has:
+            field: parameters
+            kind: formal_parameters
+            regex: ^\(\s*req\b[^,]*,\s*res\b
+        - any:
+          - kind: arrow_function
+          - kind: function_expression
+          all:
+          - inside:
+              kind: variable_declarator
+          - has:
+              field: parameters
+              kind: formal_parameters
+              regex: ^\(\s*req\b[^,]*,\s*res\b
+    - not:
+        inside:
+          kind: arguments
+          inside:
+            any:
             - kind: call_expression
               all:
               - has:
@@ -34,7 +149,7 @@ rule:
                   has:
                     field: property
                     kind: property_identifier
-                    regex: ^(get|post|put|patch|delete|all)$
+                    regex: ^(post|put|patch|delete)$
               - has:
                   field: arguments
                   kind: arguments
@@ -42,26 +157,10 @@ rule:
                     kind: string
                     regex: ^['"`]/
             - kind: call_expression
-              has:
-                field: function
-                kind: member_expression
-                has:
-                  field: property
-                  kind: property_identifier
-                  regex: ^(get|post|put|patch|delete|all)$
-              all:
-              - kind: call_expression
-                regex: ^[^(]*\.\s*(post|put|patch|all)\s*\(
-              - has:
-                  field: arguments
-                  kind: arguments
-                  regex: ^\(\s*([A-Za-z_$][\w$]*(\s*\.\s*[A-Za-z_$][\w$]*)*\s*,|`[^`]*\$\{)
-          - kind: call_expression
-            inside:
-              kind: arguments
               inside:
-                any:
-                - kind: call_expression
+                kind: arguments
+                inside:
+                  kind: call_expression
                   all:
                   - has:
                       field: function
@@ -69,69 +168,13 @@ rule:
                       has:
                         field: property
                         kind: property_identifier
-                        regex: ^(get|post|put|patch|delete|all)$
+                        regex: ^(post|put|patch|delete)$
                   - has:
                       field: arguments
                       kind: arguments
                       has:
                         kind: string
                         regex: ^['"`]/
-                - kind: call_expression
-                  has:
-                    field: function
-                    kind: member_expression
-                    has:
-                      field: property
-                      kind: property_identifier
-                      regex: ^(get|post|put|patch|delete|all)$
-                  all:
-                  - kind: call_expression
-                    regex: ^[^(]*\.\s*(post|put|patch|all)\s*\(
-                  - has:
-                      field: arguments
-                      kind: arguments
-                      regex: ^\(\s*([A-Za-z_$][\w$]*(\s*\.\s*[A-Za-z_$][\w$]*)*\s*,|`[^`]*\$\{)
-    - any:
-      - kind: arrow_function
-      - kind: function_expression
-      inside:
-        kind: arguments
-        inside:
-          kind: call_expression
-          inside:
-            kind: arguments
-            inside:
-              kind: call_expression
-              has:
-                field: function
-                kind: member_expression
-                has:
-                  field: property
-                  kind: property_identifier
-                  regex: ^(get|post|put|patch|delete|all)$
-              all:
-              - has:
-                  field: arguments
-                  kind: arguments
-                  has:
-                    kind: string
-                    regex: ^['"`]/
-    - any:
-      - kind: function_declaration
-        has:
-          field: parameters
-          kind: formal_parameters
-          regex: ^\(\s*req\b[^,]*,\s*res\b
-      - any:
-        - kind: arrow_function
-        - kind: function_expression
-        all:
-        - inside:
-            kind: variable_declarator
-        - has:
-            field: parameters
-            kind: formal_parameters
-            regex: ^\(\s*req\b[^,]*,\s*res\b
   - any:
     - kind: function_declaration
       regex: (\b(db|prisma|supabase|knex|pool|sql|pg|mongo|mongoose|collection|tx|trx|repo|\w+Repository|\w+Model)(\s*\.\s*\w+)*\s*\.\s*(insert|create|update|upsert|delete|remove|save|query|execute|exec|from|find|select|aggregate|put|increment|decrement|count|get)\w*\s*\(|\b\w+(Service|Dao|Repo)\s*\.\s*\w+\s*\(|\b[A-Z]\w*\s*\.\s*(find\w*|aggregate|countDocuments|estimatedDocumentCount|distinct|exists|insertMany|updateOne|updateMany|replaceOne|deleteOne|deleteMany|bulkWrite)\s*\(|\b(?:[A-NP-Z]\w*|O(?:[^b\W]\w*)?|Ob(?:[^j\W]\w*)?|Obj(?:[^e\W]\w*)?|Obje(?:[^c\W]\w*)?|Objec(?:[^t\W]\w*)?|Object\w+)\s*\.\s*create\s*\()
@@ -322,15 +365,127 @@ frameworks:
 kind: evidence
 rule:
   all:
-  - any:
+  - all:
     - any:
-      - kind: arrow_function
-      - kind: function_expression
-      inside:
-        kind: arguments
+      - any:
+        - kind: arrow_function
+        - kind: function_expression
         inside:
-          any:
-          - any:
+          kind: arguments
+          inside:
+            any:
+            - any:
+              - kind: call_expression
+                all:
+                - has:
+                    field: function
+                    kind: member_expression
+                    has:
+                      field: property
+                      kind: property_identifier
+                      regex: ^(get|post|put|patch|delete|all)$
+                - has:
+                    field: arguments
+                    kind: arguments
+                    has:
+                      kind: string
+                      regex: ^['"`]/
+              - kind: call_expression
+                has:
+                  field: function
+                  kind: member_expression
+                  has:
+                    field: property
+                    kind: property_identifier
+                    regex: ^(get|post|put|patch|delete|all)$
+                all:
+                - kind: call_expression
+                  regex: ^[^(]*\.\s*(post|put|patch|all)\s*\(
+                - has:
+                    field: arguments
+                    kind: arguments
+                    regex: ^\(\s*([A-Za-z_$][\w$]*(\s*\.\s*[A-Za-z_$][\w$]*)*\s*,|`[^`]*\$\{)
+            - kind: call_expression
+              inside:
+                kind: arguments
+                inside:
+                  any:
+                  - kind: call_expression
+                    all:
+                    - has:
+                        field: function
+                        kind: member_expression
+                        has:
+                          field: property
+                          kind: property_identifier
+                          regex: ^(get|post|put|patch|delete|all)$
+                    - has:
+                        field: arguments
+                        kind: arguments
+                        has:
+                          kind: string
+                          regex: ^['"`]/
+                  - kind: call_expression
+                    has:
+                      field: function
+                      kind: member_expression
+                      has:
+                        field: property
+                        kind: property_identifier
+                        regex: ^(get|post|put|patch|delete|all)$
+                    all:
+                    - kind: call_expression
+                      regex: ^[^(]*\.\s*(post|put|patch|all)\s*\(
+                    - has:
+                        field: arguments
+                        kind: arguments
+                        regex: ^\(\s*([A-Za-z_$][\w$]*(\s*\.\s*[A-Za-z_$][\w$]*)*\s*,|`[^`]*\$\{)
+      - any:
+        - kind: arrow_function
+        - kind: function_expression
+        inside:
+          kind: arguments
+          inside:
+            kind: call_expression
+            inside:
+              kind: arguments
+              inside:
+                kind: call_expression
+                has:
+                  field: function
+                  kind: member_expression
+                  has:
+                    field: property
+                    kind: property_identifier
+                    regex: ^(get|post|put|patch|delete|all)$
+                all:
+                - has:
+                    field: arguments
+                    kind: arguments
+                    has:
+                      kind: string
+                      regex: ^['"`]/
+      - any:
+        - kind: function_declaration
+          has:
+            field: parameters
+            kind: formal_parameters
+            regex: ^\(\s*req\b[^,]*,\s*res\b
+        - any:
+          - kind: arrow_function
+          - kind: function_expression
+          all:
+          - inside:
+              kind: variable_declarator
+          - has:
+              field: parameters
+              kind: formal_parameters
+              regex: ^\(\s*req\b[^,]*,\s*res\b
+    - not:
+        inside:
+          kind: arguments
+          inside:
+            any:
             - kind: call_expression
               all:
               - has:
@@ -339,7 +494,7 @@ rule:
                   has:
                     field: property
                     kind: property_identifier
-                    regex: ^(get|post|put|patch|delete|all)$
+                    regex: ^(post|put|patch|delete)$
               - has:
                   field: arguments
                   kind: arguments
@@ -347,26 +502,10 @@ rule:
                     kind: string
                     regex: ^['"`]/
             - kind: call_expression
-              has:
-                field: function
-                kind: member_expression
-                has:
-                  field: property
-                  kind: property_identifier
-                  regex: ^(get|post|put|patch|delete|all)$
-              all:
-              - kind: call_expression
-                regex: ^[^(]*\.\s*(post|put|patch|all)\s*\(
-              - has:
-                  field: arguments
-                  kind: arguments
-                  regex: ^\(\s*([A-Za-z_$][\w$]*(\s*\.\s*[A-Za-z_$][\w$]*)*\s*,|`[^`]*\$\{)
-          - kind: call_expression
-            inside:
-              kind: arguments
               inside:
-                any:
-                - kind: call_expression
+                kind: arguments
+                inside:
+                  kind: call_expression
                   all:
                   - has:
                       field: function
@@ -374,69 +513,13 @@ rule:
                       has:
                         field: property
                         kind: property_identifier
-                        regex: ^(get|post|put|patch|delete|all)$
+                        regex: ^(post|put|patch|delete)$
                   - has:
                       field: arguments
                       kind: arguments
                       has:
                         kind: string
                         regex: ^['"`]/
-                - kind: call_expression
-                  has:
-                    field: function
-                    kind: member_expression
-                    has:
-                      field: property
-                      kind: property_identifier
-                      regex: ^(get|post|put|patch|delete|all)$
-                  all:
-                  - kind: call_expression
-                    regex: ^[^(]*\.\s*(post|put|patch|all)\s*\(
-                  - has:
-                      field: arguments
-                      kind: arguments
-                      regex: ^\(\s*([A-Za-z_$][\w$]*(\s*\.\s*[A-Za-z_$][\w$]*)*\s*,|`[^`]*\$\{)
-    - any:
-      - kind: arrow_function
-      - kind: function_expression
-      inside:
-        kind: arguments
-        inside:
-          kind: call_expression
-          inside:
-            kind: arguments
-            inside:
-              kind: call_expression
-              has:
-                field: function
-                kind: member_expression
-                has:
-                  field: property
-                  kind: property_identifier
-                  regex: ^(get|post|put|patch|delete|all)$
-              all:
-              - has:
-                  field: arguments
-                  kind: arguments
-                  has:
-                    kind: string
-                    regex: ^['"`]/
-    - any:
-      - kind: function_declaration
-        has:
-          field: parameters
-          kind: formal_parameters
-          regex: ^\(\s*req\b[^,]*,\s*res\b
-      - any:
-        - kind: arrow_function
-        - kind: function_expression
-        all:
-        - inside:
-            kind: variable_declarator
-        - has:
-            field: parameters
-            kind: formal_parameters
-            regex: ^\(\s*req\b[^,]*,\s*res\b
   - any:
     - kind: function_declaration
       regex: (\b(db|prisma|supabase|knex|pool|sql|pg|mongo|mongoose|collection|tx|trx|repo|\w+Repository|\w+Model)(\s*\.\s*\w+)*\s*\.\s*(insert|create|update|upsert|delete|remove|save|query|execute|exec|from|find|select|aggregate|put|increment|decrement|count|get)\w*\s*\(|\b\w+(Service|Dao|Repo)\s*\.\s*\w+\s*\(|\b[A-Z]\w*\s*\.\s*(find\w*|aggregate|countDocuments|estimatedDocumentCount|distinct|exists|insertMany|updateOne|updateMany|replaceOne|deleteOne|deleteMany|bulkWrite)\s*\(|\b(?:[A-NP-Z]\w*|O(?:[^b\W]\w*)?|Ob(?:[^j\W]\w*)?|Obj(?:[^e\W]\w*)?|Obje(?:[^c\W]\w*)?|Objec(?:[^t\W]\w*)?|Object\w+)\s*\.\s*create\s*\()
@@ -626,15 +709,127 @@ frameworks:
 kind: violation
 rule:
   all:
-  - any:
+  - all:
     - any:
-      - kind: arrow_function
-      - kind: function_expression
-      inside:
-        kind: arguments
+      - any:
+        - kind: arrow_function
+        - kind: function_expression
         inside:
-          any:
-          - any:
+          kind: arguments
+          inside:
+            any:
+            - any:
+              - kind: call_expression
+                all:
+                - has:
+                    field: function
+                    kind: member_expression
+                    has:
+                      field: property
+                      kind: property_identifier
+                      regex: ^(get|post|put|patch|delete|all)$
+                - has:
+                    field: arguments
+                    kind: arguments
+                    has:
+                      kind: string
+                      regex: ^['"`]/
+              - kind: call_expression
+                has:
+                  field: function
+                  kind: member_expression
+                  has:
+                    field: property
+                    kind: property_identifier
+                    regex: ^(get|post|put|patch|delete|all)$
+                all:
+                - kind: call_expression
+                  regex: ^[^(]*\.\s*(post|put|patch|all)\s*\(
+                - has:
+                    field: arguments
+                    kind: arguments
+                    regex: ^\(\s*([A-Za-z_$][\w$]*(\s*\.\s*[A-Za-z_$][\w$]*)*\s*,|`[^`]*\$\{)
+            - kind: call_expression
+              inside:
+                kind: arguments
+                inside:
+                  any:
+                  - kind: call_expression
+                    all:
+                    - has:
+                        field: function
+                        kind: member_expression
+                        has:
+                          field: property
+                          kind: property_identifier
+                          regex: ^(get|post|put|patch|delete|all)$
+                    - has:
+                        field: arguments
+                        kind: arguments
+                        has:
+                          kind: string
+                          regex: ^['"`]/
+                  - kind: call_expression
+                    has:
+                      field: function
+                      kind: member_expression
+                      has:
+                        field: property
+                        kind: property_identifier
+                        regex: ^(get|post|put|patch|delete|all)$
+                    all:
+                    - kind: call_expression
+                      regex: ^[^(]*\.\s*(post|put|patch|all)\s*\(
+                    - has:
+                        field: arguments
+                        kind: arguments
+                        regex: ^\(\s*([A-Za-z_$][\w$]*(\s*\.\s*[A-Za-z_$][\w$]*)*\s*,|`[^`]*\$\{)
+      - any:
+        - kind: arrow_function
+        - kind: function_expression
+        inside:
+          kind: arguments
+          inside:
+            kind: call_expression
+            inside:
+              kind: arguments
+              inside:
+                kind: call_expression
+                has:
+                  field: function
+                  kind: member_expression
+                  has:
+                    field: property
+                    kind: property_identifier
+                    regex: ^(get|post|put|patch|delete|all)$
+                all:
+                - has:
+                    field: arguments
+                    kind: arguments
+                    has:
+                      kind: string
+                      regex: ^['"`]/
+      - any:
+        - kind: function_declaration
+          has:
+            field: parameters
+            kind: formal_parameters
+            regex: ^\(\s*req\b[^,]*,\s*res\b
+        - any:
+          - kind: arrow_function
+          - kind: function_expression
+          all:
+          - inside:
+              kind: variable_declarator
+          - has:
+              field: parameters
+              kind: formal_parameters
+              regex: ^\(\s*req\b[^,]*,\s*res\b
+    - not:
+        inside:
+          kind: arguments
+          inside:
+            any:
             - kind: call_expression
               all:
               - has:
@@ -643,7 +838,7 @@ rule:
                   has:
                     field: property
                     kind: property_identifier
-                    regex: ^(get|post|put|patch|delete|all)$
+                    regex: ^(post|put|patch|delete)$
               - has:
                   field: arguments
                   kind: arguments
@@ -651,26 +846,10 @@ rule:
                     kind: string
                     regex: ^['"`]/
             - kind: call_expression
-              has:
-                field: function
-                kind: member_expression
-                has:
-                  field: property
-                  kind: property_identifier
-                  regex: ^(get|post|put|patch|delete|all)$
-              all:
-              - kind: call_expression
-                regex: ^[^(]*\.\s*(post|put|patch|all)\s*\(
-              - has:
-                  field: arguments
-                  kind: arguments
-                  regex: ^\(\s*([A-Za-z_$][\w$]*(\s*\.\s*[A-Za-z_$][\w$]*)*\s*,|`[^`]*\$\{)
-          - kind: call_expression
-            inside:
-              kind: arguments
               inside:
-                any:
-                - kind: call_expression
+                kind: arguments
+                inside:
+                  kind: call_expression
                   all:
                   - has:
                       field: function
@@ -678,69 +857,13 @@ rule:
                       has:
                         field: property
                         kind: property_identifier
-                        regex: ^(get|post|put|patch|delete|all)$
+                        regex: ^(post|put|patch|delete)$
                   - has:
                       field: arguments
                       kind: arguments
                       has:
                         kind: string
                         regex: ^['"`]/
-                - kind: call_expression
-                  has:
-                    field: function
-                    kind: member_expression
-                    has:
-                      field: property
-                      kind: property_identifier
-                      regex: ^(get|post|put|patch|delete|all)$
-                  all:
-                  - kind: call_expression
-                    regex: ^[^(]*\.\s*(post|put|patch|all)\s*\(
-                  - has:
-                      field: arguments
-                      kind: arguments
-                      regex: ^\(\s*([A-Za-z_$][\w$]*(\s*\.\s*[A-Za-z_$][\w$]*)*\s*,|`[^`]*\$\{)
-    - any:
-      - kind: arrow_function
-      - kind: function_expression
-      inside:
-        kind: arguments
-        inside:
-          kind: call_expression
-          inside:
-            kind: arguments
-            inside:
-              kind: call_expression
-              has:
-                field: function
-                kind: member_expression
-                has:
-                  field: property
-                  kind: property_identifier
-                  regex: ^(get|post|put|patch|delete|all)$
-              all:
-              - has:
-                  field: arguments
-                  kind: arguments
-                  has:
-                    kind: string
-                    regex: ^['"`]/
-    - any:
-      - kind: function_declaration
-        has:
-          field: parameters
-          kind: formal_parameters
-          regex: ^\(\s*req\b[^,]*,\s*res\b
-      - any:
-        - kind: arrow_function
-        - kind: function_expression
-        all:
-        - inside:
-            kind: variable_declarator
-        - has:
-            field: parameters
-            kind: formal_parameters
-            regex: ^\(\s*req\b[^,]*,\s*res\b
   - any:
     - kind: function_declaration
       regex: (\b(db|prisma|supabase|knex|pool|sql|pg|mongo|mongoose|collection|tx|trx|repo|\w+Repository|\w+Model)(\s*\.\s*\w+)*\s*\.\s*(insert|create|update|upsert|delete|remove|save|query|execute|exec|from|find|select|aggregate|put|increment|decrement|count|get)\w*\s*\(|\b\w+(Service|Dao|Repo)\s*\.\s*\w+\s*\(|\b[A-Z]\w*\s*\.\s*(find\w*|aggregate|countDocuments|estimatedDocumentCount|distinct|exists|insertMany|updateOne|updateMany|replaceOne|deleteOne|deleteMany|bulkWrite)\s*\(|\b(?:[A-NP-Z]\w*|O(?:[^b\W]\w*)?|Ob(?:[^j\W]\w*)?|Obj(?:[^e\W]\w*)?|Obje(?:[^c\W]\w*)?|Objec(?:[^t\W]\w*)?|Object\w+)\s*\.\s*create\s*\()
@@ -785,6 +908,22 @@ rule:
       field: arguments
       kind: arguments
       regex: ',\s*[A-Za-z_$][\w$.]*\s*,?\s*\)$'
+  - not:
+      kind: call_expression
+      all:
+      - has:
+          field: function
+          kind: member_expression
+          has:
+            field: property
+            kind: property_identifier
+            regex: ^(post|put|patch|delete)$
+      - has:
+          field: arguments
+          kind: arguments
+          has:
+            kind: string
+            regex: ^['"`]/
 control:
   has:
     field: arguments
@@ -821,6 +960,22 @@ rule:
         field: arguments
         kind: arguments
         regex: ',\s*[A-Za-z_$][\w$.]*\s*,?\s*\)$'
+    - not:
+        kind: call_expression
+        all:
+        - has:
+            field: function
+            kind: member_expression
+            has:
+              field: property
+              kind: property_identifier
+              regex: ^(post|put|patch|delete)$
+        - has:
+            field: arguments
+            kind: arguments
+            has:
+              kind: string
+              regex: ^['"`]/
   - not:
       has:
         field: arguments
@@ -1014,6 +1169,45 @@ rule:
                     pattern:
                       context: ({$R})
                       selector: shorthand_property_identifier
+  - not:
+      inside:
+        kind: arguments
+        inside:
+          any:
+          - kind: call_expression
+            all:
+            - has:
+                field: function
+                kind: member_expression
+                has:
+                  field: property
+                  kind: property_identifier
+                  regex: ^(post|put|patch|delete)$
+            - has:
+                field: arguments
+                kind: arguments
+                has:
+                  kind: string
+                  regex: ^['"`]/
+          - kind: call_expression
+            inside:
+              kind: arguments
+              inside:
+                kind: call_expression
+                all:
+                - has:
+                    field: function
+                    kind: member_expression
+                    has:
+                      field: property
+                      kind: property_identifier
+                      regex: ^(post|put|patch|delete)$
+                - has:
+                    field: arguments
+                    kind: arguments
+                    has:
+                      kind: string
+                      regex: ^['"`]/
 control:
   has:
     stopBy: end
@@ -1368,6 +1562,45 @@ rule:
                       pattern:
                         context: ({$R})
                         selector: shorthand_property_identifier
+    - not:
+        inside:
+          kind: arguments
+          inside:
+            any:
+            - kind: call_expression
+              all:
+              - has:
+                  field: function
+                  kind: member_expression
+                  has:
+                    field: property
+                    kind: property_identifier
+                    regex: ^(post|put|patch|delete)$
+              - has:
+                  field: arguments
+                  kind: arguments
+                  has:
+                    kind: string
+                    regex: ^['"`]/
+            - kind: call_expression
+              inside:
+                kind: arguments
+                inside:
+                  kind: call_expression
+                  all:
+                  - has:
+                      field: function
+                      kind: member_expression
+                      has:
+                        field: property
+                        kind: property_identifier
+                        regex: ^(post|put|patch|delete)$
+                  - has:
+                      field: arguments
+                      kind: arguments
+                      has:
+                        kind: string
+                        regex: ^['"`]/
   - not:
       has:
         stopBy: end
@@ -1556,15 +1789,127 @@ frameworks:
 - express
 kind: items
 rule:
-  any:
+  all:
   - any:
-    - kind: arrow_function
-    - kind: function_expression
-    inside:
-      kind: arguments
+    - any:
+      - kind: arrow_function
+      - kind: function_expression
       inside:
-        any:
-        - any:
+        kind: arguments
+        inside:
+          any:
+          - any:
+            - kind: call_expression
+              all:
+              - has:
+                  field: function
+                  kind: member_expression
+                  has:
+                    field: property
+                    kind: property_identifier
+                    regex: ^(get|post|put|patch|delete|all)$
+              - has:
+                  field: arguments
+                  kind: arguments
+                  has:
+                    kind: string
+                    regex: ^['"`]/
+            - kind: call_expression
+              has:
+                field: function
+                kind: member_expression
+                has:
+                  field: property
+                  kind: property_identifier
+                  regex: ^(get|post|put|patch|delete|all)$
+              all:
+              - kind: call_expression
+                regex: ^[^(]*\.\s*(post|put|patch|all)\s*\(
+              - has:
+                  field: arguments
+                  kind: arguments
+                  regex: ^\(\s*([A-Za-z_$][\w$]*(\s*\.\s*[A-Za-z_$][\w$]*)*\s*,|`[^`]*\$\{)
+          - kind: call_expression
+            inside:
+              kind: arguments
+              inside:
+                any:
+                - kind: call_expression
+                  all:
+                  - has:
+                      field: function
+                      kind: member_expression
+                      has:
+                        field: property
+                        kind: property_identifier
+                        regex: ^(get|post|put|patch|delete|all)$
+                  - has:
+                      field: arguments
+                      kind: arguments
+                      has:
+                        kind: string
+                        regex: ^['"`]/
+                - kind: call_expression
+                  has:
+                    field: function
+                    kind: member_expression
+                    has:
+                      field: property
+                      kind: property_identifier
+                      regex: ^(get|post|put|patch|delete|all)$
+                  all:
+                  - kind: call_expression
+                    regex: ^[^(]*\.\s*(post|put|patch|all)\s*\(
+                  - has:
+                      field: arguments
+                      kind: arguments
+                      regex: ^\(\s*([A-Za-z_$][\w$]*(\s*\.\s*[A-Za-z_$][\w$]*)*\s*,|`[^`]*\$\{)
+    - any:
+      - kind: arrow_function
+      - kind: function_expression
+      inside:
+        kind: arguments
+        inside:
+          kind: call_expression
+          inside:
+            kind: arguments
+            inside:
+              kind: call_expression
+              has:
+                field: function
+                kind: member_expression
+                has:
+                  field: property
+                  kind: property_identifier
+                  regex: ^(get|post|put|patch|delete|all)$
+              all:
+              - has:
+                  field: arguments
+                  kind: arguments
+                  has:
+                    kind: string
+                    regex: ^['"`]/
+    - any:
+      - kind: function_declaration
+        has:
+          field: parameters
+          kind: formal_parameters
+          regex: ^\(\s*req\b[^,]*,\s*res\b
+      - any:
+        - kind: arrow_function
+        - kind: function_expression
+        all:
+        - inside:
+            kind: variable_declarator
+        - has:
+            field: parameters
+            kind: formal_parameters
+            regex: ^\(\s*req\b[^,]*,\s*res\b
+  - not:
+      inside:
+        kind: arguments
+        inside:
+          any:
           - kind: call_expression
             all:
             - has:
@@ -1573,7 +1918,7 @@ rule:
                 has:
                   field: property
                   kind: property_identifier
-                  regex: ^(get|post|put|patch|delete|all)$
+                  regex: ^(post|put|patch|delete)$
             - has:
                 field: arguments
                 kind: arguments
@@ -1581,26 +1926,10 @@ rule:
                   kind: string
                   regex: ^['"`]/
           - kind: call_expression
-            has:
-              field: function
-              kind: member_expression
-              has:
-                field: property
-                kind: property_identifier
-                regex: ^(get|post|put|patch|delete|all)$
-            all:
-            - kind: call_expression
-              regex: ^[^(]*\.\s*(post|put|patch|all)\s*\(
-            - has:
-                field: arguments
-                kind: arguments
-                regex: ^\(\s*([A-Za-z_$][\w$]*(\s*\.\s*[A-Za-z_$][\w$]*)*\s*,|`[^`]*\$\{)
-        - kind: call_expression
-          inside:
-            kind: arguments
             inside:
-              any:
-              - kind: call_expression
+              kind: arguments
+              inside:
+                kind: call_expression
                 all:
                 - has:
                     field: function
@@ -1608,69 +1937,13 @@ rule:
                     has:
                       field: property
                       kind: property_identifier
-                      regex: ^(get|post|put|patch|delete|all)$
+                      regex: ^(post|put|patch|delete)$
                 - has:
                     field: arguments
                     kind: arguments
                     has:
                       kind: string
                       regex: ^['"`]/
-              - kind: call_expression
-                has:
-                  field: function
-                  kind: member_expression
-                  has:
-                    field: property
-                    kind: property_identifier
-                    regex: ^(get|post|put|patch|delete|all)$
-                all:
-                - kind: call_expression
-                  regex: ^[^(]*\.\s*(post|put|patch|all)\s*\(
-                - has:
-                    field: arguments
-                    kind: arguments
-                    regex: ^\(\s*([A-Za-z_$][\w$]*(\s*\.\s*[A-Za-z_$][\w$]*)*\s*,|`[^`]*\$\{)
-  - any:
-    - kind: arrow_function
-    - kind: function_expression
-    inside:
-      kind: arguments
-      inside:
-        kind: call_expression
-        inside:
-          kind: arguments
-          inside:
-            kind: call_expression
-            has:
-              field: function
-              kind: member_expression
-              has:
-                field: property
-                kind: property_identifier
-                regex: ^(get|post|put|patch|delete|all)$
-            all:
-            - has:
-                field: arguments
-                kind: arguments
-                has:
-                  kind: string
-                  regex: ^['"`]/
-  - any:
-    - kind: function_declaration
-      has:
-        field: parameters
-        kind: formal_parameters
-        regex: ^\(\s*req\b[^,]*,\s*res\b
-    - any:
-      - kind: arrow_function
-      - kind: function_expression
-      all:
-      - inside:
-          kind: variable_declarator
-      - has:
-          field: parameters
-          kind: formal_parameters
-          regex: ^\(\s*req\b[^,]*,\s*res\b
   has:
     stopBy: end
     kind: new_expression
@@ -1856,15 +2129,127 @@ frameworks:
 kind: evidence
 rule:
   all:
-  - any:
+  - all:
     - any:
-      - kind: arrow_function
-      - kind: function_expression
-      inside:
-        kind: arguments
+      - any:
+        - kind: arrow_function
+        - kind: function_expression
         inside:
-          any:
-          - any:
+          kind: arguments
+          inside:
+            any:
+            - any:
+              - kind: call_expression
+                all:
+                - has:
+                    field: function
+                    kind: member_expression
+                    has:
+                      field: property
+                      kind: property_identifier
+                      regex: ^(get|post|put|patch|delete|all)$
+                - has:
+                    field: arguments
+                    kind: arguments
+                    has:
+                      kind: string
+                      regex: ^['"`]/
+              - kind: call_expression
+                has:
+                  field: function
+                  kind: member_expression
+                  has:
+                    field: property
+                    kind: property_identifier
+                    regex: ^(get|post|put|patch|delete|all)$
+                all:
+                - kind: call_expression
+                  regex: ^[^(]*\.\s*(post|put|patch|all)\s*\(
+                - has:
+                    field: arguments
+                    kind: arguments
+                    regex: ^\(\s*([A-Za-z_$][\w$]*(\s*\.\s*[A-Za-z_$][\w$]*)*\s*,|`[^`]*\$\{)
+            - kind: call_expression
+              inside:
+                kind: arguments
+                inside:
+                  any:
+                  - kind: call_expression
+                    all:
+                    - has:
+                        field: function
+                        kind: member_expression
+                        has:
+                          field: property
+                          kind: property_identifier
+                          regex: ^(get|post|put|patch|delete|all)$
+                    - has:
+                        field: arguments
+                        kind: arguments
+                        has:
+                          kind: string
+                          regex: ^['"`]/
+                  - kind: call_expression
+                    has:
+                      field: function
+                      kind: member_expression
+                      has:
+                        field: property
+                        kind: property_identifier
+                        regex: ^(get|post|put|patch|delete|all)$
+                    all:
+                    - kind: call_expression
+                      regex: ^[^(]*\.\s*(post|put|patch|all)\s*\(
+                    - has:
+                        field: arguments
+                        kind: arguments
+                        regex: ^\(\s*([A-Za-z_$][\w$]*(\s*\.\s*[A-Za-z_$][\w$]*)*\s*,|`[^`]*\$\{)
+      - any:
+        - kind: arrow_function
+        - kind: function_expression
+        inside:
+          kind: arguments
+          inside:
+            kind: call_expression
+            inside:
+              kind: arguments
+              inside:
+                kind: call_expression
+                has:
+                  field: function
+                  kind: member_expression
+                  has:
+                    field: property
+                    kind: property_identifier
+                    regex: ^(get|post|put|patch|delete|all)$
+                all:
+                - has:
+                    field: arguments
+                    kind: arguments
+                    has:
+                      kind: string
+                      regex: ^['"`]/
+      - any:
+        - kind: function_declaration
+          has:
+            field: parameters
+            kind: formal_parameters
+            regex: ^\(\s*req\b[^,]*,\s*res\b
+        - any:
+          - kind: arrow_function
+          - kind: function_expression
+          all:
+          - inside:
+              kind: variable_declarator
+          - has:
+              field: parameters
+              kind: formal_parameters
+              regex: ^\(\s*req\b[^,]*,\s*res\b
+    - not:
+        inside:
+          kind: arguments
+          inside:
+            any:
             - kind: call_expression
               all:
               - has:
@@ -1873,7 +2258,7 @@ rule:
                   has:
                     field: property
                     kind: property_identifier
-                    regex: ^(get|post|put|patch|delete|all)$
+                    regex: ^(post|put|patch|delete)$
               - has:
                   field: arguments
                   kind: arguments
@@ -1881,26 +2266,10 @@ rule:
                     kind: string
                     regex: ^['"`]/
             - kind: call_expression
-              has:
-                field: function
-                kind: member_expression
-                has:
-                  field: property
-                  kind: property_identifier
-                  regex: ^(get|post|put|patch|delete|all)$
-              all:
-              - kind: call_expression
-                regex: ^[^(]*\.\s*(post|put|patch|all)\s*\(
-              - has:
-                  field: arguments
-                  kind: arguments
-                  regex: ^\(\s*([A-Za-z_$][\w$]*(\s*\.\s*[A-Za-z_$][\w$]*)*\s*,|`[^`]*\$\{)
-          - kind: call_expression
-            inside:
-              kind: arguments
               inside:
-                any:
-                - kind: call_expression
+                kind: arguments
+                inside:
+                  kind: call_expression
                   all:
                   - has:
                       field: function
@@ -1908,69 +2277,13 @@ rule:
                       has:
                         field: property
                         kind: property_identifier
-                        regex: ^(get|post|put|patch|delete|all)$
+                        regex: ^(post|put|patch|delete)$
                   - has:
                       field: arguments
                       kind: arguments
                       has:
                         kind: string
                         regex: ^['"`]/
-                - kind: call_expression
-                  has:
-                    field: function
-                    kind: member_expression
-                    has:
-                      field: property
-                      kind: property_identifier
-                      regex: ^(get|post|put|patch|delete|all)$
-                  all:
-                  - kind: call_expression
-                    regex: ^[^(]*\.\s*(post|put|patch|all)\s*\(
-                  - has:
-                      field: arguments
-                      kind: arguments
-                      regex: ^\(\s*([A-Za-z_$][\w$]*(\s*\.\s*[A-Za-z_$][\w$]*)*\s*,|`[^`]*\$\{)
-    - any:
-      - kind: arrow_function
-      - kind: function_expression
-      inside:
-        kind: arguments
-        inside:
-          kind: call_expression
-          inside:
-            kind: arguments
-            inside:
-              kind: call_expression
-              has:
-                field: function
-                kind: member_expression
-                has:
-                  field: property
-                  kind: property_identifier
-                  regex: ^(get|post|put|patch|delete|all)$
-              all:
-              - has:
-                  field: arguments
-                  kind: arguments
-                  has:
-                    kind: string
-                    regex: ^['"`]/
-    - any:
-      - kind: function_declaration
-        has:
-          field: parameters
-          kind: formal_parameters
-          regex: ^\(\s*req\b[^,]*,\s*res\b
-      - any:
-        - kind: arrow_function
-        - kind: function_expression
-        all:
-        - inside:
-            kind: variable_declarator
-        - has:
-            field: parameters
-            kind: formal_parameters
-            regex: ^\(\s*req\b[^,]*,\s*res\b
     has:
       stopBy: end
       kind: new_expression
