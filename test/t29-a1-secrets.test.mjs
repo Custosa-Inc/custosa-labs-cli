@@ -66,5 +66,9 @@ test("CH-C16-8 controls: a bare code value under a database password name stays 
     ["src/db.py", "DB_PASSWORD = settings.DB_PASSWORD\nDB_HOST = \"db.example.com\"\n"],
     ["docker-compose.yml", "services:\n  db:\n    environment:\n      POSTGRES_PASSWORD: \"${POSTGRES_PASSWORD}\"\n"],
     ["docker-compose.yml", "services:\n  db:\n    environment:\n      POSTGRES_PASSWORD: postgres\n"],
+    // a whole known call stays code in quotes: jasypt's ENC(...), the Supabase CLI's env(NAME)
+    ["application.yml", "spring.datasource.password: \"ENC(" + "G6N718UuyPE5bHy" + ")\"\nurl: jdbc:postgresql://db.example.com/x\n"],
+    ["supabase/config.toml", "DB_PASSWORD = \"env(DB_PASSWORD)\"\nhost = \"db.example.com\"\n"],
+    ["config.yml", "DB_PASSWORD: \"getenv(DB_PASSWORD)\"\nDB_HOST: db.example.com\n"],
   ]) assert.deepEqual(scan(path, text), [], `${path}: ${text}`);
 });
