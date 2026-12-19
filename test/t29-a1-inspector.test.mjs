@@ -8,6 +8,7 @@ import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { checkCitation, citedFactRows } from "../lib/inspector/cite.mjs";
+import { policyFields } from "../lib/inspector/policyexpr.mjs";
 
 /* ---------------------------------------------------------------- CH-C10-2: cite.mjs */
 
@@ -114,4 +115,19 @@ test("CH-C10-2: a // inside a string does not cut the .passthrough() after it", 
 test("CH-C10-2: a pydantic v2 model_config dict with extra allow is failed", async () => {
   const f = "api/dict.py";
   assert.equal(await parserCite(write(`${f}:6`, cite(f, 7, "**body"), cite(f, 1, "class NoteIn"))), "failed");
+});
+
+/* ---------------------------------------------------------------- CH-C12-1: policyexpr.mjs */
+
+test("CH-C12-1: IS NOT DISTINCT FROM the session's user is not read as an owner filter (NULL owners match a NULL session)", () => {
+  for (const using of ["(NOT (user_id IS DISTINCT FROM auth.uid()))", "(user_id IS NOT DISTINCT FROM auth.uid())",
+    "(NOT (org_id IS DISTINCT FROM (auth.jwt() ->> 'org_id'::text)))"]) {
+    const got = policyFields({ command: "all", using, check: null });
+    for (const field of ["owner_comparison", "owner_using", "owner_with_check", "owner_required", "tenant_comparison",
+      "tenant_using", "tenant_with_check", "tenant_required"]) {
+      assert.notEqual(got[field], true, `${field} for ${using}`);
+    }
+  }
+  const eq = policyFields({ command: "select", using: "(user_id = auth.uid())", check: null });
+  assert.equal(eq.owner_required, true); // = is still the owner filter: NULL = NULL keeps no row
 });
