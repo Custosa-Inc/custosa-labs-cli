@@ -57,3 +57,19 @@ test("C1773 low 1: alternation inside a group or a class, and an escaped |, stil
   }
 });
 
+test("C1773 low 2: a prefix not trimmed and lower case, or a bucket named other or none, is refused", async () => {
+  const P = "CONNECTED_APPLICATION_PREFIXES";
+  await refused(P, (e) => { e[P] = [["psql", ["PSQL"]]]; });
+  await refused(P, (e) => { e[P] = [["psql", ["Psql"]]]; });
+  await refused(P, (e) => { e[P] = [["psql", [" psql"]]]; });
+  await refused(P, (e) => { e[P] = [["psql", ["psql "]]]; });
+  await refused(P, (e) => { e[P] = [["psql", ["psql\t"]]]; });
+  await refused(P, (e) => { e[P] = [["psql", ["   "]]]; });
+  await refused(P, (e) => { e[P] = [["other", ["psql"]]]; });
+  await refused(P, (e) => { e[P] = [["none", ["psql"]]]; });
+  await refused(P, (e) => { e[P] = [...e[P], ["other", ["zz"]]]; });
+  // a space inside a prefix is fine: "supabase storage" is one
+  const C = await load((e) => { e[P] = [["psql", ["psql"]], ["supabase_storage", ["supabase storage"]]]; });
+  assert.deepEqual(C[P].map(([b, p]) => [b, [...p]]), [["psql", ["psql"]], ["supabase_storage", ["supabase storage"]]]);
+});
+
