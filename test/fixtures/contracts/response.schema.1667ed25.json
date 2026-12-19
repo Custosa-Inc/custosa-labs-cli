@@ -234,62 +234,7 @@
           ]
         },
         "facts_needed": {
-          "description": "Contract 2.6 (T29 line item h): on an authz-every-handler, write-fields-allowlisted or rls-policies-scoped line, the candidates whose deciding facts are still missing, each with those fields (enums.FACT_FIELDS); the next step asks for them. On a listed object's line they are the candidates tied to it; on the practice's own line they are candidates the assistant sent that no match covers (T29 unlisted-ask). It names a field and its values, never the values that pass. Absent when nothing is needed.",
-          "type": "array",
-          "minItems": 1,
-          "maxItems": 200,
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "rule",
-              "candidate",
-              "fields"
-            ],
-            "properties": {
-              "rule": {
-                "type": "string",
-                "enum": [
-                  "authz",
-                  "write_fields",
-                  "rls"
-                ]
-              },
-              "candidate": {
-                "anyOf": [
-                  {
-                    "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/location"
-                  },
-                  {
-                    "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/qualified_name"
-                  }
-                ]
-              },
-              "fields": {
-                "type": "array",
-                "minItems": 1,
-                "maxItems": 5,
-                "uniqueItems": true,
-                "items": {
-                  "type": "string",
-                  "enum": [
-                    "handler",
-                    "guard",
-                    "record_id_source",
-                    "owner_value_source",
-                    "data_shape",
-                    "parser",
-                    "owner_source",
-                    "server_fields_source",
-                    "linked_ids_source",
-                    "table",
-                    "rls_enabled",
-                    "per_user_columns"
-                  ]
-                }
-              }
-            }
-          }
+          "$ref": "#/$defs/facts_needed"
         },
         "committed": {
           "description": "Contract 2.3 (T23 B50): what each committed entry on this object came to, sorted by kind (decision, suppression, grant), then by key: at most one decision, one suppression and three grants. Present only when an entry matched the result (any outcome but seal_mismatch, no_match and other_account). It never changes state, reason or grade until B28; an accepted fail stays a fail.",
@@ -3583,7 +3528,7 @@
           }
         },
         "to_commit": {
-          "description": "Entries the CLI writes to the state file (contract 2.3 §5.2): only for this body's person choices the core accepted whose token still equals the one the person was asked on. Empty until B28 brings options.",
+          "description": "Entries the CLI writes to the state file (contract 2.3 \u00a75.2): only for this body's person choices the core accepted whose token still equals the one the person was asked on. Empty until B28 brings options.",
           "type": "array",
           "maxItems": 1000,
           "items": {
@@ -6570,7 +6515,7 @@
       }
     },
     "findings_line": {
-      "description": "T29 findings DB: one findings line of a record, verbatim: the result definition less practice_id, title, area and severity, which the practice block and the record carry.",
+      "description": "T29 findings DB: one findings line of a record, verbatim: the result definition less practice_id, title, area and severity, which the practice block and the record carry. T29 FO1 (T29-P1-C1009): its how text is in the reply's hows, named by how_id (absent when it has none), and its decision drops options, scope and object_id and names its evidence items by index into the reply's decision_evidence.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -6579,8 +6524,7 @@
         "grade",
         "reason",
         "objects",
-        "evidence",
-        "how"
+        "evidence"
       ],
       "properties": {
         "object_id": {
@@ -6671,12 +6615,10 @@
             "$ref": "#/$defs/evidence"
           }
         },
-        "how": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "maxLength": 2000
+        "how_id": {
+          "description": "T29 FO1: the index of this line's how text in the reply's hows.",
+          "type": "integer",
+          "minimum": 0
         },
         "settled_by": {
           "type": "string",
@@ -6750,61 +6692,7 @@
           ]
         },
         "facts_needed": {
-          "description": "Contract 2.6 (T29 line item h): on an authz-every-handler, write-fields-allowlisted or rls-policies-scoped line, the candidates the inspector listed whose deciding facts are still missing, each with those fields (enums.FACT_FIELDS); the next step asks for them. It names a field and its values, never the values that pass. Absent when nothing is needed.",
-          "type": "array",
-          "minItems": 1,
-          "maxItems": 200,
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "rule",
-              "candidate",
-              "fields"
-            ],
-            "properties": {
-              "rule": {
-                "type": "string",
-                "enum": [
-                  "authz",
-                  "write_fields",
-                  "rls"
-                ]
-              },
-              "candidate": {
-                "anyOf": [
-                  {
-                    "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/location"
-                  },
-                  {
-                    "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/qualified_name"
-                  }
-                ]
-              },
-              "fields": {
-                "type": "array",
-                "minItems": 1,
-                "maxItems": 4,
-                "uniqueItems": true,
-                "items": {
-                  "type": "string",
-                  "enum": [
-                    "handler",
-                    "guard",
-                    "record_id_source",
-                    "owner_value_source",
-                    "data_shape",
-                    "parser",
-                    "owner_source",
-                    "server_fields_source",
-                    "table",
-                    "rls_enabled",
-                    "per_user_columns"
-                  ]
-                }
-              }
-            }
-          }
+          "$ref": "#/$defs/facts_needed"
         },
         "committed": {
           "description": "Contract 2.3 (T23 B50): what each committed entry on this object came to, sorted by kind (decision, suppression, grant), then by key: at most one decision, one suppression and three grants. Present only when an entry matched the result (any outcome but seal_mismatch, no_match and other_account). It never changes state, reason or grade until B28; an accepted fail stays a fail.",
@@ -6892,21 +6780,15 @@
           "const": true
         },
         "decision": {
-          "description": "The structured decision this run offers the person on an open line (B28-core, design v3 section 2.1.4): the question, why it is asked, what Custosa read, and the options with the state each settles as (null leaves the item open). An option sent back as decisions {object_id, option} settles the line only when this run offers it.",
+          "description": "The structured decision this run offers the person on an open line (B28-core, design v3 section 2.1.4): the question, why it is asked, what Custosa read, and the options with the state each settles as (null leaves the item open). An option sent back as decisions {object_id, option} settles the line only when this run offers it. T29 FO1: in a findings read, without options, scope and object_id (the line's own object_id), and its evidence as indexes into the reply's decision_evidence.",
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "object_id",
             "question",
             "why_asked",
-            "scope",
-            "evidence",
-            "options"
+            "evidence"
           ],
           "properties": {
-            "object_id": {
-              "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/object_id"
-            },
             "question": {
               "type": "string",
               "minLength": 1,
@@ -6921,90 +6803,12 @@
                 "assistant_could_not_decide"
               ]
             },
-            "scope": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 600
-            },
             "evidence": {
               "type": "array",
               "maxItems": 20000,
               "items": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                  "source",
-                  "says"
-                ],
-                "properties": {
-                  "source": {
-                    "type": "string",
-                    "enum": [
-                      "rule",
-                      "catalog",
-                      "platform",
-                      "secret",
-                      "answer",
-                      "collector"
-                    ]
-                  },
-                  "says": {
-                    "anyOf": [
-                      {
-                        "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/rule_id"
-                      },
-                      {
-                        "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/identifier"
-                      }
-                    ]
-                  },
-                  "at": {
-                    "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/location"
-                  }
-                }
-              }
-            },
-            "options": {
-              "type": "array",
-              "minItems": 2,
-              "maxItems": 4,
-              "items": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                  "id",
-                  "label",
-                  "settles_as",
-                  "readiness"
-                ],
-                "properties": {
-                  "id": {
-                    "type": "string",
-                    "pattern": "^[a-z][a-z0-9_]{0,63}$"
-                  },
-                  "label": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 200
-                  },
-                  "settles_as": {
-                    "type": [
-                      "string",
-                      "null"
-                    ],
-                    "enum": [
-                      "pass",
-                      "fail",
-                      "not_applicable",
-                      null
-                    ]
-                  },
-                  "readiness": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 300
-                  }
-                }
+                "type": "integer",
+                "minimum": 0
               }
             },
             "saw": {
@@ -7290,7 +7094,8 @@
           "enum": [
             "query",
             "read",
-            "answer"
+            "answer",
+            "fan_out"
           ]
         },
         "goal": {
@@ -7865,6 +7670,12 @@
                               }
                             }
                           }
+                        },
+                        "read": {
+                          "type": "string",
+                          "maxLength": 49,
+                          "pattern": "^(0|[1-9][0-9]{0,6})-([1-9][0-9]{0,6})\\.([0-9a-f]{32})$",
+                          "description": "T29 ER1 r3: this page's read token, for the findings it holds (a record served whole: all of them). An ok or not_applicable on a record that needs a look sends back every page's read in its read list; a page the model never got can't be sent back, so it never counts as read."
                         }
                       }
                     }
@@ -7935,7 +7746,11 @@
                   "second_look_needed",
                   "code_record_outcome",
                   "nothing_found_code_only",
-                  "needs_code_place"
+                  "needs_code_place",
+                  "not_in_slice",
+                  "self_look",
+                  "no_pending_answer",
+                  "look_taken"
                 ]
               },
               "do": {
@@ -7953,6 +7768,232 @@
             "maxLength": 600
           },
           "description": "T29 GA1: the members of group answers that were kept."
+        },
+        "slices": {
+          "description": "T29 FO1 fan_out plan: each slice with its id, practice, bucket, record count and writer nonce; fan_out status: each slice's records, answered, pending looks and left, and whether its look nonce was given.",
+          "type": "array",
+          "maxItems": 2000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^s[0-9]{3,5}$"
+              },
+              "slice": {
+                "type": "string",
+                "pattern": "^s[0-9]{3,5}$"
+              },
+              "practice_id": {
+                "type": "string",
+                "maxLength": 64,
+                "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+              },
+              "bucket": {
+                "enum": [
+                  "code",
+                  "file",
+                  "object",
+                  "practice"
+                ]
+              },
+              "records": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "writer_nonce": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{24}$"
+              },
+              "answered": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "pending": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "left": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "look_minted": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "slices_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "slice": {
+          "type": "string",
+          "pattern": "^s[0-9]{3,5}$"
+        },
+        "nonce": {
+          "description": "T29 FO1 fan_out look: the slice's look nonce, for a helper that did not answer it.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{24}$"
+        },
+        "concerns": {
+          "description": "T29 FO1 fan_out merge: each concern the helpers raised, once, by what it is about and a hash of its words, with every slice and nonce id that raised it.",
+          "type": "array",
+          "maxItems": 2000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "about",
+              "key",
+              "sources"
+            ],
+            "properties": {
+              "about": {
+                "type": "string",
+                "maxLength": 600
+              },
+              "key": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{16}$"
+              },
+              "sources": {
+                "type": "array",
+                "maxItems": 2000,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "slice",
+                    "by"
+                  ],
+                  "properties": {
+                    "slice": {
+                      "type": "string",
+                      "pattern": "^s[0-9]{3,5}$"
+                    },
+                    "by": {
+                      "type": "string",
+                      "pattern": "^n-[0-9a-f]{12}$"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "decision_evidence": {
+          "description": "T29 FO1 (T29-P1-C1009): each distinct decision evidence item of this reply's findings, once; a finding's decision.evidence names them by index.",
+          "type": "array",
+          "maxItems": 20000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "source",
+              "says"
+            ],
+            "properties": {
+              "source": {
+                "type": "string",
+                "enum": [
+                  "rule",
+                  "catalog",
+                  "platform",
+                  "secret",
+                  "answer",
+                  "collector"
+                ]
+              },
+              "says": {
+                "anyOf": [
+                  {
+                    "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/rule_id"
+                  },
+                  {
+                    "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/identifier"
+                  }
+                ]
+              },
+              "at": {
+                "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/location"
+              }
+            }
+          }
+        },
+        "hows": {
+          "description": "T29 FO1 (T29-P1-C1009): each distinct how text of this reply's findings, once; a finding's how_id names one by index.",
+          "type": "array",
+          "maxItems": 20000,
+          "items": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "not_listed": {
+          "description": "T29 FO1 (T29-P3-C1715): on a list read whose ids alone pass the reply's id room, how many of the ids sent, from the end, were neither read nor listed; send them again in a smaller read.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 40
+        }
+      }
+    },
+    "facts_needed": {
+      "description": "Contract 2.6 (T29 line item h): on an authz-every-handler, write-fields-allowlisted or rls-policies-scoped line, the candidates whose deciding facts are still missing, each with those fields (enums.FACT_FIELDS); the next step asks for them. On a listed object's line they are the candidates tied to it; on the practice's own line they are candidates the assistant sent that no match covers (T29 unlisted-ask). It names a field and its values, never the values that pass. Absent when nothing is needed.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rule",
+          "candidate",
+          "fields"
+        ],
+        "properties": {
+          "rule": {
+            "type": "string",
+            "enum": [
+              "authz",
+              "write_fields",
+              "rls"
+            ]
+          },
+          "candidate": {
+            "anyOf": [
+              {
+                "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/location"
+              },
+              {
+                "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/qualified_name"
+              }
+            ]
+          },
+          "fields": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 5,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "handler",
+                "guard",
+                "record_id_source",
+                "owner_value_source",
+                "data_shape",
+                "parser",
+                "owner_source",
+                "server_fields_source",
+                "linked_ids_source",
+                "table",
+                "rls_enabled",
+                "per_user_columns"
+              ]
+            }
+          }
         }
       }
     }
