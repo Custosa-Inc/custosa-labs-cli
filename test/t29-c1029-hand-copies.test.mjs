@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as C from "../lib/inspector/contracts.mjs";
 import * as T from "../lib/inspector/tool.mjs";
+import { MAX_TEXT } from "../lib/inspector/concerns.mjs";
 
 const ENUMS = JSON.parse(readFileSync(new URL("../lib/inspector/contracts/enums.json", import.meta.url), "utf8"));
 const source = (f) => readFileSync(new URL(`../lib/inspector/${f}`, import.meta.url), "utf8");
@@ -56,4 +57,16 @@ test("report.mjs, rules.mjs and tool.mjs keep no hand copy of these values", () 
     for (const [what, re] of Object.entries(copies)) if (re.test(text)) found.push(`${f}: ${what}`);
   }
   assert.deepEqual(found, []);
+});
+
+test("concerns.mjs cuts a kept note at core's concern note cap, and the tool's descriptions state core's note caps", () => {
+  const found = [];
+  if (/MAX_TEXT\s*=\s*500\b/.test(source("concerns.mjs"))) found.push("concerns.mjs: MAX_TEXT = 500");
+  const tool = source("tool.mjs");
+  for (const n of [300, 500]) if (tool.includes(`at most ${n} characters`)) found.push(`tool.mjs: "at most ${n} characters"`);
+  assert.deepEqual(found, []);
+  assert.equal(MAX_TEXT, ENUMS.MAX_CONCERN_NOTE);
+  const p = T.INPUT_SCHEMA.properties;
+  assert.ok(p.verdicts.description.includes(`one line of at most ${ENUMS.MAX_VERDICT_NOTE} characters`));
+  assert.ok(p.concerns.description.includes(`one line of at most ${ENUMS.MAX_CONCERN_NOTE} characters`));
 });
