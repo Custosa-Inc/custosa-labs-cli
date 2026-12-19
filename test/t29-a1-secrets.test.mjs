@@ -72,3 +72,25 @@ test("CH-C16-8 controls: a bare code value under a database password name stays 
     ["config.yml", "DB_PASSWORD: \"getenv(DB_PASSWORD)\"\nDB_HOST: db.example.com\n"],
   ]) assert.deepEqual(scan(path, text), [], `${path}: ${text}`);
 });
+
+// A Stripe live key split over two joined literals, built at run time.
+const STRIPE = ["sk", "live", "4eC39HqLyjWDarj"].join("_");
+const STRIPE_TAIL = "tp7dc4ZK9qR2bX5mNw";
+
+test("CH-C16-12: a backslash at a line end does not carry a literal onto the next line", () => {
+  const split = `const k = "${STRIPE}" +\n  "${STRIPE_TAIL}";\n`;
+  assert.deepEqual(scan("src/a.js", `const a = "x;\n${split}`), [[2, "stripe-secret-key"]]);
+  // P5's probe: the unclosed literal ends in a backslash
+  assert.deepEqual(scan("src/a.js", `const a = "x\\\n${split}`), [[2, "stripe-secret-key"]]);
+  assert.deepEqual(scan("src/a.js", `const a = 'x\\\n${split}`), [[2, "stripe-secret-key"]]);
+  assert.deepEqual(scan("src/a.js", `const a = "x\\\r\n${split.replaceAll("\n", "\r\n")}`), [[2, "stripe-secret-key"]]);
+  assert.deepEqual(scan("src/a.py", `a = "x\\\nk = ("${STRIPE}"\n  "${STRIPE_TAIL}")\n`), [[2, "stripe-secret-key"]]);
+});
+
+test("CH-C16-12 controls: escaped quotes and joined literals still read as before", () => {
+  // an escaped quote inside a closed literal on the line, then the split key
+  assert.deepEqual(scan("src/a.js", `const a = "say \\"hi\\"\\\\";\nconst k = "${STRIPE}" +\n  "${STRIPE_TAIL}";\n`),
+    [[2, "stripe-secret-key"]]);
+  // half a key alone is no finding
+  assert.deepEqual(scan("src/a.js", `const a = "x\\\nconst k = "${STRIPE.slice(0, 12)}";\n`), []);
+});
