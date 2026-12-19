@@ -1,0 +1,49 @@
+// T29 A1 (P2, A1-P2-d1, T29-P1-C1047): false passes in the secret scanner that P5 found (p5-check rows CH-C16-6,
+// CH-C16-8 and CH-C16-12). Each test is the row's probe plus controls that must stay quiet. Key-shaped values are
+// built at run time, so no key-shaped literal sits in the repo.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, realpathSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const { scanSecrets } = await import("../lib/inspector/secrets.mjs");
+
+const configDir = realpathSync(mkdtempSync(join(tmpdir(), "custosa-a1-secrets-")));
+const scan = (path, text) => {
+  const result = scanSecrets([{ path, text }], { configDir });
+  assert.deepEqual(result.truncated, []);
+  return result.secrets.map((s) => [s.line, s.rule_id]);
+};
+// 32 characters of mixed case and digits, joined at run time.
+const SECRET = ["Q7mXk2pL", "9vR4tY8w", "Z3nB6cJ1", "hF5dG0sA"].join("");
+
+test("CH-C16-6: a secret name with a camelCase prefix gives a finding", () => {
+  // The names generic-app-secret reads at a word start still give its finding.
+  for (const name of ["jwtSecret", "APP_JWT_SECRET", "secret_key", "SESSION_SECRET"]) {
+    assert.deepEqual(scan("src/a.ts", `const ${name} = "${SECRET}";\n`), [[1, "generic-app-secret"]], name);
+  }
+  // The same names glued to a prefix (P5's probe) were read by neither generic rule.
+  for (const name of ["appJwtSecret", "authSecretKey", "cookieSessionSecret", "mySessionSecret", "apiSecretKey",
+    "MyApp-SessionSecret"]) {
+    const found = scan("src/a.ts", `const ${name} = "${SECRET}";\n`);
+    assert.equal(found.length, 1, `${name}: ${JSON.stringify(found)}`);
+    assert.equal(found[0][0], 1, name);
+    assert.match(found[0][1], /^generic-(?:app|named)-secret$/, name);
+    // config text and the YAML key form too
+    assert.equal(scan("config/app.yml", `${name}: ${SECRET}\n`).length, 1, `${name} in YAML`);
+    assert.equal(scan("conf/app.properties", `${name}=${SECRET}\n`).length, 1, `${name} in .properties`);
+  }
+});
+
+test("CH-C16-6 controls: code values and public names under a prefixed name stay quiet", () => {
+  for (const name of ["appJwtSecret", "authSecretKey", "cookieSessionSecret"]) {
+    for (const value of ["process.env.APP_JWT_SECRET_VALUE", "config.get(\"auth.jwtSecretValue\")",
+      "settings.cookieSessionSecretValue", "${COOKIE_SESSION_SECRET_VALUE_X}", "changeme-to-a-random-32-char-string"]) {
+      assert.deepEqual(scan("src/a.ts", `const c = { ${name}: ${value} };\n`), [], `${name}: ${value}`);
+    }
+    assert.deepEqual(scan("src/a.ts", `const ${name} = "${"x".repeat(32)}";\n`), [], `${name} low entropy`);
+  }
+  // public by design, and the names with their own rules
+  assert.deepEqual(scan("src/a.ts", `const publicJwtSecret = "${SECRET}";\n`), []);
+});
