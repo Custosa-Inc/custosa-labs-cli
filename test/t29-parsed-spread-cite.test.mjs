@@ -210,7 +210,10 @@ test("a cite of the schema the handler parses, outside the handler, stays ok", a
 });
 
 test("a cite inside the handler, from its line to the data shape's, stays ok", async () => {
-  assert.equal(await parserCite(write(`${NOTES}:5`, NOTES_SHAPE, cite(NOTES, 7, "Loose.parse"))), "ok");
+  const j = "app/journal/route.ts";
+  assert.equal(await parserCite(write(`${j}:4`, cite(j, 7, "...input"), cite(j, 6, "JournalInput.parse"))), "ok");
+  // T29 A1 CH-C10-2: unless the line names a schema this file declares loose (Loose is .passthrough()).
+  assert.equal(await parserCite(write(`${NOTES}:5`, NOTES_SHAPE, cite(NOTES, 7, "Loose.parse"))), "failed");
 });
 
 test("a cite in another file is left ok: core reads a parser fact only in the candidate's own file, and holds it", async () => {
