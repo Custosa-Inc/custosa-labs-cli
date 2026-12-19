@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { checkCitation, citedFactRows } from "../lib/inspector/cite.mjs";
 import { policyFields } from "../lib/inspector/policyexpr.mjs";
+import { azurePolicyKeeps } from "../lib/inspector/platform.mjs";
 
 /* ---------------------------------------------------------------- CH-C10-2: cite.mjs */
 
@@ -130,4 +131,16 @@ test("CH-C12-1: IS NOT DISTINCT FROM the session's user is not read as an owner 
   }
   const eq = policyFields({ command: "select", using: "(user_id = auth.uid())", check: null });
   assert.equal(eq.owner_required, true); // = is still the owner filter: NULL = NULL keeps no row
+});
+
+/* ---------------------------------------------------------------- CH-C14-2: platform.mjs (the part P5 confirmed) */
+
+test("CH-C14-2: an Azure delete rule whose prefixMatch holds a non-string entry is unknown, not skipped", () => {
+  const rule = (prefixMatch) => ({ properties: { policy: { rules: [{ enabled: true, type: "Lifecycle", definition: {
+    filters: { blobTypes: ["appendBlob"], prefixMatch }, actions: { baseBlob: { delete: { daysAfterModificationGreaterThan: 0 } } } } }] } } });
+  for (const prefixMatch of [[123], [null], [{}], ["other-container/", 7]]) {
+    assert.equal(azurePolicyKeeps(rule(prefixMatch)), null, JSON.stringify(prefixMatch));
+  }
+  assert.equal(azurePolicyKeeps(rule("x")), null); // a non-array already gave unknown
+  assert.equal(azurePolicyKeeps(rule(["other-container/"])), true); // a rule for another container still doesn't count
 });
