@@ -12,6 +12,7 @@ import { policyFields } from "../lib/inspector/policyexpr.mjs";
 import { azurePolicyKeeps } from "../lib/inspector/platform.mjs";
 import { loadRules, runRules } from "../lib/inspector/rules.mjs";
 import { engineAvailable } from "../lib/inspector/parse.mjs";
+import { kindAt } from "../lib/inspector/locationkind.mjs";
 
 /* ---------------------------------------------------------------- CH-C10-2: cite.mjs */
 
@@ -275,4 +276,36 @@ test("CH-C15-5: a type-only re-export or export clause binds no function", { ski
     assert.equal(fiItem(res, path).has_control, false, path);
     assert.equal(fiHeld(res, path).length, 1, path);
   }
+});
+
+/* ---------------------------------------------------------------- CH-C15-7: locationkind.mjs */
+
+const lkKey = Buffer.alloc(32, 1);
+const lkAt = (kind, path, text, start, end = start) => kindAt(kind, { path, lang: null, text, start, end, key: lkKey });
+
+test("CH-C15-7: a .properties continuation after a CRLF backslash line is not a key", () => {
+  assert.equal(lkAt("config_key", "app.properties", "a=one \\\r\n  b=two\r\nc=3\r\n", 2), false);
+  assert.equal(lkAt("config_key", "app.properties", "a=one \\\r\n  b=two\r\nc=3\r\n", 3), true);
+  assert.equal(lkAt("config_key", "app.properties", "a=one \\\n  b=two\nc=3\n", 2), false); // LF, as before
+});
+
+test("CH-C15-7: words left after a nested SQL block comment are not SQL", () => {
+  assert.equal(lkAt("sql_statement", "db/q.sql", "/* outer /* inner */ still comment */\n", 1), false);
+  assert.equal(lkAt("sql_statement", "db/q.sql", "/* a\n/* b */\nstill comment\n*/\nselect 1;\n", 3), false);
+  assert.equal(lkAt("sql_statement", "db/q.sql", "/* a\n/* b */\nstill comment\n*/\nselect 1;\n", 5), true);
+  assert.equal(lkAt("sql_statement", "db/q.sql", "select 1; /* a /* b */ c */ select 2;\n", 1), true);
+});
+
+test("CH-C15-7: an escaped quote in a TOML basic string doesn't end it, so a multi-line string's line is no key", () => {
+  const toml = 'x = [\n  "a\\"]", """\nb = 1\n""" ]\ny = 2\n';
+  assert.equal(lkAt("config_key", "conf.toml", toml, 3), false);
+  assert.equal(lkAt("config_key", "conf.toml", toml, 1), true);
+  assert.equal(lkAt("config_key", "conf.toml", toml, 5), true);
+});
+
+test("CH-C15-7: npm-shrinkwrap.json is a lockfile, never a config key", () => {
+  const lock = '{\n  "name": "x",\n  "lockfileVersion": 3\n}\n';
+  assert.equal(lkAt("config_key", "npm-shrinkwrap.json", lock, 2), false);
+  assert.equal(lkAt("config_key", "sub/npm-shrinkwrap.json", lock, 2), false);
+  assert.equal(lkAt("config_key", "settings.json", lock, 2), true);
 });
