@@ -16,6 +16,7 @@ import { loadRules } from "../lib/inspector/rules.mjs";
 import { rulesFromDoc } from "../lib/screen.mjs";
 import { snapshotIds } from "../lib/inspector/snapshot.mjs";
 import { readWithheld } from "../lib/inspector/withheld.mjs";
+import { rootId } from "../lib/inspector/ids.mjs";
 import { EVALUATE_OK, knownSessions, stub } from "./stub-evaluator.mjs";
 
 const FIXTURE = JSON.parse(readFileSync(new URL("./fixtures/screen-parity.5e907cf8.json", import.meta.url), "utf8"));
@@ -35,7 +36,7 @@ function repo() {
   writeFileSync(join(root, "src/db.ts"), 'export async function save(p) { await db.from("patients").insert(p); }\n');
   return root;
 }
-async function setup({ noteRules = NOTE_RULES, now, respond = () => ({ status: 200, json: EVALUATE_OK }) } = {}) {
+async function setup({ noteRules = NOTE_RULES, now, key, respond = () => ({ status: 200, json: EVALUATE_OK }) } = {}) {
   const configDir = join(temp("notes-cfg-"), "custosa");
   const s = await stub(respond);
   writeToken(TOKEN, { configDir, host: new URL(s.url).origin });
@@ -43,7 +44,7 @@ async function setup({ noteRules = NOTE_RULES, now, respond = () => ({ status: 2
   // learning on, so notes leave and are screened (the gate has its own tests, learning-gate)
   const runCheck = makeRunCheck({ sessions: knownSessions(now ? { now } : {}), configDir, localOnly: false, buildOptions: quiet, noteRules, learningFor: () => true, ...(now ? { now } : {}),
     evaluatorUrl: () => ({ url: s.url, origin: new URL(s.url).origin }), clientOptions: { sleep: async () => {} },
-    build: async (roots, opts) => { builds.push(opts); return (await import("../lib/inspector/factdoc.mjs")).buildFactDocuments(roots, opts); } });
+    build: async (roots, opts) => { builds.push(opts); return (await import("../lib/inspector/factdoc.mjs")).buildFactDocuments(roots, key ? { ...opts, key } : opts); } });
   return { s, runCheck, builds };
 }
 
@@ -52,6 +53,15 @@ const MRN = "Patient MRN 4471-882-19 is logged.";
 const CLEAN = "The insert has no owner check.";
 const verdict = (note) => ({ practice_id: "authz-every-handler", state: "fail", reason_code: "control_missing", ...(note ? { note } : {}) });
 const concern = (note) => ({ category: "logging", area: "logging", file_kind: "server_module", proposed_severity: "high", note });
+/* T29-P1-C1017: an install key whose root_id for this root holds `text`. root_id is a random-looking 64-hex HMAC of the
+ * temp root's path, so about 1 run in 1,070 it held "4471" by chance (labs-cli run 50391542985, test 1329). */
+function keyWhoseRootIdHolds(root, text) {
+  for (let i = 0; ; i++) {
+    const key = Buffer.alloc(32);
+    key.writeUInt32BE(i);
+    if (rootId(key, root).includes(text)) return key;
+  }
+}
 
 test("the first root's document has the snapshot ids a note may name in backticks", async () => {
   const root = repo();
@@ -95,7 +105,8 @@ test("a note with a backticked snapshot name passes and is sent as written; an u
 
 test("on a session's third refused call, each note still refused is withheld and kept locally, and the call goes on", async () => {
   const root = repo();
-  const { s, runCheck } = await setup();
+  // a root_id that holds the note's digits, so the check below must look past it (it is no note text)
+  const { s, runCheck } = await setup({ key: keyWhoseRootIdHolds(root, "4471") });
   try {
     const args = { goal: "check", session: SESSION, verdicts: [verdict(CLEAN), verdict(NAMED)], concerns: [concern(MRN)] };
     assert.equal((await runCheck(args, { roots: [root] })).error, "note_refused");
