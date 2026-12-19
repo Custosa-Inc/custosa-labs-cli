@@ -6515,6 +6515,57 @@
         "how": {
           "type": "string",
           "maxLength": 2000
+        },
+        "reopened": {
+          "description": "T29 RO1 (T29-P1-C1003 item 3): the records whose ok or not_applicable answer no longer stands on this call, in record order, at most 20; left out when none. was is the answer's outcome, now the record's state, why new_fail (the check found a fail on the record the answer was not given on; a fail found since always wins) or lines_changed (the record holds other findings than the answer was given on). Each is unanswered again.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "was",
+              "now",
+              "why"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 600,
+                "pattern": "^[a-z0-9][a-z0-9-]{0,63}(?:@[A-Za-z0-9_.@:+$\\[\\]()~/-]{1,512})?$"
+              },
+              "was": {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "not_applicable"
+                ]
+              },
+              "now": {
+                "type": "string",
+                "enum": [
+                  "fail",
+                  "error",
+                  "unknown",
+                  "needs_review"
+                ]
+              },
+              "why": {
+                "type": "string",
+                "enum": [
+                  "new_fail",
+                  "lines_changed"
+                ]
+              }
+            }
+          }
+        },
+        "reopened_more": {
+          "description": "How many more records reopened past the 20 reopened names; left out when none.",
+          "type": "integer",
+          "minimum": 1
         }
       }
     },
