@@ -3528,7 +3528,7 @@
           }
         },
         "to_commit": {
-          "description": "Entries the CLI writes to the state file (contract 2.3 §5.2): only for this body's person choices the core accepted whose token still equals the one the person was asked on. Empty until B28 brings options.",
+          "description": "Entries the CLI writes to the state file (contract 2.3 \u00a75.2): only for this body's person choices the core accepted whose token still equals the one the person was asked on. Empty until B28 brings options.",
           "type": "array",
           "maxItems": 1000,
           "items": {
@@ -6124,6 +6124,12 @@
                     "minLength": 1
                   }
                 }
+              },
+              {
+                "$ref": "#/$defs/checklist_entry"
+              },
+              {
+                "$ref": "#/$defs/unsettled_entry"
               }
             ]
           }
@@ -6228,6 +6234,67 @@
         "next_from": {
           "type": "integer",
           "minimum": 1
+        }
+      }
+    },
+    "checklist_entry": {
+      "description": "T29-P1-C1022 item 2 (P5 C110 break 1): one entry of the named list checklist (respond.CHECKLIST_LIST), a session's first check or verify: the practice's id and its whole checklist line (respond.checklist_line), \"<practice id> (<severity>, <state>[: <open reasons>]): <plain line>\" and then \"Look for: \" with every item. Kept whole, never trimmed.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "practice_id",
+        "line"
+      ],
+      "properties": {
+        "practice_id": {
+          "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/practice_id"
+        },
+        "line": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "unsettled_entry": {
+      "description": "T29-P1-C1022 item 2 (P5 C110 break 8): one entry of the named list verdicts_unsettled (respond.UNSETTLED_LIST), whole: the fields a reply's verdicts_unsettled shows, with the verdict's reason (as the line's assistant shows) and the lines' own words, which say what would settle them (how). A facts_needed how names the entry's practice's guidance.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "practice_id",
+        "state",
+        "reason",
+        "why",
+        "lines",
+        "how"
+      ],
+      "properties": {
+        "practice_id": {
+          "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/practice_id"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "not_applicable"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "why": {
+          "$ref": "#/$defs/unsettled_why"
+        },
+        "lines": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "how": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
         }
       }
     },
