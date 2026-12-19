@@ -138,9 +138,10 @@ const CASES = [
   ["varchar, bpchar and bigint with no modifier are looked through", "select",
     "(((owner)::character varying = ((auth.jwt() ->> 'sub'::text))::character varying) AND ((x)::bpchar = ((auth.jwt() ->> 'tenant_id'::text))::bpchar) AND ((n)::bigint = ((auth.jwt() ->> 'org_id'::text))::bigint))", null,
     { owner_using: T, owner_required: T, tenant_using: T, tenant_required: T }],
-  ["IS NOT DISTINCT FROM as pg_get_expr prints it", "select", "(NOT (user_id IS DISTINCT FROM auth.uid()))", null,
-    { owner_using: T, owner_required: T }],
-  ["IS NOT DISTINCT FROM as written", "select", "(user_id IS NOT DISTINCT FROM auth.uid())", null, { owner_using: T, owner_required: T }],
+  // T29 A1 CH-C12-1: NULL IS NOT DISTINCT FROM NULL is true, so a NULL owner row is open to an anonymous caller.
+  ["IS NOT DISTINCT FROM as pg_get_expr prints it: not_read", "select", "(NOT (user_id IS DISTINCT FROM auth.uid()))", null,
+    { owner_using: N, owner_required: N }],
+  ["IS NOT DISTINCT FROM as written: not_read", "select", "(user_id IS NOT DISTINCT FROM auth.uid())", null, { owner_using: N, owner_required: N }],
   ["= ANY of one trusted value", "select", "(user_id = ANY (ARRAY[auth.uid()]))", null, { owner_using: T, owner_required: T }],
   ["= ANY of a set of two values: not_read", "select", "(user_id = ANY (ARRAY[auth.uid(), '00000000-0000-0000-0000-000000000000'::uuid]))", null,
     { owner_using: N, owner_comparison: N, owner_required: N, owner_source_untrusted: F }],
@@ -575,7 +576,8 @@ const EXPECTED_FORMS = {
   p01: "FFFFF FFFFF F", p02: "TTFFF FFFFF F", p03: "TTFFF FFFFF F", p04: "NNFNF FFFFF F", p05: "NNFNF FFFFF F",
   p06: "TTFTF FFFFF F", p07: "TTFFF FFFFF F", p08: "TTFFF FFFFF F", p09: "NNFNF NNFNF F", p10: "TTFTF FFFFF F",
   p11: "FFFFF FFFFF F", p12: "TTFTF FFFFF F", p13: "NNFNF FFFFF F", p14: "NNFNF FFFFF F", p15: "NNFNF FFFFF F",
-  p16: "TTFTN FFFFF F", p17: "TTFTF FFFFF F", p18: "TTFTF FFFFF F", p19: "TTFFF FFFFF F", p20: "TTFFF FFFFF F",
+  // p17 to p19: IS NOT DISTINCT FROM is not_read (T29 A1 CH-C12-1).
+  p16: "TTFTN FFFFF F", p17: "NNFNF FFFFF F", p18: "NNFNF FFFFF F", p19: "NNFNF FFFFF F", p20: "TTFFF FFFFF F",
   p21: "TTFTF FFFFF F", p22: "NNFNN NNFNN F", p23: "NNFNN NNFNN F", p24: "NNFNN NNFNN F", p25: "TTFFF FFFFF F",
   p26: "TTFFF FFFFF F", p27: "TTFTF FFFFF F", p28: "FFFFF TTFTT F", p29: "FFFFF TTFTF F", p30: "FFFFF TTFTN F",
   p31: "FFFFF FFFFF F", p32: "TTFTF FFFFF F", p33: "NNFNN NNFNN N", p34: "NNFNN NNFNN F", p35: "TTFTF FFFFF F",
