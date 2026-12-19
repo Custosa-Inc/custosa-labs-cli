@@ -73,3 +73,29 @@ test("C1773 low 2: a prefix not trimmed and lower case, or a bucket named other 
   assert.deepEqual(C[P].map(([b, p]) => [b, [...p]]), [["psql", ["psql"]], ["supabase_storage", ["supabase storage"]]]);
 });
 
+test("C1029: the new lists load as enums.json has them, and a bad one is refused by name", async () => {
+  const C = await load(() => {});
+  for (const name of NEW_LISTS) {
+    assert.ok(Array.isArray(ENUMS[name]) && ENUMS[name].length > 0, `enums.json has ${name}`);
+    assert.deepEqual([...C[name]], ENUMS[name], name);
+    await refused(name, (e) => { delete e[name]; });
+    await refused(name, (e) => { e[name] = []; });
+    await refused(name, (e) => { e[name] = "check"; });
+    await refused(name, (e) => { e[name] = [7]; });
+    await refused(name, (e) => { e[name] = [""]; });
+    await refused(name, (e) => { e[name] = [e[name][0], e[name][0]]; });
+  }
+});
+
+test("C1029: the caps and the stack pattern load as enums.json has them, and a bad cap is refused by name", async () => {
+  const C = await load(() => {});
+  assert.equal(C.STACK, ENUMS.STACK_PATTERN);
+  assert.ok(PATTERNS.includes("STACK_PATTERN"));
+  for (const name of CAPS) {
+    assert.ok(Number.isInteger(ENUMS[name]) && ENUMS[name] > 0, `enums.json has ${name}`);
+    assert.equal(C[name], ENUMS[name], name);
+    for (const bad of [undefined, null, 0, -1, 1.5, "300", [300], true, Number.MAX_SAFE_INTEGER + 2]) {
+      await refused(name, (e) => { if (bad === undefined) delete e[name]; else e[name] = bad; });
+    }
+  }
+});
