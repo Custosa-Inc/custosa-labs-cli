@@ -23,6 +23,7 @@ test("every published non-restricting operator relates the row to the user witho
     if (op !== "IS DISTINCT FROM") assert.deepEqual(owner(`(user_id ${op} ANY (ARRAY[auth.uid()]))`), [false, false], `${op} ANY`);
   }
   assert.deepEqual(owner("(user_id = auth.uid())"), [true, false]);
-  assert.deepEqual(owner("(user_id IS NOT DISTINCT FROM auth.uid())"), [true, false]);
-  assert.deepEqual(owner("(NOT (user_id IS DISTINCT FROM auth.uid()))"), [true, false]);
+  // T29 A1 CH-C12-1: IS NOT DISTINCT FROM restricts, but lets a NULL owner row match a NULL session: not_read.
+  assert.deepEqual(owner("(user_id IS NOT DISTINCT FROM auth.uid())"), ["not_read", false]);
+  assert.deepEqual(owner("(NOT (user_id IS DISTINCT FROM auth.uid()))"), ["not_read", false]);
 });

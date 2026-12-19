@@ -1066,7 +1066,8 @@ test("v2: the new queries and the parsed policies, end to end, fit the v2 schema
     assert.deepEqual(pick(pol.own_select, [...OWNER, "roles"]), { owner_using: true, owner_with_check: false, owner_required: true, owner_source_untrusted: false, roles: ["authenticated"] });
     assert.deepEqual(pick(pol.own_update, OWNER), { owner_using: true, owner_with_check: true, owner_required: false, owner_source_untrusted: false });
     assert.deepEqual(pick(pol.tenant_insert, [...TENANT, "roles"]), { tenant_using: false, tenant_with_check: true, tenant_required: true, tenant_source_untrusted: true, roles: ["public"] });
-    assert.deepEqual(pick(pol.same_owner, OWNER), { owner_using: true, owner_with_check: false, owner_required: true, owner_source_untrusted: false });
+    // T29 A1 CH-C12-1: IS NOT DISTINCT FROM is not read as the owner filter (a NULL owner row matches a NULL session).
+    assert.deepEqual(pick(pol.same_owner, OWNER), { owner_using: "not_read", owner_with_check: false, owner_required: "not_read", owner_source_untrusted: false });
     const aal = q.rls_policies.find((p) => p.permissive === false);
     assert.match(aal.policy_name, /^u_[0-9a-f]{16}$/); // "needs aal2" has a space: hashed
     assert.equal(aal.requires_aal2, true); assert.equal(aal.owner_comparison, false);
