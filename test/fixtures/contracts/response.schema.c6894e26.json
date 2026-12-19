@@ -1814,144 +1814,19 @@
           ],
           "properties": {
             "fail": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "critical",
-                "high",
-                "medium",
-                "low"
-              ],
-              "properties": {
-                "critical": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "high": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "medium": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "low": {
-                  "type": "integer",
-                  "minimum": 0
-                }
-              }
+              "$ref": "#/$defs/severity_counts"
             },
             "open": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "critical",
-                "high",
-                "medium",
-                "low"
-              ],
-              "properties": {
-                "critical": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "high": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "medium": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "low": {
-                  "type": "integer",
-                  "minimum": 0
-                }
-              }
+              "$ref": "#/$defs/severity_counts"
             },
             "unread": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "critical",
-                "high",
-                "medium",
-                "low"
-              ],
-              "properties": {
-                "critical": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "high": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "medium": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "low": {
-                  "type": "integer",
-                  "minimum": 0
-                }
-              }
+              "$ref": "#/$defs/severity_counts"
             },
             "pass": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "critical",
-                "high",
-                "medium",
-                "low"
-              ],
-              "properties": {
-                "critical": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "high": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "medium": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "low": {
-                  "type": "integer",
-                  "minimum": 0
-                }
-              }
+              "$ref": "#/$defs/severity_counts"
             },
             "not_applicable": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "critical",
-                "high",
-                "medium",
-                "low"
-              ],
-              "properties": {
-                "critical": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "high": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "medium": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "low": {
-                  "type": "integer",
-                  "minimum": 0
-                }
-              }
+              "$ref": "#/$defs/severity_counts"
             }
           }
         },
@@ -2051,36 +1926,7 @@
                   "maximum": 1000000
                 },
                 "by_severity": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": [
-                    "critical",
-                    "high",
-                    "medium",
-                    "low"
-                  ],
-                  "properties": {
-                    "critical": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 1000000
-                    },
-                    "high": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 1000000
-                    },
-                    "medium": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 1000000
-                    },
-                    "low": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 1000000
-                    }
-                  }
+                  "$ref": "#/$defs/severity_counts"
                 }
               }
             },
@@ -2100,36 +1946,7 @@
                   "maximum": 1000000
                 },
                 "by_severity": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": [
-                    "critical",
-                    "high",
-                    "medium",
-                    "low"
-                  ],
-                  "properties": {
-                    "critical": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 1000000
-                    },
-                    "high": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 1000000
-                    },
-                    "medium": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 1000000
-                    },
-                    "low": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 1000000
-                    }
-                  }
+                  "$ref": "#/$defs/severity_counts"
                 },
                 "located": {
                   "type": "integer",
@@ -2154,36 +1971,7 @@
                   "maximum": 1000000
                 },
                 "by_severity": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": [
-                    "critical",
-                    "high",
-                    "medium",
-                    "low"
-                  ],
-                  "properties": {
-                    "critical": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 1000000
-                    },
-                    "high": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 1000000
-                    },
-                    "medium": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 1000000
-                    },
-                    "low": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 1000000
-                    }
-                  }
+                  "$ref": "#/$defs/severity_counts"
                 },
                 "committed": {
                   "type": "integer",
@@ -6124,6 +5912,12 @@
                     "minLength": 1
                   }
                 }
+              },
+              {
+                "$ref": "#/$defs/checklist_entry"
+              },
+              {
+                "$ref": "#/$defs/unsettled_entry"
               }
             ]
           }
@@ -6228,6 +6022,67 @@
         "next_from": {
           "type": "integer",
           "minimum": 1
+        }
+      }
+    },
+    "checklist_entry": {
+      "description": "T29-P1-C1022 item 2 (P5 C110 break 1): one entry of the named list checklist (respond.CHECKLIST_LIST), a session's first check or verify: the practice's id and its whole checklist line (respond.checklist_line), \"<practice id> (<severity>, <state>[: <open reasons>]): <plain line>\" and then \"Look for: \" with every item. Kept whole, never trimmed.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "practice_id",
+        "line"
+      ],
+      "properties": {
+        "practice_id": {
+          "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/practice_id"
+        },
+        "line": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "unsettled_entry": {
+      "description": "T29-P1-C1022 item 2 (P5 C110 break 8): one entry of the named list verdicts_unsettled (respond.UNSETTLED_LIST), whole: the fields a reply's verdicts_unsettled shows, with the verdict's reason (as the line's assistant shows) and the lines' own words, which say what would settle them (how). A facts_needed how names the entry's practice's guidance.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "practice_id",
+        "state",
+        "reason",
+        "why",
+        "lines",
+        "how"
+      ],
+      "properties": {
+        "practice_id": {
+          "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/practice_id"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "not_applicable"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "why": {
+          "$ref": "#/$defs/unsettled_why"
+        },
+        "lines": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "how": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
         }
       }
     },
