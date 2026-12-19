@@ -47,3 +47,24 @@ test("CH-C16-6 controls: code values and public names under a prefixed name stay
   // public by design, and the names with their own rules
   assert.deepEqual(scan("src/a.ts", `const publicJwtSecret = "${SECRET}";\n`), []);
 });
+
+test("CH-C16-8: a quoted database password that reads like a dotted name gives a finding", () => {
+  const compose = "services:\n  db:\n    image: postgres:16\n    environment:\n" +
+    "      POSTGRES_PASSWORD: \"config.db.hunter2\"\n      POSTGRES_HOST: db.example.com\n";
+  assert.deepEqual(scan("docker-compose.yml", compose), [[5, "database-password-config"]]);
+  assert.deepEqual(scan("config.yml", "DB_PASSWORD: \"env.prod.s3cr3t\"\nDB_HOST: db.example.com\n"),
+    [[1, "database-password-config"]]);
+  assert.deepEqual(scan("config.yml", "DB_PASSWORD: 'settings.Prod.pw9'\nDB_HOST: db.example.com\n"),
+    [[1, "database-password-config"]]);
+});
+
+test("CH-C16-8 controls: a bare code value under a database password name stays quiet", () => {
+  for (const [path, text] of [
+    ["config.yml", "DB_PASSWORD: env.prod." + "s3cr3t\nDB_HOST: db.example.com\n"],
+    ["config.yml", "DB_PASSWORD: process.env.DB_PASSWORD\nDB_HOST: db.example.com\n"],
+    ["src/db.js", "const c = { DB_PASSWORD: process.env.DB_PASSWORD, host: \"db.example.com\" };\n"],
+    ["src/db.py", "DB_PASSWORD = settings.DB_PASSWORD\nDB_HOST = \"db.example.com\"\n"],
+    ["docker-compose.yml", "services:\n  db:\n    environment:\n      POSTGRES_PASSWORD: \"${POSTGRES_PASSWORD}\"\n"],
+    ["docker-compose.yml", "services:\n  db:\n    environment:\n      POSTGRES_PASSWORD: postgres\n"],
+  ]) assert.deepEqual(scan(path, text), [], `${path}: ${text}`);
+});
