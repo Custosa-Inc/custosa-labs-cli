@@ -97,3 +97,16 @@ test("CH-C28-4: gaps both engines meet get their decision; the BOM in an MRN ref
 test("CH-C28-4: the vectors still marked known_gap still get the other answer", () => {
   for (const [id, text, want] of STILL_GAPS) assert.notEqual(decision(text), want, id);
 });
+
+const cueRules = (text) => screenRaw(text, [], rules).hits.map((h) => h.rule);
+
+test("s-0030: a URL template's password word gives no cue value; user_pass_at_host reads the URL", () => {
+  const got = cueRules("Connection string format: postgres://USER:PASSWORD@HOST:5432/DB");
+  assert.ok(!got.includes("credential_cue") && got.includes("user_pass_at_host"), JSON.stringify(got));
+});
+
+test("a cue glued to a value by @ outside a URL still hits", () => {
+  for (const text of ["password@Xk92mQz7pL", "db:password@Xk92mQz7pL", "my db password@Tr0ub4dor&3 ok"]) {
+    assert.ok(cueRules(text).includes("credential_cue"), text);
+  }
+});
