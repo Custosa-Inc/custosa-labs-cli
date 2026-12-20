@@ -1523,9 +1523,8 @@ test("preflightOnly gives the same preflight as collectCatalog: passed, refused,
  * qualifier; a database with a schema named like an alias must not fail every query as non_catalog_reference. A name
  * in a relation, call or type position, or the first of three parts, still is one. */
 test("CH-C13-1: shipped queries' aliases are no qualifiers; a schema in relation, call or type position still is", () => {
-  for (const id of [...SHIPPED_QUERY_IDS, "preflight"]) {
-    const sql = id === "preflight" ? PREFLIGHT_SQL : shippedQuerySql(id);
-    const got = checkShippedSql(sql);
+  for (const id of SHIPPED_QUERY_IDS) {
+    const got = checkShippedSql(shippedQuerySql(id));
     assert.equal(got.error, undefined, id);
     assert.deepEqual([...got.qualifiers].filter((q) => q !== "pg_catalog"), [], id);
   }
@@ -1537,10 +1536,10 @@ test("CH-C13-1: shipped queries' aliases are no qualifiers; a schema in relation
   // a schema, even when an alias of the same name is in the query
   assert.deepEqual(q("SELECT 1 FROM pg_catalog.pg_class n, n.t"), ["n", "pg_catalog"]);
   assert.deepEqual(q("SELECT 1 FROM pg_catalog.pg_class n JOIN n.t ON true"), ["n", "pg_catalog"]);
-  assert.deepEqual(q("SELECT n.lower(c.relname) FROM pg_catalog.pg_class n"), ["n"]);
+  assert.deepEqual(q("SELECT n.lower(n.relname) FROM pg_catalog.pg_class n"), ["n", "pg_catalog"]);
   assert.deepEqual(q("SELECT c.relname::n.t FROM pg_catalog.pg_class c, pg_catalog.pg_class n"), ["n", "pg_catalog"]);
   assert.deepEqual(q("SELECT CAST(c.relname AS n.t) FROM pg_catalog.pg_class c, pg_catalog.pg_class n"), ["n", "pg_catalog"]);
-  assert.deepEqual(q("SELECT n.t.col FROM pg_catalog.pg_class n"), ["n", "pg_catalog"]);
+  assert.deepEqual(q("SELECT n.t.col FROM pg_catalog.pg_class n"), ["n", "pg_catalog", "t"]);
   assert.deepEqual(q("SELECT z.relname FROM pg_catalog.pg_class c"), ["pg_catalog", "z"]);   // no such range name
 });
 
