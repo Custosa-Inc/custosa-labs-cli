@@ -139,3 +139,16 @@ test("path fields are also read without their last extension, as the evaluator's
   // A plain path is untouched.
   assert.equal(screenValue("src/handlers/save.ts:12", "location"), false);
 });
+
+test("T29-P3-C1835 med 2 (CH-C22-1): a name beside visit(s) and a date is a record value, as in core", () => {
+  // Visit and Visits were in NOT_NAMES, mirrored from core's validation._NOT_NAMES, so these passed both screens.
+  for (const s of ["Jane visit 2024-03-01", "Jane visits 2024-03-01", "Jane Visit 2024-03-01", "Jane Visits 2024-03-01",
+    "2024-03-01 visit Jane"]) {
+    assert.ok(recordValueSpans(s).some((x) => x.label === "date_with_name"), s);
+    assert.equal(screenValue(s), true, s);
+  }
+  // a migration name with the words stays readable
+  for (const s of ["2024-01-05_create_visits_table.sql", "20240105_add_appointments.sql"]) {
+    assert.deepEqual(recordValueSpans(s), [], s);
+  }
+});
