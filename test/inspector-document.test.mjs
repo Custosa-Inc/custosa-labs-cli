@@ -2,7 +2,7 @@
  * built locally with no sign-in and no network, and the LOCAL handler map, printed as one JSON object on stdout. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -136,4 +136,28 @@ test("inspect --document with the fixed budget still prints a valid document", a
   out = await run(["inspect", "--document", root], { ...env, CUSTOSA_CORPUS_FIXED_BUDGET: "2" });
   assert.equal(out.code, 1);
   assert.match(out.stderr, /CUSTOSA_CORPUS_FIXED_BUDGET/);
+});
+
+test("inspect --document exits once it has printed, though a terminated rule worker is still inside a native call", async () => {
+  // 100,000 nested brackets: the native parse runs well past the 5 s per-file limit, so the file is time_limit and its
+  // worker is terminated while still inside that call. Node waits for every worker thread before the process exits
+  // (process.exit() included), so before T29 C1086 the command stayed alive until the parse returned (about 25 s after
+  // printing on P3). Now the document is built in a child process that the command ends once its output is flushed.
+  const root = temp("c1086-doc-");
+  mkdirSync(join(root, "src"));
+  writeFileSync(join(root, "src/a.js"), `const x = ${"[".repeat(100_000)}${"]".repeat(100_000)};\nconsole.log(x.patient);\n`);
+  const env = { ...process.env, CUSTOSA_BUNDLE_DIR: bundle(), CUSTOSA_CONFIG_DIR: temp("c1086-doc-cfg-"), CUSTOSA_EVALUATOR_URL: "http://127.0.0.1:9" };
+  const out = await new Promise((ok) => {
+    const child = spawn(process.execPath, [BIN, "inspect", "--document", root], { env, stdio: ["ignore", "pipe", "pipe"] });
+    let stdout = "", stderr = "", printedAt = null;
+    child.stdout.on("data", (d) => { stdout += d; if (stdout.endsWith("\n")) printedAt ??= Date.now(); });
+    child.stderr.on("data", (d) => { stderr += d; });
+    child.on("exit", (code) => ok({ code, stdout, stderr, after: printedAt === null ? null : Date.now() - printedAt }));
+  });
+  assert.equal(out.code, 0, out.stderr);
+  const { document } = JSON.parse(out.stdout);
+  assert.equal(validateFactDocument(document), null);
+  // The premise: the slow file's worker was terminated at its limit (else nothing was left running).
+  assert.deepEqual(document.files.not_analyzed.filter((e) => e.path === "src/a.js").map((e) => e.reason), ["time_limit"]);
+  assert.ok(out.after !== null && out.after < 3000, `the process exited ${out.after} ms after printing the document`);
 });
