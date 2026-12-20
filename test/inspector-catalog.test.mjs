@@ -1518,3 +1518,43 @@ test("preflightOnly gives the same preflight as collectCatalog: passed, refused,
   const conn = { ...cluster.ro }; Object.defineProperty(conn, "password", { value: "wrong-" + secret() });
   assert.deepEqual(await preflightOnly(conn), { status: "error", reason: "auth_failed", message: null, preflight: null });
 });
+
+/* T29 A1 CH-C13-1: a table alias (n in "pg_namespace n", then n.nspname) is a range name, not a schema, so it is no
+ * qualifier; a database with a schema named like an alias must not fail every query as non_catalog_reference. A name
+ * in a relation, call or type position, or the first of three parts, still is one. */
+test("CH-C13-1: shipped queries' aliases are no qualifiers; a schema in relation, call or type position still is", () => {
+  for (const id of [...SHIPPED_QUERY_IDS, "preflight"]) {
+    const sql = id === "preflight" ? PREFLIGHT_SQL : shippedQuerySql(id);
+    const got = checkShippedSql(sql);
+    assert.equal(got.error, undefined, id);
+    assert.deepEqual([...got.qualifiers].filter((q) => q !== "pg_catalog"), [], id);
+  }
+  const q = (sql) => [...checkShippedSql(sql).qualifiers].sort();
+  assert.deepEqual(q("SELECT n.nspname FROM pg_catalog.pg_namespace n"), ["pg_catalog"]);
+  assert.deepEqual(q("SELECT c.relname FROM pg_catalog.pg_class AS c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace"), ["pg_catalog"]);
+  assert.deepEqual(q("WITH x AS (SELECT 1 AS v) SELECT x.v FROM x"), []);
+  assert.deepEqual(q("SELECT u.v FROM unnest(ARRAY[1]) AS u(v)"), []);
+  // a schema, even when an alias of the same name is in the query
+  assert.deepEqual(q("SELECT 1 FROM pg_catalog.pg_class n, n.t"), ["n", "pg_catalog"]);
+  assert.deepEqual(q("SELECT 1 FROM pg_catalog.pg_class n JOIN n.t ON true"), ["n", "pg_catalog"]);
+  assert.deepEqual(q("SELECT n.lower(c.relname) FROM pg_catalog.pg_class n"), ["n"]);
+  assert.deepEqual(q("SELECT c.relname::n.t FROM pg_catalog.pg_class c, pg_catalog.pg_class n"), ["n", "pg_catalog"]);
+  assert.deepEqual(q("SELECT CAST(c.relname AS n.t) FROM pg_catalog.pg_class c, pg_catalog.pg_class n"), ["n", "pg_catalog"]);
+  assert.deepEqual(q("SELECT n.t.col FROM pg_catalog.pg_class n"), ["n", "pg_catalog"]);
+  assert.deepEqual(q("SELECT z.relname FROM pg_catalog.pg_class c"), ["pg_catalog", "z"]);   // no such range name
+});
+
+test("CH-C13-1: a schema named like a shipped query's alias (n, c, a, d) fails no query", { skip }, async () => {
+  const names = ["n", "c", "a", "d", "rc", "rn"];
+  await cluster.admin.query(V2_SETUP + names.map((s) => `CREATE SCHEMA "${s}";`).join(""));
+  try {
+    const all = SHIPPED_QUERY_IDS.filter((id) => id !== "storage_buckets")
+      .map((id) => ({ query_id: id, sql: shippedQuerySql(id), row_limit: 20000 }));
+    const r = await collectCatalog(cluster.ro, all, { statementTimeoutMs: 60000 });
+    assert.equal(r.preflight.passed, true, JSON.stringify(r.preflight.failed));
+    for (const q of r.queries) assert.ok(["ok", "empty"].includes(q.status), `${q.query_id}: ${q.status} ${q.reason}`);
+    assert.equal(r.status, "ok");
+  } finally {
+    await cluster.admin.query(names.map((s) => `DROP SCHEMA "${s}";`).join("") + V2_TEARDOWN);
+  }
+});
