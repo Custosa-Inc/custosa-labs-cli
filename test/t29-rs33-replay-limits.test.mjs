@@ -15,7 +15,7 @@ import { findMigrationSet, replayCatalog, FILES_MAX } from "../lib/inspector/rep
 import { replayFact } from "../lib/inspector/factdoc.mjs";
 import { catalogReason } from "../lib/inspector/catalogfacts.mjs";
 
-const QUERIES = [{ query_id: "rls_tables", sql: "SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind = 'r' ORDER BY 1" }];
+const QUERIES = [{ query_id: "rls_status", sql: "SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind = 'r' ORDER BY 1" }];
 const KEY = Buffer.from("0123456789abcdef0123456789abcdef");
 
 function repo(files) {
