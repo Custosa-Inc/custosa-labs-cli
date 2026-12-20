@@ -42,7 +42,7 @@ function projects() {
     key: markKey(serviceFingerprint({ env: {}, home, service: svc }), r), said: value === "development" ? null : `this is ${value}` });
   return { a, b, c, mark, env: (o) => realEnvironmentFor({ ...o, env: {}, home }) };
 }
-const FIXTURE = JSON.parse(readFileSync(new URL("./fixtures/screen-parity.37f79e93.json", import.meta.url), "utf8"));
+const FIXTURE = JSON.parse(readFileSync(new URL("./fixtures/screen-parity.a042bef7.json", import.meta.url), "utf8"));
 async function setup(environmentFor, extra = {}) {
   const configDir = join(temp("cl15-cfg-"), "custosa");
   const s = await stub((call) => ({ status: 200, json: { ...EVALUATE_OK, goal: call.body.goal } }));
