@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadRules, refStep, RuleFileError, rulesFromDoc, screen, screenRaw } from "../lib/screen.mjs";
 
-const FIXTURE = JSON.parse(readFileSync(new URL("./fixtures/screen-parity.37f79e93.json", import.meta.url), "utf8"));
+const FIXTURE = JSON.parse(readFileSync(new URL("./fixtures/screen-parity.a042bef7.json", import.meta.url), "utf8"));
 const rules = rulesFromDoc(FIXTURE.doc, FIXTURE.sets);
 const IDS = FIXTURE.snapshots.s0;
 
