@@ -1183,7 +1183,8 @@ test("a secret-shaped, high-entropy or email-shaped captured table name is hashe
   assert.ok(validateMatches(res.matches), JSON.stringify(validateMatches.errors));
   const tables = res.matches.map((m) => m.table);
   assert.deepEqual(tables.slice(0, 5), [values.stripe, values.aws, values.jwt, values.entropy, values.email].map((v) => hashed(KEY, v)));
-  assert.equal(tables[5], hashed(KEY, values.qualified)); // a text holding a secret is hashed whole
+  // T29 A1 CH-C11-1: part by part, as the catalog sends schema and table: the part holding the secret is hashed
+  assert.equal(tables[5], `public.${hashed(KEY, values.qualified.slice("public.".length))}`);
   assert.deepEqual(tables.slice(6, 8), [hashed(KEY, values.uuid), hashed(KEY, values.letters)]);
   assert.equal(tables[8], "patients"); // an ordinary name is still sent as written
   const sent = JSON.stringify(res);
