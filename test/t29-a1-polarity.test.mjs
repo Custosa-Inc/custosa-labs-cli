@@ -303,3 +303,23 @@ test("r4 controls: a caller in a plain IN or ANY list, or functions with no test
     assert.deepEqual(usingBranches(MEMBER_DOC(filter), "docs"), ["member_row"], filter);
   }
 });
+
+/* CH-C12-4 (P5 T29-P5-C148, T29-P1-C1064 ruling 3): an EXISTS membership that names the caller but compares no member
+ * column with it ties nothing to the caller, so any signed-in user passes for every doc with a member: not_read. */
+test("CH-C12-4: an EXISTS membership naming the caller with no member column compared to it is not_read", () => {
+  for (const filter of ["(auth.uid() IS NOT NULL)", "(m.user_id IS NOT NULL) AND (auth.uid() IS NOT NULL)",
+    "(auth.uid() = auth.uid())", "(length((auth.uid())::text) > 0)",
+    "(m.user_id = m.user_id) AND (auth.uid() IS NOT NULL)",
+    "(array_position(ARRAY[auth.uid(), m.user_id], m.user_id) > 0)", "(docs.owner_id = auth.uid())"]) {
+    assert.deepEqual(usingBranches(MEMBER_DOC(filter), "docs"), ["not_read"], filter);
+  }
+});
+
+test("CH-C12-4 controls: a member column compared with the caller stays member_row", () => {
+  for (const filter of ["(m.user_id = auth.uid())", "(auth.uid() = m.user_id)", "(m.user_id = ( SELECT auth.uid() AS uid))",
+    "((m.user_id)::text = (auth.uid())::text)", "(m.user_id = ANY (ARRAY[auth.uid(), NULL::uuid]))",
+    "(m.user_id IN (auth.uid()))", "(m.user_id = auth.uid()) AND (m.expires_at > now())",
+    "(m.user_id = ((auth.jwt() ->> 'sub'::text))::uuid)", "(user_id = auth.uid())"]) {
+    assert.deepEqual(usingBranches(MEMBER_DOC(filter), "docs"), ["member_row"], filter);
+  }
+});
