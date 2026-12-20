@@ -127,3 +127,31 @@ test("C1848 low 1: a version suffix no longer covers a SID whole", () => {
     assert.ok(cueRules(text).includes("secret_prefix"), text);
   }
 });
+
+// C133 (P5's OBJECT on r2), the twin of core's cases. Every value is fake and built by joining parts.
+const SID = "A" + "C" + HEX32;
+test("C133 high 1: a clinical code claim no longer hides a SID", () => {
+  for (const w of ["cpt", "icd", "icd10 code", "loinc:", "snomed #", "rxnorm"]) {
+    assert.ok(cueRules(`${w} ${SID}`).includes("secret_prefix"), w);
+  }
+});
+
+test("C133 med 1: a version or code claim no longer hides a whole secret or cue value", () => {
+  for (const text of [
+    "key v1-AKIA" + "IOSFODNN7EXAMPLE",
+    "key 1.2.3-AIza" + "SyA1b2C3d4E5f6G7h8I9j0KlMnOpQrStUv",
+    "key v1-eyJhbGciOiJIUzI1NiJ9" + ".eyJzdWIiOiIxIn0.abc",
+    "cpt sk-" + "proj-Abc123def456ghi789jkl0123",
+    "icd xox" + "b-1234567890-abcdefGHIJKL",
+    "cpt S" + "K" + HEX32,
+    "cpt key" + "-0123456789abcdef0123",
+    "password v1-Hunter22xyz",
+    "token: 1.2.3-Tr0ub4dor9",
+    "pwd=v3-S3cretPass",
+    "key v1-" + SID,
+    "v1-AKIA" + "Q3EGRPB2KXJ7M4ZD",
+    "1.2.3-rc.ASIA" + "Q3EGRPB2KXJ7M4ZD",
+    "v1-AIza" + "SyA1234567890abcdefghijklmnopqrstuv",
+    "v1-eyJhbGciOiJIUzI1NiJ9",
+  ]) assert.equal(screenRaw(text, [], rules).decision, "refuse", text);
+});
