@@ -8,6 +8,10 @@ import { findingsText, toolsListResult } from "../lib/inspector/server.mjs";
 import { ANSWER_NAME, QUERY_NAME, READ_NAME, SECOND_LOOK_SENT_REASON, findingsArgs, findingsProblem, wrongToolProblem } from "../lib/inspector/tool.mjs";
 import { RESPONSE_SCHEMA, validateResponse } from "../lib/inspector/schema.mjs";
 import AjvModule from "ajv";
+import Ajv2020Module from "ajv/dist/2020.js";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { coreSkip, requireCore } from "./core-checkout.mjs";
 
 const LEDGER = { records: 1482, answered: 0, unanswered: 1482, problems: 1400, ok: 0, not_applicable: 0, nothing_found: 0, open: 82, done: false };
 const BASE = { goal: "check", session: "ps_" + "a".repeat(22), ledger: LEDGER, charged_units: 0,
@@ -42,8 +46,9 @@ test("a detail read pages by offset, and nothing else takes one", () => {
   assert.deepEqual(props.offset, { type: "integer", minimum: 0, maximum: 1000000, description: props.offset.description });
 });
 
-test("read_findings takes exactly one of ids, unanswered or detail", () => {
-  assert.match(wrongToolProblem(READ_NAME, { session: BASE.session }), /exactly one of ids, unanswered or detail/);
+test("read_findings takes exactly one of ids, unanswered, detail or texts", () => {
+  assert.match(wrongToolProblem(READ_NAME, { session: BASE.session }), /exactly one of ids, unanswered, detail or texts/);
+  assert.match(wrongToolProblem(READ_NAME, { session: BASE.session, unanswered: 25, texts: { hows: [0] } }), /exactly one of ids, unanswered, detail or texts/);
   assert.match(wrongToolProblem(READ_NAME, { session: BASE.session, unanswered: 25, detail: "x" }), /exactly one/);
   assert.equal(wrongToolProblem(READ_NAME, { session: BASE.session, unanswered: 25 }), null);
 });
@@ -147,7 +152,7 @@ test("a detail page names next_offset and the exact next read while more remain"
     reason: "needs_dataflow", objects: ["backend/src/main.ts"],
     evidence: [{ source: "rule", id: "write-fields-allowlisted.typescript-express.write", location: `backend/src/main.ts:${j + 1}` }],
     how_id: 0 });
-  const page = (findings, extra) => ({ ...BASE, op: "read", is_fetch_only: true, records: "1 of 1,482", hows: ["Read the write."],
+  const page = (findings, extra) => ({ ...BASE, op: "read", is_fetch_only: true, records: "1 of 1,482", hows: { 0: "Read the write." },
     practices: [{ practice_id: "write-fields-allowlisted", title: "Write fields", guidance: null, reference: null,
       answer_codes: { problem: ["mass_assignment"], ok: ["allowlist_at"], not_applicable: ["no_writes"] },
       records: [{ id, place: "backend/src/main.ts", state: "needs_review", severity: "high",
@@ -179,13 +184,13 @@ test("a read's hows, decision_evidence and not_listed reach the text block", () 
     practices: [{ practice_id: "rls-enabled", title: "RLS on", guidance: null, reference: null,
       answer_codes: { problem: ["control_missing"], ok: ["control_at"], not_applicable: ["not_used"] },
       records: [{ id, place: "public.patients", state: "needs_review", severity: "high", finding_ids: [id], findings: [finding] }] }],
-    unanswered_ids: [id], hows: ["Read the table's policies."],
-    decision_evidence: [{ source: "rule", says: "rls-enabled.sql.table" }, { source: "catalog", says: "patients" }],
+    unanswered_ids: [id], hows: { 0: "Read the table's policies." },
+    decision_evidence: { 0: { source: "rule", says: "rls-enabled.sql.table" }, 1: { source: "catalog", says: "patients" } },
     not_listed: 3 };
   assert.equal(validateResponse(read), null, JSON.stringify(validateResponse(read)));
   const lines = findingsText(read).split("\n");
-  assert.ok(lines.includes(`hows (a finding's how_id is its index here): ${JSON.stringify(read.hows)}`), lines.join("\n"));
-  assert.ok(lines.includes(`decision_evidence (a decision's evidence numbers index here): ${JSON.stringify(read.decision_evidence)}`), lines.join("\n"));
+  assert.ok(lines.includes(`hows (a finding's how_id is its key here): ${JSON.stringify(read.hows)}`), lines.join("\n"));
+  assert.ok(lines.includes(`decision_evidence (a decision's evidence numbers are its keys here): ${JSON.stringify(read.decision_evidence)}`), lines.join("\n"));
   assert.ok(lines.some((l) => l.startsWith("not_listed: 3 ")), lines.join("\n"));
   // the tables sit before the records that name them
   const rec = lines.findIndex((l) => l.includes(`"id":"${id}"`));
@@ -197,3 +202,105 @@ test("a read's hows, decision_evidence and not_listed reach the text block", () 
   const text = findingsText(bare);
   assert.ok(!/hows|decision_evidence|not_listed/.test(text), text);
 });
+
+// T29 Line B, B1a (T29-P1-C1090): core sends a practice's guidance and reference, and each decision_evidence and hows
+// entry, once per session, keyed by the check's own index; read {"texts": {...}} sends any again (core request.schema
+// read texts: 1 to 40 names in all, each list 1..40 unique, indexes 0..999999, no offset, no slice).
+const SESSION = BASE.session;
+const readSchemaProblem = (args) => {
+  const Ajv = AjvModule.default ?? AjvModule;
+  const schema = toolsListResult().tools.find((t) => t.name === READ_NAME).inputSchema;
+  const validate = new Ajv({ strict: true, allErrors: false }).compile(schema);
+  return validate(args) ? null : validate.errors;
+};
+
+test("B1a: read_findings texts makes core's read texts request", () => {
+  const texts = { practices: ["rls-enabled", "write-fields-allowlisted"], decision_evidence: [0, 17], hows: [999999] };
+  const args = { session: SESSION, texts };
+  assert.equal(readSchemaProblem(args), null);
+  assert.equal(wrongToolProblem(READ_NAME, args), null);
+  assert.equal(findingsProblem(READ_NAME, args), null);
+  const sent = findingsArgs(READ_NAME, args);
+  assert.deepEqual(sent, { goal: "check", session: SESSION, read: { texts } });
+  assert.notEqual(sent.read.texts.hows, texts.hows, "a copy, never the caller's list");
+  // one list alone is enough
+  assert.deepEqual(findingsArgs(READ_NAME, { session: SESSION, texts: { hows: [3] } }), { goal: "check", session: SESSION, read: { texts: { hows: [3] } } });
+});
+
+test("B1a: read_findings texts refuses what core's read texts refuses", () => {
+  const bad = (texts) => readSchemaProblem({ session: SESSION, texts });
+  assert.ok(bad({}), "no list");
+  assert.ok(bad({ hows: [] }), "an empty list");
+  assert.ok(bad({ hows: [1, 1] }), "a repeated index");
+  assert.ok(bad({ hows: [-1] }) && bad({ hows: [1000000] }) && bad({ hows: [1.5] }), "an index out of range");
+  assert.ok(bad({ decision_evidence: ["0"] }), "an index as a string");
+  assert.ok(bad({ practices: ["RLS enabled"] }) && bad({ practices: [7] }), "a practice id out of shape");
+  assert.ok(bad({ practices: "rls-enabled" }), "a list as one string");
+  assert.ok(bad({ findings: [0] }), "a list core has not got");
+  assert.ok(bad({ hows: Array.from({ length: 41 }, (_, i) => i) }), "41 in one list");
+  // 40 names in all, across the lists: the schema can't count that, so the tool does
+  const across = { practices: Array.from({ length: 20 }, (_, i) => `p${i}`), hows: Array.from({ length: 21 }, (_, i) => i) };
+  assert.equal(bad(across), null);
+  assert.match(findingsProblem(READ_NAME, { session: SESSION, texts: across }), /^texts: 41 names in one call, and a call takes at most 40\..*call read_findings again\.$/);
+  assert.equal(findingsProblem(READ_NAME, { session: SESSION, texts: { ...across, hows: across.hows.slice(1) } }), null);
+});
+
+test("B1a: texts takes no offset or slice, and comes alone", () => {
+  const texts = { hows: [0] };
+  const offset = wrongToolProblem(READ_NAME, { session: SESSION, texts, offset: 3 });
+  assert.equal(offset, "offset pages a detail read, never texts. Leave it out and call read_findings again.");
+  const slice = wrongToolProblem(READ_NAME, { session: SESSION, texts, slice: { id: "s001", nonce: "a".repeat(24) } });
+  assert.equal(slice, "texts is read outside a slice. Leave slice out and call read_findings again.");
+  for (const message of [offset, slice]) assert.ok(!message.includes("\n") && !/\u2014/.test(message));
+  assert.match(wrongToolProblem(READ_NAME, { session: SESSION, texts, detail: "rls-enabled@public.patients" }), /exactly one of/);
+  assert.match(wrongToolProblem(READ_NAME, { session: SESSION, texts, ids: ["rls-enabled@public.patients"] }), /exactly one of/);
+});
+
+test("B1a: a reply's keyed tables reach the text block, and what went out earlier is named", () => {
+  const id = "rls-enabled@public.patients";
+  const finding = (how, ev) => ({ object_id: id, state: "needs_review", grade: "E2", reason: "needs_dataflow", objects: ["public.patients"],
+    evidence: [{ source: "rule", id: "rls-enabled.sql.table", location: "db/schema.sql:3" }], how_id: how,
+    decision: { question: "Is this table reached by the app?", why_asked: "assistant_could_not_decide", evidence: ev } });
+  const block = (extra, findings) => ({ practice_id: "rls-enabled", title: "RLS on",
+    answer_codes: { problem: ["control_missing"], ok: ["control_at"], not_applicable: ["not_used"] },
+    records: [{ id, place: "public.patients", state: "needs_review", severity: "high", finding_ids: [id], findings }], ...extra });
+  // the first reply: guidance, reference and the texts at the check's own indexes 17 and 4
+  const first = { ...BASE, op: "read", is_fetch_only: true, records: "1 of 1,482", unanswered_ids: [id],
+    practices: [block({ guidance: null, reference: null }, [finding(17, [4])])],
+    hows: { 17: "Read the table's policies." }, decision_evidence: { 4: { source: "rule", says: "rls-enabled.sql.table" } } };
+  assert.equal(validateResponse(first), null, JSON.stringify(validateResponse(first)));
+  const one = findingsText(first);
+  assert.ok(one.includes(`hows (a finding's how_id is its key here): {"17":"Read the table's policies."}`), one);
+  assert.ok(!one.includes("sent earlier"), one);
+  // a later reply leaves out what the session had: the block names the practice and the indexes the records still name
+  const later = { ...first, practices: [block({}, [finding(17, [4, 9])])], hows: {}, decision_evidence: { 9: { source: "catalog", says: "patients" } } };
+  assert.equal(validateResponse(later), null, JSON.stringify(validateResponse(later)));
+  const two = findingsText(later).split("\n");
+  assert.ok(two.includes('sent earlier this session, not repeated here (read_findings texts sends any again): '
+    + '{"practices":["rls-enabled"],"decision_evidence":[4],"hows":[17]}'), two.join("\n"));
+  assert.ok(!two.some((l) => l.startsWith("hows ")), "an empty table says nothing");
+  // a texts reply: the practice's texts and no records
+  const texts = { ...BASE, op: "read", is_fetch_only: true, records: "0 of 1,482", unanswered_ids: [],
+    practices: [{ ...block({ guidance: null, reference: null }, []), records: [] }], hows: { 17: "Read the table's policies." } };
+  assert.equal(validateResponse(texts), null, JSON.stringify(validateResponse(texts)));
+  assert.ok(!findingsText(texts).includes("sent earlier"));
+});
+
+// core's request schema, found only through CUSTOSA_CORE_CONTRACTS (its app/contracts folder)
+const CORE_DIR = process.env.CUSTOSA_CORE_CONTRACTS ?? "";
+const REQUEST = CORE_DIR && join(CORE_DIR, "request.schema.json"); // unset: "", never a file in the working folder
+test("B1a: the texts read the tool sends fits core's request.schema.json, and core's schema refuses the shapes refused here",
+  { skip: coreSkip(existsSync(REQUEST), "no core request.schema.json (set CUSTOSA_CORE_CONTRACTS)") }, () => {
+    requireCore("CUSTOSA_CORE_CONTRACTS", existsSync(REQUEST));
+    const Ajv2020 = Ajv2020Module.default ?? Ajv2020Module;
+    const ajv = new Ajv2020({ strict: false, allErrors: true });
+    ajv.addSchema(JSON.parse(readFileSync(join(CORE_DIR, "fact_document.schema.json"), "utf8")));
+    const fits = ajv.compile(JSON.parse(readFileSync(REQUEST, "utf8")));
+    const texts = { practices: ["rls-enabled"], decision_evidence: [0, 17], hows: [999999] };
+    const body = findingsArgs(READ_NAME, { session: SESSION, texts });
+    assert.ok(fits(body), ajv.errorsText(fits.errors));
+    for (const bad of [{}, { hows: [] }, { hows: [1, 1] }, { hows: [1000000] }, { practices: ["RLS enabled"] }, { findings: [0] }]) {
+      assert.equal(fits({ goal: "check", session: SESSION, read: { texts: bad } }), false, JSON.stringify(bad));
+      assert.ok(readSchemaProblem({ session: SESSION, texts: bad }), JSON.stringify(bad));
+    }
+  });
