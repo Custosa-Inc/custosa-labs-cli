@@ -71,7 +71,7 @@ test("a negated owner equality beside a positive one leaves the positive one: re
 
 test("an even number of negations reads as the bare equality, not required", () => {
   for (const using of ["(NOT (NOT (user_id = auth.uid())))", "((user_id = auth.uid()) = true)", "((user_id = auth.uid()) <> false)",
-    "(NOT ((user_id = auth.uid()) IS FALSE))", "(NOT ((user_id = auth.uid()) IS NOT TRUE))", "(NOT ((user_id = auth.uid()) = false))",
+    "(NOT ((user_id = auth.uid()) IS NOT TRUE))", // r2: NOT (e IS FALSE) passes on NULL too, moved to OWNER_NULL_KEPT "(NOT ((user_id = auth.uid()) = false))",
     "((user_id = auth.uid()) IS NOT DISTINCT FROM true)", "(NOT ((user_id = auth.uid()) IS DISTINCT FROM true))"]) {
     const p = fields(using);
     assert.equal(p.owner_comparison, true, using);
