@@ -124,3 +124,10 @@ test("smoke: a failed git add or git commit in the fixture stops the smoke", { s
     assert.match(r.out, new RegExp(`git ${step} failed`), step);
   }
 });
+
+test("smoke: a stdio server that ignores SIGTERM too is killed hard and fails, not a hang", { skip, timeout: 120_000 }, () => {
+  const r = runSmoke({ STUB_MODE: "hang-hard" });
+  assert.equal(r.signal, null, `the smoke itself hung and was killed: ${r.out}`);
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /FAIL inspect --stdio did not exit .*SIGKILL/);
+});
