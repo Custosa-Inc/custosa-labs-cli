@@ -351,3 +351,24 @@ test("CH-C12-5 controls: IS TRUE, = true and a plain IS NOT NULL beside a real c
     for (const filter of notRead) assert.deepEqual(usingBranches(form(filter), "docs"), ["not_read"], form(filter));
   }
 });
+
+/* CH-C12-5 low 1 (P5 T29-P5-C168, T29-P1-C1069): an ARRAY[...] around the caller comparison, or a subscript or cast
+ * after a group, still ends in a test for NULL, which is true for every member: not_read. The group walk counted only
+ * round brackets, so these read member_row. */
+test("CH-C12-5 low 1: a caller comparison inside ARRAY[...] or a subscripted group, then tested for NULL, is not_read", () => {
+  const filters = ["(ARRAY[(m.user_id = auth.uid())] IS NOT NULL)", "(ARRAY[m.user_id = auth.uid()] IS NOT NULL)",
+    "(ARRAY[(m.user_id = auth.uid()), true] IS NOT NULL)", "(ARRAY[ARRAY[(m.user_id = auth.uid())]] IS NOT NULL)",
+    "((ARRAY[(m.user_id = auth.uid())])[1] IS NOT NULL)", "((ARRAY[(m.user_id = auth.uid())])[1] IS NULL)",
+    "(ARRAY[(m.user_id = auth.uid())]::boolean[] IS NOT NULL)", "(ARRAY[(m.user_id IN (auth.uid()))] NOTNULL)"];
+  for (const form of [MEMBER_DOC, MEMBER_ORG]) {
+    for (const filter of filters) assert.deepEqual(usingBranches(form(filter), "docs"), ["not_read"], form(filter));
+  }
+});
+
+test("CH-C12-5 low 1 controls: an array beside or inside a real caller comparison stays member_row", () => {
+  const keep = ["(m.user_id = ANY (ARRAY[auth.uid(), NULL::uuid]))", "(m.user_id = (ARRAY[auth.uid()])[1])",
+    "((m.user_id = auth.uid()) AND (ARRAY[m.role] IS NOT NULL))", "((m.user_id = auth.uid()) AND (m.tags[1] IS NOT NULL))"];
+  for (const form of [MEMBER_DOC, MEMBER_ORG]) {
+    for (const filter of keep) assert.deepEqual(usingBranches(form(filter), "docs"), ["member_row"], form(filter));
+  }
+});
