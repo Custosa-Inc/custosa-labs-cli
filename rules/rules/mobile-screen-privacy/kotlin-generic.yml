@@ -19,7 +19,7 @@ rule:
             regex: \.\s*(addFlags)$
       - has:
           kind: call_suffix
-          regex: \bFLAG_SECURE\b
+          regex: ^\(\s*(?:(?:[\w.]*\.)?[A-Z_][A-Z0-9_]*\s*(?:\bor\b|\|)\s*)*([\w.]*\.)?FLAG_SECURE(?:\s*(?:\bor\b|\|)\s*(?:[\w.]*\.)?[A-Z_][A-Z0-9_]*)*\s*\)$
     - all:
       - has:
           any:
@@ -52,6 +52,19 @@ rule:
         has:
           kind: type_identifier
           regex: ^MainActivity$
+    not:
+      inside:
+        stopBy:
+          kind: function_declaration
+        any:
+        - kind: if_expression
+        - kind: when_expression
+        - kind: for_statement
+        - kind: while_statement
+        - kind: do_while_statement
+        - kind: catch_block
+        - kind: lambda_literal
+        - kind: anonymous_function
 min_engine: 0.39.0
 ---
 id: mobile-screen-privacy.kotlin-generic.screen-capture-local
@@ -65,7 +78,8 @@ rule:
   any:
   - all:
     - any:
-      - all:
+      - &id002
+        all:
         - has:
             any:
             - kind: simple_identifier
@@ -74,7 +88,7 @@ rule:
               regex: \.\s*(addFlags)$
         - has:
             kind: call_suffix
-            regex: \bFLAG_SECURE\b
+            regex: ^\(\s*(?:(?:[\w.]*\.)?[A-Z_][A-Z0-9_]*\s*(?:\bor\b|\|)\s*)*([\w.]*\.)?FLAG_SECURE(?:\s*(?:\bor\b|\|)\s*(?:[\w.]*\.)?[A-Z_][A-Z0-9_]*)*\s*\)$
       - &id001
         all:
         - has:
@@ -109,20 +123,23 @@ rule:
             has:
               kind: type_identifier
               regex: ^MainActivity$
-  - all:
+        not:
+          inside:
+            stopBy:
+              kind: function_declaration
+            any:
+            - kind: if_expression
+            - kind: when_expression
+            - kind: for_statement
+            - kind: while_statement
+            - kind: do_while_statement
+            - kind: catch_block
+            - kind: lambda_literal
+            - kind: anonymous_function
+  - any:
     - all:
       - all:
-        - has:
-            any:
-            - kind: simple_identifier
-              regex: ^(setFlags)$
-            - kind: navigation_expression
-              regex: \.\s*(setFlags)$
-        - has:
-            kind: call_suffix
-            regex: ^\(\s*[^,~]*\bFLAG_SECURE\b[^,]*,
-      - not:
-          all:
+        - all:
           - has:
               any:
               - kind: simple_identifier
@@ -131,8 +148,31 @@ rule:
                 regex: \.\s*(setFlags)$
           - has:
               kind: call_suffix
-              regex: ^\(\s*[^,]*\binv\(\s*\)
-    - not: *id001
+              regex: ^\(\s*[^,~]*\bFLAG_SECURE\b[^,]*,
+        - not:
+            all:
+            - has:
+                any:
+                - kind: simple_identifier
+                  regex: ^(setFlags)$
+                - kind: navigation_expression
+                  regex: \.\s*(setFlags)$
+            - has:
+                kind: call_suffix
+                regex: ^\(\s*[^,]*\binv\(\s*\)
+      - not: *id001
+    - all:
+      - all:
+        - has:
+            any:
+            - kind: simple_identifier
+              regex: ^(addFlags)$
+            - kind: navigation_expression
+              regex: \.\s*(addFlags)$
+        - has:
+            kind: call_suffix
+            regex: \bFLAG_SECURE\b
+      - not: *id002
 min_engine: 0.39.0
 ---
 id: mobile-screen-privacy.kotlin-generic.capture-released

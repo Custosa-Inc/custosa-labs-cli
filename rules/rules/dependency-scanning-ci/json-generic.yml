@@ -129,6 +129,36 @@ rule:
               regex: ^"(laravel\/framework|slim\/slim|symfony\/framework-bundle)"$
 min_engine: 0.45.3
 ---
+# app-root-start: a package.json with scripts.start: a root that runs on its own, never exempt as a workspace root
+# whose dependencies are hoisted (B56c counts it with the app roots).
+id: dependency-scanning-ci.json-generic.app-root-start
+practice_id: dependency-scanning-ci
+language: json
+frameworks:
+- generic
+kind: evidence
+path_regex: (^|/)package\.json$
+rule:
+  kind: object
+  inside:
+    kind: document
+  has:
+    kind: pair
+    all:
+    - has:
+        field: key
+        kind: string
+        regex: ^"(scripts)"$
+    - has:
+        kind: object
+        has:
+          kind: pair
+          has:
+            field: key
+            kind: string
+            regex: ^"(start)"$
+min_engine: 0.45.3
+---
 # workspace-declared: a workspace root: a top-level workspaces key in a package.json, or a packages: list in a
 # pnpm-workspace.yaml. Evidence for the one-app check (B56c).
 id: dependency-scanning-ci.json-generic.workspace-declared

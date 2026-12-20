@@ -77,13 +77,13 @@ rule:
                 - has:
                     field: value
                     kind: string
-                    regex: ^['\"`]([^'\"`;]*;\s*)*max-age=(3153[6-9]\d{3}|315[4-9]\d{4}|31[6-9]\d{5}|3[2-9]\d{6}|[4-9]\d{7}|[1-9]\d{8,})\s*(;[^'\"`]*)?['\"`]$
+                    regex: ^(?i:['\"`]([^'\"`;]*;\s*)*max-age=(3153[6-9]\d{3}|315[4-9]\d{4}|31[6-9]\d{5}|3[2-9]\d{6}|[4-9]\d{7}|[1-9]\d{8,})\s*(;[^'\"`]*)?['\"`])$
 min_engine: 0.45.3
 ---
 # short-max-age: an HSTS age below a year, as a literal: helmet's maxAge, a Strict-Transport-Security value in a
-# next.config entry, a header call or vercel.json; Rails ssl_options hsts: { expires: } in production.rb or
-# application.rb; Django SECURE_HSTS_SECONDS in an allowlisted settings file; a Traefik headers middleware's
-# stsSeconds; an ingress ConfigMap's hsts-max-age. Fail.
+# next.config entry, a header call or vercel.json (max-age in any case, or named twice); Rails ssl_options hsts: {
+# expires: } in production.rb or application.rb; Django SECURE_HSTS_SECONDS in an allowlisted settings file; a Traefik
+# headers middleware's stsSeconds; an ingress ConfigMap's hsts-max-age. Fail.
 id: hsts-enabled.json-generic.short-max-age
 practice_id: hsts-enabled
 language: json
@@ -92,32 +92,8 @@ frameworks:
 kind: violation
 path_regex: (^|/)vercel\.json$
 rule:
-  kind: object
-  all:
-  - has:
-      kind: pair
-      all:
-      - has:
-          field: key
-          kind: string
-          regex: ^"(key)"$
-      - has:
-          field: value
-          kind: string
-          regex: (?i)^['\"`]strict-transport-security['\"`]$
-  - has:
-      kind: pair
-      all:
-      - has:
-          field: key
-          kind: string
-          regex: ^"(value)"$
-      - has:
-          field: value
-          kind: string
-          regex: ^['\"`]([^'\"`;]*;\s*)*max-age=\d+\s*(;[^'\"`]*)?['\"`]$
-  not:
-    kind: object
+  any:
+  - kind: object
     all:
     - has:
         kind: pair
@@ -140,7 +116,56 @@ rule:
         - has:
             field: value
             kind: string
-            regex: ^['\"`]([^'\"`;]*;\s*)*max-age=(3153[6-9]\d{3}|315[4-9]\d{4}|31[6-9]\d{5}|3[2-9]\d{6}|[4-9]\d{7}|[1-9]\d{8,})\s*(;[^'\"`]*)?['\"`]$
+            regex: ^(?i:['\"`]([^'\"`;]*;\s*)*max-age=\d+\s*(;[^'\"`]*)?['\"`])$
+    not:
+      kind: object
+      all:
+      - has:
+          kind: pair
+          all:
+          - has:
+              field: key
+              kind: string
+              regex: ^"(key)"$
+          - has:
+              field: value
+              kind: string
+              regex: (?i)^['\"`]strict-transport-security['\"`]$
+      - has:
+          kind: pair
+          all:
+          - has:
+              field: key
+              kind: string
+              regex: ^"(value)"$
+          - has:
+              field: value
+              kind: string
+              regex: ^(?i:['\"`]([^'\"`;]*;\s*)*max-age=(3153[6-9]\d{3}|315[4-9]\d{4}|31[6-9]\d{5}|3[2-9]\d{6}|[4-9]\d{7}|[1-9]\d{8,})\s*(;[^'\"`]*)?['\"`])$
+  - kind: object
+    all:
+    - has:
+        kind: pair
+        all:
+        - has:
+            field: key
+            kind: string
+            regex: ^"(key)"$
+        - has:
+            field: value
+            kind: string
+            regex: (?i)^['\"`]strict-transport-security['\"`]$
+    - has:
+        kind: pair
+        all:
+        - has:
+            field: key
+            kind: string
+            regex: ^"(value)"$
+        - has:
+            field: value
+            kind: string
+            regex: ^(?i:['\"`][^'\"`]*max-age\s*=[^'\"`]*max-age\s*=[^'\"`]*['\"`])$
 min_engine: 0.45.3
 ---
 # app-construction-pkg-next: a package.json depending on next (one match per file). Evidence the function counts as
@@ -233,9 +258,9 @@ rule:
             regex: ^"(@remix-run\/[\w.-]+)"$
 min_engine: 0.45.3
 ---
-# app-construction-pkg-router: a package.json depending on router (one match per file). Evidence the function counts
-# as one construction, paired with a router config file in the same directory.
-id: hsts-enabled.json-generic.app-construction-pkg-router
+# app-construction-pkg-rr: a package.json depending on rr (one match per file). Evidence the function counts as one
+# construction, paired with a rr config file in the same directory.
+id: hsts-enabled.json-generic.app-construction-pkg-rr
 practice_id: hsts-enabled
 language: json
 frameworks:
@@ -263,9 +288,9 @@ rule:
             regex: ^"(@react-router\/[\w.-]+)"$
 min_engine: 0.45.3
 ---
-# app-construction-pkg-sveltekit: a package.json depending on sveltekit (one match per file). Evidence the function
-# counts as one construction, paired with a sveltekit config file in the same directory.
-id: hsts-enabled.json-generic.app-construction-pkg-sveltekit
+# app-construction-pkg-svelte: a package.json depending on svelte (one match per file). Evidence the function counts
+# as one construction, paired with a svelte config file in the same directory.
+id: hsts-enabled.json-generic.app-construction-pkg-svelte
 practice_id: hsts-enabled
 language: json
 frameworks:

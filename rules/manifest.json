@@ -1,5 +1,5 @@
 {
-  "ruleset_id": "2026-12-20.8c8f689d",
+  "ruleset_id": "2026-12-20.42501a96",
   "min_engine": "0.45.3",
   "files": [
     {
@@ -332,7 +332,7 @@
     },
     {
       "path": "rules/auth-on-by-default/javascript-generic.yml",
-      "sha256": "24f8ef8f6dc1f142f7df33dca88bf489d61b9da138bec6f66d178bd01a4ff753"
+      "sha256": "13cb1078d33a5f556ccffd65767eb93e4ff368b50b548e542c998e4aa43d6887"
     },
     {
       "path": "rules/auth-on-by-default/kotlin-spring.yml",
@@ -355,12 +355,16 @@
       "sha256": "ef8a56ab32934d1b78412042a9600db82a950ba7c187ee835165fe9a0b495f7c"
     },
     {
+      "path": "rules/auth-on-by-default/tsx-generic.yml",
+      "sha256": "41d6b37604af38f39d0ef0b4639f594f66b21196030ef176a7fe111bf77cac89"
+    },
+    {
       "path": "rules/auth-on-by-default/typescript-generic.yml",
-      "sha256": "db0981508d27ce07393c22831655ceb6c8ec6c47c51b9fa5fce7366c944efc3d"
+      "sha256": "f13d618e88930f4e785324f0d37f33a6b7c8e578fdddf20fa6a9650cee16f7da"
     },
     {
       "path": "rules/auth-on-by-default/yaml-generic.yml",
-      "sha256": "bcc99d4fd189e6ed76b50448d4a38f4037327b4797ab337fd94c464894ec43ba"
+      "sha256": "7a274c1a9d4c42992be03c361457c4b6382a0e342f2a84be13a6c92270176bc9"
     },
     {
       "path": "rules/auth-on-by-default/yaml-spring.yml",
@@ -572,7 +576,7 @@
     },
     {
       "path": "rules/dependency-scanning-ci/json-generic.yml",
-      "sha256": "c9d907f01b98d631bef7e8cb2667bea76ffec41607da5a18fac3b8812dcdd59b"
+      "sha256": "988070f11875b8d4a7fd21b9f70426fe22742107f0b277200f6a7fe0d5f40432"
     },
     {
       "path": "rules/dependency-scanning-ci/yaml-generic.yml",
@@ -580,7 +584,7 @@
     },
     {
       "path": "rules/dependency-scanning-ci/yaml-github_actions.yml",
-      "sha256": "bd7577060f784eb0aa6b6a0d318f868b6961c483ed87a2a2635e6c8119314afa"
+      "sha256": "977e979020e7d2a91d68cfaf3e551e79b30769f0b44a631fcf60c6fa0cf8bc59"
     },
     {
       "path": "rules/edge-function-auth/javascript-supabase.yml",
@@ -708,19 +712,19 @@
     },
     {
       "path": "rules/hsts-enabled/go-generic.yml",
-      "sha256": "72527b5bf647a4f4ed55296688e3e3cf2d0eb2518a922c41843cd59b43d43e03"
+      "sha256": "273d1fe0810fb951a5e8f277778bde9374d504d79cd9f48577dbcb892c55d009"
     },
     {
       "path": "rules/hsts-enabled/java-spring.yml",
-      "sha256": "00dc852934185c3b231a435f8568b34448e12e3a7422ed14329e1a3f73bab066"
+      "sha256": "c3515aca973e3e349f50784cca55a560b890d767d4febfa2e8496b07c3ed4ae9"
     },
     {
       "path": "rules/hsts-enabled/javascript-generic.yml",
-      "sha256": "643b3a4b69f67ad53036e75541debc71e376df1a9fbec8c1303bb70f3f50553d"
+      "sha256": "13388b107a836c537626bcd37492d0da160318e46f24178f3a8831dd729330fa"
     },
     {
       "path": "rules/hsts-enabled/json-generic.yml",
-      "sha256": "63098d142682c3737b505ff5ac6f71435454c245ae29b88838a0279e3977c82e"
+      "sha256": "beb07bf8ffd5171233d96b8604789423104a6448cbf1f3e8083dd63be2f93c7a"
     },
     {
       "path": "rules/hsts-enabled/php-generic.yml",
@@ -728,23 +732,23 @@
     },
     {
       "path": "rules/hsts-enabled/python-generic.yml",
-      "sha256": "b54f88196eb8a4fe4032a2b4dc29bee8b688c1860311895e834e92cf4270df37"
+      "sha256": "a1b2ea5787dc825e6e3529e5a33be9f5390b972707a698d3fc3dadf855a3ca39"
     },
     {
       "path": "rules/hsts-enabled/ruby-rails.yml",
-      "sha256": "c91085c2fd041f938c56d29222149eb39ac2a5979463cb0be71a82294d0691fa"
+      "sha256": "3d4e9883807e194ee7be23f98397375bf930426d92205b33e14dda1323f69a6e"
     },
     {
       "path": "rules/hsts-enabled/tsx-generic.yml",
-      "sha256": "9cd3cb4f947c9b35d665d1b96b2b9474338b9b4df44186981c52e83f69a2a061"
+      "sha256": "9a68c04caba25b7fac5b581e64f46af867567d9815f082de54e801440dbaacf7"
     },
     {
       "path": "rules/hsts-enabled/typescript-generic.yml",
-      "sha256": "ffba5512c0f7d868f46f6d7ad913c924ac265a1278313c1ac5a143abef758d6e"
+      "sha256": "478cbdc3dd95875c6a880f3e7c7b11ec1ca03f9755abb7308a8fe5ef3ab21bcd"
     },
     {
       "path": "rules/hsts-enabled/yaml-generic.yml",
-      "sha256": "0a2597018047485e16ee8fe416be772b290cb90309283f717a79dcf2036bc726"
+      "sha256": "ed38fbcee9a2f3e60b15d54120581748b3ddd7524fab38442573fb6ff5e763fc"
     },
     {
       "path": "rules/inbound-webhooks-verified/go-generic.yml",
@@ -860,7 +864,7 @@
     },
     {
       "path": "rules/mobile-keychain-storage/javascript-react_native.yml",
-      "sha256": "7676ae8edfbc9280dddd37282333ae004b6439aadf51ced8ef25f3e76835ae20"
+      "sha256": "3841cb7aa1b4174873d42fcd4f39a582f225459010fd45a210c96579f1037671"
     },
     {
       "path": "rules/mobile-keychain-storage/kotlin-generic.yml",
@@ -872,7 +876,7 @@
     },
     {
       "path": "rules/mobile-keychain-storage/tsx-react_native.yml",
-      "sha256": "1519a0bd1d7dd50e90465b0dafa2a8a371da2d3193f01546273179abd5cb7e0d"
+      "sha256": "e66e63ab5841e68f73880de885caed27362b4a4da6975bdba4702d269c0c8023"
     },
     {
       "path": "rules/mobile-keychain-storage/typescript-expo.yml",
@@ -880,15 +884,15 @@
     },
     {
       "path": "rules/mobile-keychain-storage/typescript-react_native.yml",
-      "sha256": "54b729dfcf7551efe582c1eca1a369db1318e192d3ca281f8e401d9b940f450e"
+      "sha256": "a82ee39182c4577fd8b0c3bc95ade8e5db03f2216e9496d93f8f36d860a8f714"
     },
     {
       "path": "rules/mobile-screen-privacy/java-generic.yml",
-      "sha256": "117ff86153b107ac758eb272f106bc75761e873f25fe066286b1f70cf71e8bee"
+      "sha256": "38a4326df27c36c7697222fb816cc010387ddd361c7a4fa4622152d028f5dffe"
     },
     {
       "path": "rules/mobile-screen-privacy/javascript-expo.yml",
-      "sha256": "6c2edd2d6923b567ff0cd94c694ff88b37d6c791d185ad12169fd22d5d82a9d9"
+      "sha256": "095a228ced68bdc44521fc12acd90d5602f95b9dbab8daee109d087b2e0f37f4"
     },
     {
       "path": "rules/mobile-screen-privacy/javascript-react_native.yml",
@@ -896,15 +900,15 @@
     },
     {
       "path": "rules/mobile-screen-privacy/json-generic.yml",
-      "sha256": "a0518522e8690a25117c2c7004ea530d378280de59d5d3cb80993e0090c4e0a6"
+      "sha256": "2ec5824039372fa3601bcde3436c2438212ca105a118881de353bcd9061711bf"
     },
     {
       "path": "rules/mobile-screen-privacy/kotlin-generic.yml",
-      "sha256": "4fbd37962bc2bf15a207db4bd5958a4db79479f8576cfc5778974784628494f2"
+      "sha256": "6adfcc6cefbca3d511932a33407f528bf60c8e80a308daf050945e2530b05b17"
     },
     {
       "path": "rules/mobile-screen-privacy/tsx-expo.yml",
-      "sha256": "8bed69cdb87b73b527febaad27000811c326192a19cfdf89ad6692f18a0793ab"
+      "sha256": "b1b159f1844dec6c4d13611f865a190f1bb3ff0ee04582e57c1cf52dd7938e06"
     },
     {
       "path": "rules/mobile-screen-privacy/tsx-react_native.yml",
@@ -912,7 +916,7 @@
     },
     {
       "path": "rules/mobile-screen-privacy/typescript-expo.yml",
-      "sha256": "a34b13aaed633a28102c7de8777970e7be0eeb4913242e0b19058c3d285d5983"
+      "sha256": "ccef1ef3e13bb313e603bf5b21c4330eb7a5277f059cae7df469350f795c550c"
     },
     {
       "path": "rules/mobile-screen-privacy/typescript-react_native.yml",
