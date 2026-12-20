@@ -56,12 +56,19 @@ test("A1F10: the cap needs both the size and a long line", async () => {
   assert.equal(minifiedBundle("b();\n".repeat(60_000)), false, "over the size with short lines parses");
   assert.equal(minifiedBundle("b();".repeat(MINIFIED_PARSE_LINE / 4) + "\n" + "b();\n".repeat(50_000)), false,
     "a line of exactly MINIFIED_PARSE_LINE characters is not long");
+  // only the bundle languages: a large one-line JSON or SQL file is never minified (P3 corpus rebuild: medplum's FHIR
+  // fixtures stayed unsupported_language, invinceible's lint-report.json stayed analysed)
+  assert.equal(minifiedBundle(over, "typescript"), true);
+  assert.equal(minifiedBundle(over, "tsx"), true);
+  for (const lang of ["json", "sql", "python", "php", "yaml"]) assert.equal(minifiedBundle(over, lang), false, lang);
   // bytes, not characters: 100,001 two-byte letters on one line are over 200,000 bytes
   assert.equal(minifiedBundle("é".repeat(MINIFIED_PARSE_BYTES / 2 + 1)), true);
   assert.equal(minifiedBundle("é".repeat(MINIFIED_PARSE_BYTES / 2)), false);
 
-  const res = await runRules([consolePhi], [{ path: "src/big.js", text: over }, { path: "src/long.js", text: "b();\n".repeat(60_000) }],
-    { key: KEY, frameworks: [] });
-  assert.deepEqual(res.notAnalyzed, [{ path: "src/big.js", reason: "minified" }]);
+  const json = `{"a":"${"x".repeat(MINIFIED_PARSE_BYTES)}"}\n`;
+  const res = await runRules([consolePhi], [{ path: "src/big.js", text: over }, { path: "src/long.js", text: "b();\n".repeat(60_000) },
+    { path: "fixtures/report.json", text: json }], { key: KEY, frameworks: [] });
+  assert.deepEqual(res.notAnalyzed.filter((n) => n.path !== "fixtures/report.json"), [{ path: "src/big.js", reason: "minified" }]);
+  assert.ok(!res.notAnalyzed.some((n) => n.reason === "minified" && n.path === "fixtures/report.json"), "a JSON file is never minified");
   assert.deepEqual(res.analyzedPaths, ["src/long.js"]);
 });
