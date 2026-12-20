@@ -116,10 +116,10 @@ test("the database container's own settings name nothing", () => {
   assert.equal(read([["compose.yaml", text]]), null);
 });
 
-test("a migration or test service is a migration variable: on the app's user it sends nothing", () => {
+test("a migration or test service is a migration variable: on the app's user it keeps the app's role (T29 A1 CH-C14-8)", () => {
   for (const svc of ["migrate", "db-migrations", "test", "e2e", "api-tests", "admin"]) {
     const text = `services:\n  app:\n    environment:\n      DATABASE_URL: postgres://ehr_app:${PASSWORD}@db/${DBNAME}\n  ${svc}:\n    environment:\n      DATABASE_URL: postgres://ehr_app:${PASSWORD}@db/${DBNAME}\n`;
-    assert.equal(read([["compose.yaml", text]]), null, svc);
+    assert.deepEqual(read([["compose.yaml", text]]), at("ehr_app", "compose.yaml:4"), svc);
     const alone = `services:\n  ${svc}:\n    environment:\n      DATABASE_URL: postgres://postgres:${PASSWORD}@db/${DBNAME}\n`;
     assert.equal(read([["compose.yaml", alone]]), null, svc);
   }

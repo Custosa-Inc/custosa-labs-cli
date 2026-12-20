@@ -2,7 +2,8 @@
  *
  * Only the user part of a Postgres connection URL (or a DB user key) is kept, and only when it names a login in
  * catalog.roles. The password, host and database name are never kept, logged or sent. Several app URLs that disagree,
- * a migration variable naming the same user, or no match: nothing is sent, and the hold stays as it is. */
+ * or no match: nothing is sent, and the hold stays as it is. A migration variable naming the same user no longer
+ * erases the app's role (T29 A1 CH-C14-8). */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { configRoleFrom, ENV_FILE_NAMES } from "../lib/inspector/configrole.mjs";
@@ -39,10 +40,10 @@ test("a DB user key names the role; POSTGRES_USER (the container's admin) does n
   assert.equal(read([[".env", `POSTGRES_USER=ehr_app\nPOSTGRES_PASSWORD=${PASSWORD}\n`]]), null);
 });
 
-test("a migration variable naming the same user sends nothing", () => {
+test("a migration variable naming the same user keeps the app's role (T29 A1 CH-C14-8)", () => {
   for (const name of ["DIRECT_URL", "SHADOW_DATABASE_URL", "MIGRATION_DATABASE_URL", "DATABASE_URL_UNPOOLED"]) {
     const text = `DATABASE_URL=postgres://ehr_app:${PASSWORD}@${HOST}/${DBNAME}\n${name}=postgres://ehr_app:${PASSWORD}@${HOST}/${DBNAME}\n`;
-    assert.equal(read([[".env", text]]), null, name);
+    assert.deepEqual(read([[".env", text]]), { role_name: "ehr_app", location: ".env:1" }, name);
   }
 });
 
@@ -141,12 +142,12 @@ test("a capital run before a test word is split, and github counts only as the .
   }
 });
 
-test("a test database variable is never the app's, and one on the app's user sends nothing", () => {
+test("a test database variable is never the app's, and one on the app's user keeps the app's role (T29 A1 CH-C14-8)", () => {
   for (const name of ["TEST_DATABASE_URL", "DATABASE_URL_TEST", "DATABASE_TEST_URL", "E2E_DATABASE_URL", "TESTING_DB_URL"]) {
     assert.equal(read([[".env", `${name}=${URL_OF("postgres")}\n`]]), null, name);
   }
   assert.deepEqual(read([[".env", `DATABASE_URL=${URL_OF("ehr_app")}\nDATABASE_URL_TEST=${URL_OF("postgres")}\n`]]), { role_name: "ehr_app", location: ".env:1" });
-  assert.equal(read([[".env", `DATABASE_URL=${URL_OF("ehr_app")}\nTEST_DATABASE_URL=${URL_OF("ehr_app")}\n`]]), null);
+  assert.deepEqual(read([[".env", `DATABASE_URL=${URL_OF("ehr_app")}\nTEST_DATABASE_URL=${URL_OF("ehr_app")}\n`]]), { role_name: "ehr_app", location: ".env:1" });
   // a name that only contains the letters is read as before
   assert.deepEqual(read([[".env", `CONTEST_DATABASE_URL=${URL_OF("ehr_app")}\n`]]), { role_name: "ehr_app", location: ".env:1" });
 });
