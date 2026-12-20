@@ -55,7 +55,14 @@ if (argv[0] === "inspect") {
       }
       await new Promise((ok) => process.stdout.write(`${JSON.stringify({ document: own.document, handlers: own.handlers ?? {} })}\n`, ok));
       return 0;
-    }).then((code) => { process.exitCode = code; }, (error) => { console.error(`custosa inspect: ${error.message}`); process.exitCode = 1; });
+    }).then((code) => code, (error) => { console.error(`custosa inspect: ${error.message}`); return 1; }).then(async (code) => {
+      process.exitCode = code;
+      // Once stdout and stderr are flushed: a rule worker terminated inside a native call would keep node alive until
+      // that call returns, so the command exits past it (rules.mjs exitPastStuckWorkers; T29 C1086).
+      await Promise.all([process.stdout, process.stderr].map((s) => new Promise((ok) => s.write("", ok))));
+      const { exitPastStuckWorkers } = await import("../lib/inspector/rules.mjs");
+      await exitPastStuckWorkers(code);
+    });
   } else if (argv[1] !== "--stdio" || !(argv.length === 2 || (argv.length === 4 && argv[2] === "--root"))) {
     console.error("Usage: custosa inspect --stdio [--root <dir>]\n       custosa inspect --document <dir>\n\n--stdio starts the local inspector as an MCP server over stdin and stdout (your AI assistant starts it; setup registers it).\n--root (or CUSTOSA_PROJECT_ROOT) names the project folder, an absolute path; it takes precedence over the assistant's roots.\n--document prints the fact document for <dir>, built locally without signing in or sending anything.");
     process.exitCode = 2;
