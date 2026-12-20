@@ -110,3 +110,20 @@ test("a cue glued to a value by @ outside a URL still hits", () => {
     assert.ok(cueRules(text).includes("credential_cue"), text);
   }
 });
+
+// C1848 (P3's OBJECT on r1), the twin of core's cases.
+test("C1848 med 1: a cue after a URL's path, query or user still hits", () => {
+  for (const text of ["x://y/a:password@Hunter2!xy", "https://h/p?a:password@Tr0ub4dor&3", "s3://b/k,db:pwd@Pa55w0rd",
+    "x://u@x:password@Hunter2!xy"]) {
+    assert.ok(cueRules(text).includes("credential_cue"), text);
+  }
+  assert.ok(cueRules("x://a:password@Tr0ub4dor!3").includes("user_pass_at_host"));
+});
+
+// The values are built here so no SID sits in the file.
+const HEX32 = "0123456789abcdef" + "0123456789ABCDEF";
+test("C1848 low 1: a version suffix no longer covers a SID whole", () => {
+  for (const text of ["pass-v1-secret.A" + "C" + "9fceb02d0ae598e9" + "5dc970b74767f193", "v1-x.A" + "C" + HEX32]) {
+    assert.ok(cueRules(text).includes("secret_prefix"), text);
+  }
+});
