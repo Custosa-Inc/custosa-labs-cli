@@ -63,8 +63,27 @@ rule:
         - kind: while_statement
         - kind: do_while_statement
         - kind: catch_block
-        - kind: lambda_literal
         - kind: anonymous_function
+        - kind: lambda_literal
+          not:
+            inside:
+              kind: annotated_lambda
+              inside:
+                kind: call_suffix
+                inside:
+                  kind: call_expression
+                  any:
+                  - has:
+                      kind: simple_identifier
+                      regex: ^(apply|also|run|let)$
+                  - has:
+                      kind: call_expression
+                      has:
+                        kind: simple_identifier
+                        regex: ^with$
+                  - has:
+                      kind: navigation_expression
+                      regex: (^|[^?\s])\s*\.\s*(apply|also|run|let)$
 min_engine: 0.39.0
 ---
 id: mobile-screen-privacy.kotlin-generic.screen-capture-local
@@ -134,8 +153,27 @@ rule:
             - kind: while_statement
             - kind: do_while_statement
             - kind: catch_block
-            - kind: lambda_literal
             - kind: anonymous_function
+            - kind: lambda_literal
+              not:
+                inside:
+                  kind: annotated_lambda
+                  inside:
+                    kind: call_suffix
+                    inside:
+                      kind: call_expression
+                      any:
+                      - has:
+                          kind: simple_identifier
+                          regex: ^(apply|also|run|let)$
+                      - has:
+                          kind: call_expression
+                          has:
+                            kind: simple_identifier
+                            regex: ^with$
+                      - has:
+                          kind: navigation_expression
+                          regex: (^|[^?\s])\s*\.\s*(apply|also|run|let)$
   - any:
     - all:
       - all:

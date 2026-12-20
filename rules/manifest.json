@@ -1,5 +1,5 @@
 {
-  "ruleset_id": "2026-12-20.42501a96",
+  "ruleset_id": "2026-12-20.f82e7044",
   "min_engine": "0.45.3",
   "files": [
     {
@@ -364,7 +364,7 @@
     },
     {
       "path": "rules/auth-on-by-default/yaml-generic.yml",
-      "sha256": "7a274c1a9d4c42992be03c361457c4b6382a0e342f2a84be13a6c92270176bc9"
+      "sha256": "05acc8f9c64b04d322a19fbf0a0a0fa9e2d627cfe8ff2d3744df7240ae23d8a8"
     },
     {
       "path": "rules/auth-on-by-default/yaml-spring.yml",
@@ -584,7 +584,7 @@
     },
     {
       "path": "rules/dependency-scanning-ci/yaml-github_actions.yml",
-      "sha256": "977e979020e7d2a91d68cfaf3e551e79b30769f0b44a631fcf60c6fa0cf8bc59"
+      "sha256": "bffad8de1654833708f988c9e943634ee40acaecab7bf28456fc0c7b2dbc5658"
     },
     {
       "path": "rules/edge-function-auth/javascript-supabase.yml",
@@ -904,7 +904,7 @@
     },
     {
       "path": "rules/mobile-screen-privacy/kotlin-generic.yml",
-      "sha256": "6adfcc6cefbca3d511932a33407f528bf60c8e80a308daf050945e2530b05b17"
+      "sha256": "417b79d4c932afc3ac0bfacc1d2fbfea1e881c797bcfab17a9ec91002d301150"
     },
     {
       "path": "rules/mobile-screen-privacy/tsx-expo.yml",
