@@ -272,13 +272,20 @@ test("B1a: a reply's keyed tables reach the text block, and what went out earlie
   const one = findingsText(first);
   assert.ok(one.includes(`hows (a finding's how_id is its key here): {"17":"Read the table's policies."}`), one);
   assert.ok(!one.includes("sent earlier"), one);
-  // a later reply leaves out what the session had: the block names the practice and the indexes the records still name
-  const later = { ...first, practices: [block({}, [finding(17, [4, 9])])], hows: {}, decision_evidence: { 9: { source: "catalog", says: "patients" } } };
+  // a later reply leaves out what the session had, and core names it in texts_earlier (T29-P5-C205 med 2): the text
+  // block carries that line as core sent it
+  const later = { ...first, practices: [block({}, [finding(17, [4, 9])])], hows: {}, decision_evidence: { 9: { source: "catalog", says: "patients" } },
+    texts_earlier: { practices: ["rls-enabled"], decision_evidence: [4], hows: [17] } };
   assert.equal(validateResponse(later), null, JSON.stringify(validateResponse(later)));
   const two = findingsText(later).split("\n");
   assert.ok(two.includes('sent earlier this session, not repeated here (read_findings texts sends any again): '
     + '{"practices":["rls-enabled"],"decision_evidence":[4],"hows":[17]}'), two.join("\n"));
   assert.ok(!two.some((l) => l.startsWith("hows ")), "an empty table says nothing");
+  // core is the one source: a reply with no texts_earlier gets no such line, and a malformed one is refused
+  const { texts_earlier: _, ...bare } = later;
+  assert.ok(!findingsText(bare).includes("sent earlier"));
+  assert.notEqual(validateResponse({ ...later, texts_earlier: { hows: [] } }), null);
+  assert.notEqual(validateResponse({ ...later, texts_earlier: {} }), null);
   // a texts reply: the practice's texts and no records
   const texts = { ...BASE, op: "read", is_fetch_only: true, records: "0 of 1,482", unanswered_ids: [],
     practices: [{ ...block({ guidance: null, reference: null }, []), records: [] }], hows: { 17: "Read the table's policies." } };
