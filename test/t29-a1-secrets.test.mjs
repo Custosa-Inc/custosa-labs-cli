@@ -116,3 +116,54 @@ test("CH-C16-12 (C1837): a literal continued past a backslash line end closes on
   assert.deepEqual(scan("src/a.js", `const a = "abc\\\ndef";\nconst k = ${tail}`), [[3, "stripe-secret-key"]], "later line");
   assert.deepEqual(scan("src/a.js", `const a = "x\\\nconst k = ${tail}`), [[2, "stripe-secret-key"]], "P5 unclosed");
 });
+
+// P5's OBJECT (T29-P5-C140 med 1): a backslash before a line end joins the two lines, inside one literal (JS, Python,
+// shell double quotes, a JS template) or between two literals (Python's explicit join, shell's adjacent words). The
+// key split there runs as one whole key, so it must be found.
+test("C140 med 1: a key split by a backslash line join gives a finding", () => {
+  const cases = [
+    ["src/a.js", `const k = "${STRIPE}\\\n${STRIPE_TAIL}";\n`, "JS literal"],
+    ["src/a.js", "const k = `" + STRIPE + "\\\n" + STRIPE_TAIL + "`;\n", "JS template"],
+    ["src/a.py", `k = "${STRIPE}\\\n${STRIPE_TAIL}"\n`, "Python literal"],
+    ["src/a.py", `k = "${STRIPE}" \\\n"${STRIPE_TAIL}"\n`, "Python explicit join"],
+    ["run.sh", `K="${STRIPE}\\\n${STRIPE_TAIL}"\n`, "shell literal"],
+    ["run.sh", `K="${STRIPE}"\\\n"${STRIPE_TAIL}"\n`, "shell adjacent words"],
+  ];
+  for (const [path, text, name] of cases) {
+    assert.deepEqual(scan(path, text), [[1, "stripe-secret-key"]], name);
+    assert.deepEqual(scan(path, text.replaceAll("\n", "\r\n")), [[1, "stripe-secret-key"]], `${name} CRLF`);
+  }
+});
+
+test("C140 med 1 controls: half a key across a line join is no finding, and a join with no key stays quiet", () => {
+  assert.deepEqual(scan("src/a.js", `const k = "${STRIPE.slice(0, 12)}\\\nabc";\n`), []);
+  assert.deepEqual(scan("src/a.py", `k = "abc" \\\n"def"\n`), []);
+  assert.deepEqual(scan("run.sh", `echo "a long line \\\nthat goes on"\n`), []);
+});
+
+// P5's OBJECT (T29-P5-C140 med 2): a secret name glued to a prefix with no lowercase-to-capital hump.
+test("C140 med 2: a glued secret name with no camelCase hump gives a finding", () => {
+  for (const name of ["appjwtsecret", "APPJWTSECRET", "APPJwtSecret", "APIJwtSecret", "DBSecretKey", "HMACSecretKey",
+    "myappsecretkey", "MYAPPSECRETKEY", "xsessionsecret"]) {
+    const found = scan("src/a.ts", `const ${name} = "${SECRET}";\n`);
+    assert.equal(found.length, 1, `${name}: ${JSON.stringify(found)}`);
+    assert.equal(found[0][0], 1, name);
+    assert.match(found[0][1], /^generic-(?:app|named)-secret$/, name);
+    assert.equal(scan("config/app.yml", `${name}: ${SECRET}\n`).length, 1, `${name} in YAML`);
+  }
+});
+
+test("C140 med 2 controls: names that are no secret, public ones and code values stay quiet", () => {
+  for (const name of ["secretary", "secretName", "SECRET_PLACEHOLDER", "publicJwtSecret", "PUBLICJwtSecret",
+    "NEXTPUBLICSecretKey"]) {
+    assert.deepEqual(scan("src/a.ts", `const ${name} = "${SECRET}";\n`), [], name);
+  }
+  for (const name of ["appjwtsecret", "DBSecretKey"]) {
+    assert.deepEqual(scan("src/a.ts", `const c = { ${name}: process.env.APP_JWT_SECRET_VALUE };\n`), [], `${name} code`);
+    assert.deepEqual(scan("src/a.ts", `const ${name} = "${"x".repeat(32)}";\n`), [], `${name} low entropy`);
+  }
+  // the names generic-app-secret reads at a word start stay its own
+  for (const name of ["APP_JWT_SECRET", "jwtSecret", "secret_key"]) {
+    assert.deepEqual(scan("src/a.ts", `const ${name} = "${SECRET}";\n`), [[1, "generic-app-secret"]], name);
+  }
+});
