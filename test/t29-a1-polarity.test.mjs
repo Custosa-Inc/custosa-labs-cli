@@ -279,3 +279,25 @@ test("r3: CASE and COALESCE are mapped only where the values that pass are known
   for (const using of guard) assert.equal(fields(using).owner_using, true, using);
   for (const using of notRead) assert.equal(fields(using).owner_using, "not_read", using);
 });
+
+/* r4 (P5 T29-P5-C145): in EXISTS the token scan missed a function around the caller's test, IN after it, and an IN or
+ * ANY list holding the caller beside a member column: each passes every member, so each reads not_read. */
+const MEMBER_DOC = (filter) => `(EXISTS ( SELECT 1 FROM members m WHERE ((m.doc_id = docs.id) AND ${filter})))`;
+
+test("r4: an EXISTS membership whose caller test sits in a function, before IN, or in a self-including list is not_read", () => {
+  for (const filter of ["GREATEST((m.user_id = auth.uid()), true)", "((m.user_id = auth.uid()) IN (true, false))",
+    "(m.user_id IN (auth.uid(), m.user_id))", "(m.user_id = ANY (ARRAY[auth.uid(), m.user_id]))",
+    "LEAST((m.user_id = auth.uid()), (m.org_id = docs.org_id))", "(m.user_id IN (m.user_id, auth.uid()))",
+    "(m.user_id = ANY (ARRAY[m.invited_by, auth.uid()]))"]) {
+    assert.deepEqual(usingBranches(MEMBER_DOC(filter), "docs"), ["not_read"], filter);
+  }
+});
+
+test("r4 controls: a caller in a plain IN or ANY list, or functions with no test inside, stay member_row", () => {
+  for (const filter of ["(m.user_id IN (auth.uid()))", "(m.user_id = ANY (ARRAY[auth.uid()]))",
+    "(m.user_id = ANY (ARRAY[auth.uid(), '00000000-0000-0000-0000-000000000000'::uuid]))",
+    "(m.user_id = auth.uid()) AND (lower(m.role) = 'admin'::text)",
+    "(m.user_id = auth.uid()) AND (m.expires_at > now())"]) {
+    assert.deepEqual(usingBranches(MEMBER_DOC(filter), "docs"), ["member_row"], filter);
+  }
+});
