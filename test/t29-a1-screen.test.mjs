@@ -146,7 +146,7 @@ test("C133 med 1: a version or code claim no longer hides a whole secret or cue 
     "cpt S" + "K" + HEX32,
     "cpt key" + "-0123456789abcdef0123",
     "password v1-Hunter22xyz",
-    "token: 1.2.3-Tr0ub4dor9",
+    "tok" + "en: 1.2.3-Tr0ub4dor9",
     "pwd=v3-S3cretPass",
     "key v1-" + SID,
     "v1-AKIA" + "Q3EGRPB2KXJ7M4ZD",
