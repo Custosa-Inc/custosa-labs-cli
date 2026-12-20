@@ -20,7 +20,29 @@ const argv = process.argv.slice(2);
 if (argv[0] === "inspect") {
   // Stdout belongs to the protocol: anything printed by mistake goes to stderr instead.
   console.log = console.info = console.debug = console.error;
-  if (argv.length === 3 && argv[1] === "--document") {
+  if (argv.length === 3 && argv[1] === "--document" && !(process.env.CUSTOSA_DOCUMENT_CHILD === "1" && process.send)) {
+    // The document is built in a child process (the code below, started again with an IPC channel), and this process
+    // only waits for it. A rule worker terminated at its time limit inside a native parse or match can't be stopped,
+    // and Node waits for every worker thread before the process exits (process.exit() included), so the command would
+    // hang until that call returns: minutes on a large minified bundle (T29 C1086). The child sends its exit code once
+    // its result or refusal is flushed; this process then kills it and exits with that code. stdout and stderr are
+    // inherited, so the printed bytes are the child's own. If the child exits first, its code is passed on.
+    Promise.all([import("node:child_process"), import("node:url")]).then(([{ spawn }, { fileURLToPath }]) => {
+      const child = spawn(process.execPath, [...process.execArgv, fileURLToPath(import.meta.url), ...argv],
+        { stdio: ["ignore", "inherit", "inherit", "ipc"], env: { ...process.env, CUSTOSA_DOCUMENT_CHILD: "1" } });
+      let reported = null;
+      child.on("message", (m) => {
+        if (reported === null && Number.isInteger(m?.exitCode)) { reported = m.exitCode; child.kill("SIGKILL"); }
+      });
+      child.on("error", (error) => { console.error(`custosa inspect: ${error.message}`); process.exitCode = 1; });
+      child.on("exit", (code) => { process.exitCode = reported ?? (Number.isInteger(code) ? code : 1); });
+      // Stopped from outside (a timeout, Ctrl-C to this process alone): the child goes too, then the same signal ends
+      // this process as it would have.
+      for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) {
+        process.once(sig, () => { child.kill("SIGKILL"); process.kill(process.pid, sig); });
+      }
+    });
+  } else if (argv.length === 3 && argv[1] === "--document") {
     // custosa inspect --document <dir>: the fact document for one checkout, built locally (no sign-in, no network: the
     // catalog and platform collectors are not_run), printed as {document, handlers} on stdout. handlers is the LOCAL
     // map from handler id to {path, name, line, column}; it is printed here only and never sent to the evaluator.
@@ -55,7 +77,12 @@ if (argv[0] === "inspect") {
       }
       await new Promise((ok) => process.stdout.write(`${JSON.stringify({ document: own.document, handlers: own.handlers ?? {} })}\n`, ok));
       return 0;
-    }).then((code) => { process.exitCode = code; }, (error) => { console.error(`custosa inspect: ${error.message}`); process.exitCode = 1; });
+    }).then((code) => code, (error) => { console.error(`custosa inspect: ${error.message}`); return 1; }).then((code) => {
+      process.exitCode = code;
+      // The child of the wrapper above: once stdout and stderr are flushed, report the code and let the parent end it.
+      Promise.all([process.stdout, process.stderr].map((s) => new Promise((ok) => s.write("", ok))))
+        .then(() => process.send({ exitCode: code }, () => process.disconnect()));
+    });
   } else if (argv[1] !== "--stdio" || !(argv.length === 2 || (argv.length === 4 && argv[2] === "--root"))) {
     console.error("Usage: custosa inspect --stdio [--root <dir>]\n       custosa inspect --document <dir>\n\n--stdio starts the local inspector as an MCP server over stdin and stdout (your AI assistant starts it; setup registers it).\n--root (or CUSTOSA_PROJECT_ROOT) names the project folder, an absolute path; it takes precedence over the assistant's roots.\n--document prints the fact document for <dir>, built locally without signing in or sending anything.");
     process.exitCode = 2;
