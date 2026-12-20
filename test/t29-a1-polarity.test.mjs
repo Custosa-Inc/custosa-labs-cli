@@ -297,7 +297,9 @@ test("r4 controls: a caller in a plain IN or ANY list, or functions with no test
   for (const filter of ["(m.user_id IN (auth.uid()))", "(m.user_id = ANY (ARRAY[auth.uid()]))",
     "(m.user_id = ANY (ARRAY[auth.uid(), '00000000-0000-0000-0000-000000000000'::uuid]))",
     "(m.user_id = auth.uid()) AND (lower(m.role) = 'admin'::text)",
-    "(m.user_id = auth.uid()) AND (m.expires_at > now())"]) {
+    "(m.user_id = auth.uid()) AND (m.expires_at > now())",
+    "(m.user_id = auth.uid()) AND (m.status IN ('active'::text, 'invited'::text))",
+    "(m.user_id = auth.uid()) AND (m.org_id IN ( SELECT o.id FROM orgs o WHERE (o.active = true)))"]) {
     assert.deepEqual(usingBranches(MEMBER_DOC(filter), "docs"), ["member_row"], filter);
   }
 });
