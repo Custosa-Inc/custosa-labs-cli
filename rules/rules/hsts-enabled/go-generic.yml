@@ -3,7 +3,7 @@
 
 # redirect-go: http.ListenAndServe(addr, h) whose handler is http.RedirectHandler to an https:// URL, or an inline
 # http.HandlerFunc whose only statement is http.Redirect to https://. Evidence: the redirect piece, and the server
-# counts 0.
+# counts 0 (server-redirect-only).
 id: hsts-enabled.go-generic.redirect-go
 practice_id: hsts-enabled
 language: go
@@ -24,7 +24,7 @@ rule:
 min_engine: 0.45.3
 ---
 # redirect-autocert: http.ListenAndServe(addr, m.HTTPHandler(nil)) where m is bound in the file to an
-# autocert.Manager. Evidence: the redirect piece, and the server counts 0.
+# autocert.Manager. Evidence: the redirect piece, and the server counts 0 (server-redirect-only).
 id: hsts-enabled.go-generic.redirect-autocert
 practice_id: hsts-enabled
 language: go
@@ -89,6 +89,83 @@ rule:
         pattern: $M = autocert.Manager{$$$}
 min_engine: 0.45.3
 ---
+# server-redirect-only: the same http.ListenAndServe call redirect-go or redirect-autocert marks: a redirect-only
+# server, which the function counts 0 (app-server leaves it out).
+id: hsts-enabled.go-generic.server-redirect-only
+practice_id: hsts-enabled
+language: go
+frameworks:
+- generic
+kind: evidence
+rule:
+  any:
+  - kind: call_expression
+    pattern: http.ListenAndServe($ADDR, $H)
+    has:
+      field: arguments
+      has:
+        any:
+        - kind: call_expression
+          regex: ^http\.RedirectHandler\(\s*(\"|`)https://
+        - kind: call_expression
+          regex: ^http\.HandlerFunc\(\s*func\s*\([^)]*\)\s*\{\s*http\.Redirect\(\s*\w+\s*,\s*\w+\s*,\s*\"https://[^\"]*\"(\s*\+\s*[\w.()]+)*\s*,\s*[\w.]+\s*\)\s*\}\s*\)$
+  - any:
+    - kind: call_expression
+      pattern: http.ListenAndServe($ADDR, $M.HTTPHandler(nil))
+      inside:
+        stopBy: end
+        kind: source_file
+        has:
+          stopBy: end
+          kind: short_var_declaration
+          pattern: $M := &autocert.Manager{$$$}
+    - kind: call_expression
+      pattern: http.ListenAndServe($ADDR, $M.HTTPHandler(nil))
+      inside:
+        stopBy: end
+        kind: source_file
+        has:
+          stopBy: end
+          kind: var_declaration
+          pattern: var $M = &autocert.Manager{$$$}
+    - kind: call_expression
+      pattern: http.ListenAndServe($ADDR, $M.HTTPHandler(nil))
+      inside:
+        stopBy: end
+        kind: source_file
+        has:
+          stopBy: end
+          kind: assignment_statement
+          pattern: $M = &autocert.Manager{$$$}
+    - kind: call_expression
+      pattern: http.ListenAndServe($ADDR, $M.HTTPHandler(nil))
+      inside:
+        stopBy: end
+        kind: source_file
+        has:
+          stopBy: end
+          kind: short_var_declaration
+          pattern: $M := autocert.Manager{$$$}
+    - kind: call_expression
+      pattern: http.ListenAndServe($ADDR, $M.HTTPHandler(nil))
+      inside:
+        stopBy: end
+        kind: source_file
+        has:
+          stopBy: end
+          kind: var_declaration
+          pattern: var $M = autocert.Manager{$$$}
+    - kind: call_expression
+      pattern: http.ListenAndServe($ADDR, $M.HTTPHandler(nil))
+      inside:
+        stopBy: end
+        kind: source_file
+        has:
+          stopBy: end
+          kind: assignment_statement
+          pattern: $M = autocert.Manager{$$$}
+min_engine: 0.45.3
+---
 # app-construction: a call that makes an app: in JS and TS express(), require('express')(), new Koa(), new Hono(), new
 # Elysia(), fastify(), NestFactory.create, polka(), feathers(), createApp() from h3, connect() from connect; in Go
 # gin.Default(), gin.New(), echo.New(), fiber.New(), chi.NewRouter(), mux.NewRouter(), http.NewServeMux(); in Java
@@ -110,7 +187,8 @@ min_engine: 0.45.3
 ---
 # app-server: a call that serves: in JS and TS createServer or createSecureServer (bare or a member), Bun.serve,
 # Deno.serve, serve() from @hono/node-server; in Go, on any receiver: ListenAndServe, ListenAndServeTLS, Serve or
-# ServeTLS (http., fasthttp., or a server value). Evidence the function counts, 0 for a redirect-only one.
+# ServeTLS (http., fasthttp., or a server value), but not a redirect-only one (server-redirect-only). Evidence the
+# function counts.
 id: hsts-enabled.go-generic.app-server
 practice_id: hsts-enabled
 language: go
@@ -123,4 +201,71 @@ rule:
     field: function
     kind: selector_expression
     regex: \.(ListenAndServe|ListenAndServeTLS|Serve|ServeTLS)$
+  not:
+    any:
+    - kind: call_expression
+      pattern: http.ListenAndServe($ADDR, $H)
+      has:
+        field: arguments
+        has:
+          any:
+          - kind: call_expression
+            regex: ^http\.RedirectHandler\(\s*(\"|`)https://
+          - kind: call_expression
+            regex: ^http\.HandlerFunc\(\s*func\s*\([^)]*\)\s*\{\s*http\.Redirect\(\s*\w+\s*,\s*\w+\s*,\s*\"https://[^\"]*\"(\s*\+\s*[\w.()]+)*\s*,\s*[\w.]+\s*\)\s*\}\s*\)$
+    - any:
+      - kind: call_expression
+        pattern: http.ListenAndServe($ADDR, $M.HTTPHandler(nil))
+        inside:
+          stopBy: end
+          kind: source_file
+          has:
+            stopBy: end
+            kind: short_var_declaration
+            pattern: $M := &autocert.Manager{$$$}
+      - kind: call_expression
+        pattern: http.ListenAndServe($ADDR, $M.HTTPHandler(nil))
+        inside:
+          stopBy: end
+          kind: source_file
+          has:
+            stopBy: end
+            kind: var_declaration
+            pattern: var $M = &autocert.Manager{$$$}
+      - kind: call_expression
+        pattern: http.ListenAndServe($ADDR, $M.HTTPHandler(nil))
+        inside:
+          stopBy: end
+          kind: source_file
+          has:
+            stopBy: end
+            kind: assignment_statement
+            pattern: $M = &autocert.Manager{$$$}
+      - kind: call_expression
+        pattern: http.ListenAndServe($ADDR, $M.HTTPHandler(nil))
+        inside:
+          stopBy: end
+          kind: source_file
+          has:
+            stopBy: end
+            kind: short_var_declaration
+            pattern: $M := autocert.Manager{$$$}
+      - kind: call_expression
+        pattern: http.ListenAndServe($ADDR, $M.HTTPHandler(nil))
+        inside:
+          stopBy: end
+          kind: source_file
+          has:
+            stopBy: end
+            kind: var_declaration
+            pattern: var $M = autocert.Manager{$$$}
+      - kind: call_expression
+        pattern: http.ListenAndServe($ADDR, $M.HTTPHandler(nil))
+        inside:
+          stopBy: end
+          kind: source_file
+          has:
+            stopBy: end
+            kind: assignment_statement
+            pattern: $M = autocert.Manager{$$$}
 min_engine: 0.45.3
