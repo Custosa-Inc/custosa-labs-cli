@@ -90,6 +90,15 @@ rule:
     - has:
         field: alias
         kind: identifier
+  - kind: pair_pattern
+    all:
+    - has:
+        field: key
+        kind: property_identifier
+        regex: ^(usePreventScreenCapture|preventScreenCaptureAsync)$
+    - has:
+        field: value
+        kind: identifier
 min_engine: 0.39.0
 ---
 id: mobile-screen-privacy.typescript-expo.capture-released

@@ -2,8 +2,8 @@
 # never this file. The practice function reads the pieces by name: header-<form> and redirect-<form> (NAMING.md).
 
 # header-django: SECURE_HSTS_SECONDS = an integer of at least 31536000 at module level in an allowlisted settings
-# file, with SecurityMiddleware in a literal MIDDLEWARE list and a literal SECURE_PROXY_SSL_HEADER tuple in the same
-# file. Evidence: the header piece.
+# file, with SecurityMiddleware in a literal MIDDLEWARE list and a literal SECURE_PROXY_SSL_HEADER tuple of two
+# strings in the same file. Evidence: the header piece.
 id: hsts-enabled.python-generic.header-django
 practice_id: hsts-enabled
 language: python
@@ -61,6 +61,7 @@ rule:
         - has:
             field: right
             kind: tuple
+            regex: ^\(\s*['\"][^'\"]+['\"]\s*,\s*['\"][^'\"]+['\"]\s*,?\s*\)$
         inside:
           kind: expression_statement
           inside:
@@ -125,6 +126,7 @@ rule:
         - has:
             field: right
             kind: tuple
+            regex: ^\(\s*['\"][^'\"]+['\"]\s*,\s*['\"][^'\"]+['\"]\s*,?\s*\)$
         inside:
           kind: expression_statement
           inside:
@@ -293,9 +295,9 @@ rule:
 min_engine: 0.45.3
 ---
 # short-max-age: an HSTS age below a year, as a literal: helmet's maxAge, a Strict-Transport-Security value in a
-# next.config entry, a header call or vercel.json; Rails ssl_options hsts: { expires: } in production.rb or
-# application.rb; Django SECURE_HSTS_SECONDS in an allowlisted settings file; a Traefik headers middleware's
-# stsSeconds; an ingress ConfigMap's hsts-max-age. Fail.
+# next.config entry, a header call or vercel.json (max-age in any case, or named twice); Rails ssl_options hsts: {
+# expires: } in production.rb or application.rb; Django SECURE_HSTS_SECONDS in an allowlisted settings file; a Traefik
+# headers middleware's stsSeconds; an ingress ConfigMap's hsts-max-age. Fail.
 id: hsts-enabled.python-generic.short-max-age
 practice_id: hsts-enabled
 language: python
@@ -322,8 +324,8 @@ rule:
 min_engine: 0.45.3
 ---
 # hsts-off: HSTS turned off: helmet({ hsts: false }) or helmet({ strictTransportSecurity: false }); Rails ssl_options
-# hsts: false in production.rb or application.rb; Django SECURE_HSTS_SECONDS = 0 in an allowlisted settings file; a
-# Traefik headers middleware's stsSeconds: 0; hsts: "false" in an ingress ConfigMap's data. Fail.
+# hsts: false (or :hsts => false) in production.rb or application.rb; Django SECURE_HSTS_SECONDS = 0 in an allowlisted
+# settings file; a Traefik headers middleware's stsSeconds: 0; hsts: "false" in an ingress ConfigMap's data. Fail.
 id: hsts-enabled.python-generic.hsts-off
 practice_id: hsts-enabled
 language: python
@@ -385,8 +387,28 @@ rule:
       regex: \.execute_from_command_line$
 min_engine: 0.45.3
 ---
+# app-construction-django: get_wsgi_application() or get_asgi_application(), in any .py file. Evidence the function
+# counts as one construction per directory.
+id: hsts-enabled.python-generic.app-construction-django
+practice_id: hsts-enabled
+language: python
+frameworks:
+- generic
+kind: evidence
+rule:
+  kind: call
+  has:
+    field: function
+    any:
+    - kind: identifier
+      regex: ^get_(wsgi|asgi)_application$
+    - kind: attribute
+      regex: \.get_(wsgi|asgi)_application$
+min_engine: 0.45.3
+---
 # header-talisman: Talisman(app, ...) at top level, app bound by the file's one app = Flask(__name__) with only
-# app.config statements between, HSTS on with the default or a year or more. Evidence: the header piece.
+# app.config statements between, no **opts or *args, HSTS on with the default or a year or more. Evidence: the header
+# piece.
 id: hsts-enabled.python-generic.header-talisman
 practice_id: hsts-enabled
 language: python
@@ -417,6 +439,14 @@ rule:
       not:
         kind: module
         regex: (?s)\bFlask\(.*\bFlask\(
+  - not:
+      has:
+        field: arguments
+        kind: argument_list
+        has:
+          any:
+          - kind: dictionary_splat
+          - kind: list_splat
   - any:
     - not:
         has:
@@ -479,6 +509,14 @@ rule:
       not:
         kind: module
         regex: (?s)\bFlask\(.*\bFlask\(
+  - not:
+      has:
+        field: arguments
+        kind: argument_list
+        has:
+          any:
+          - kind: dictionary_splat
+          - kind: list_splat
   - any:
     - not:
         has:

@@ -179,9 +179,9 @@ rule:
 min_engine: 0.45.3
 ---
 # short-max-age: an HSTS age below a year, as a literal: helmet's maxAge, a Strict-Transport-Security value in a
-# next.config entry, a header call or vercel.json; Rails ssl_options hsts: { expires: } in production.rb or
-# application.rb; Django SECURE_HSTS_SECONDS in an allowlisted settings file; a Traefik headers middleware's
-# stsSeconds; an ingress ConfigMap's hsts-max-age. Fail.
+# next.config entry, a header call or vercel.json (max-age in any case, or named twice); Rails ssl_options hsts: {
+# expires: } in production.rb or application.rb; Django SECURE_HSTS_SECONDS in an allowlisted settings file; a Traefik
+# headers middleware's stsSeconds; an ingress ConfigMap's hsts-max-age. Fail.
 id: hsts-enabled.yaml-generic.short-max-age
 practice_id: hsts-enabled
 language: yaml
@@ -275,8 +275,8 @@ rule:
 min_engine: 0.45.3
 ---
 # hsts-off: HSTS turned off: helmet({ hsts: false }) or helmet({ strictTransportSecurity: false }); Rails ssl_options
-# hsts: false in production.rb or application.rb; Django SECURE_HSTS_SECONDS = 0 in an allowlisted settings file; a
-# Traefik headers middleware's stsSeconds: 0; hsts: "false" in an ingress ConfigMap's data. Fail.
+# hsts: false (or :hsts => false) in production.rb or application.rb; Django SECURE_HSTS_SECONDS = 0 in an allowlisted
+# settings file; a Traefik headers middleware's stsSeconds: 0; hsts: "false" in an ingress ConfigMap's data. Fail.
 id: hsts-enabled.yaml-generic.hsts-off
 practice_id: hsts-enabled
 language: yaml

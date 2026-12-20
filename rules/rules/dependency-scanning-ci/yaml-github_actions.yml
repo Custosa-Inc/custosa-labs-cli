@@ -8403,7 +8403,8 @@ rule:
 min_engine: 0.45.3
 ---
 # scan-all: actions/dependency-review-action on every pull request, failing on high or critical (fail-on-severity
-# absent, low, moderate or high). It reads every manifest. Evidence: the scan piece for every ecosystem.
+# absent, low, moderate or high; warn-only absent or false). It reads every manifest. Evidence: the scan piece for
+# every ecosystem.
 id: dependency-scanning-ci.yaml-github_actions.scan-all
 practice_id: dependency-scanning-ci
 language: yaml
@@ -8436,17 +8437,42 @@ rule:
             regex: ^(uses)$
           regex: ^uses\s*:\s*['\"]?actions/dependency-review-action@
   - not:
-      has:
-        kind: block_node
-        has:
-          kind: block_mapping
+      any:
+      - has:
+          kind: block_node
           has:
-            kind: block_mapping_pair
+            kind: block_mapping
             has:
-              field: key
-              kind: flow_node
-              regex: ^(with)$
-            regex: (?m)^\s*fail-on-severity\s*:\s*['\"]?critical['\"]?\s*$
+              kind: block_mapping_pair
+              has:
+                field: key
+                kind: flow_node
+                regex: ^(with)$
+              regex: \bfail-on-severity['\"]?\s*:\s*['\"]?critical\b
+      - all:
+        - has:
+            kind: block_node
+            has:
+              kind: block_mapping
+              has:
+                kind: block_mapping_pair
+                has:
+                  field: key
+                  kind: flow_node
+                  regex: ^(with)$
+                regex: '\bwarn-only[''\"]?\s*:'
+        - not:
+            has:
+              kind: block_node
+              has:
+                kind: block_mapping
+                has:
+                  kind: block_mapping_pair
+                  has:
+                    field: key
+                    kind: flow_node
+                    regex: ^(with)$
+                  regex: (?m)(^[ \t]*|[{,][ \t]*)['\"]?warn-only['\"]?[ \t]*:[ \t]*['\"]?false['\"]?[ \t]*([,}]|#|\r?$)
   - all:
     - not:
         inside:
@@ -8568,8 +8594,9 @@ rule:
 min_engine: 0.45.3
 ---
 # ignores-lockfile: an install that ignores or rewrites the lockfile: a bare npm install, yarn without
-# --frozen-lockfile or --immutable, pip install -r or . without --require-hashes, --no-frozen-lockfile,
-# --package-lock=false, uv lock --upgrade, and bare bun install, uv sync, poetry install and bundle install. Fail.
+# --frozen-lockfile or --immutable, pip install -r or . without --require-hashes in that command,
+# --no-frozen-lockfile, --package-lock=false, uv lock --upgrade, and bare bun install, uv sync, poetry install and
+# bundle install. Fail.
 id: dependency-scanning-ci.yaml-github_actions.ignores-lockfile
 practice_id: dependency-scanning-ci
 language: yaml
@@ -8649,11 +8676,7 @@ rule:
             field: key
             kind: flow_node
             regex: ^(run)$
-          regex: (^|\n|&&|;|\|\||run\s*:\s*[|>]?[-+]?\s*)\s*pip3?\s+install\b[^\n]*(\s-r\s|\s-e\s+\.|\s\.(\s|$))
-          all:
-          - not:
-              kind: block_mapping_pair
-              regex: --require-hashes\b
+          regex: (^|\n|&&|;|\|\||run\s*:\s*[|>]?[-+]?\s*)\s*pip3?(?:[ \t]|\\\r?\n)+install(?:(?:[ \t]|\\\r?\n)+(?:(?:[^\s&;|\\\-'"]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*|['\"](?:(?:[^\s&;|\\\-]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-(?:(?:[^\s&;|\\\-]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-(?:(?:[^\s&;|\\r]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-r(?:(?:[^\s&;|\\e]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-re(?:(?:[^\s&;|\\q]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-req(?:(?:[^\s&;|\\u]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-requ(?:(?:[^\s&;|\\i]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-requi(?:(?:[^\s&;|\\r]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-requir(?:(?:[^\s&;|\\e]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require(?:(?:[^\s&;|\\\-]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require\-(?:(?:[^\s&;|\\h]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require\-h(?:(?:[^\s&;|\\a]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require\-ha(?:(?:[^\s&;|\\s]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require\-has(?:(?:[^\s&;|\\h]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require\-hash(?:(?:[^\s&;|\\e]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require\-hashe(?:(?:[^\s&;|\\s]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?))*?(?:[ \t]|\\\r?\n)+(?:-r(?:[ \t]|\\\r?\n)+(?:(?:[^\s&;|\\\-'"]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*|['\"](?:(?:[^\s&;|\\\-]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-(?:(?:[^\s&;|\\\-]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-(?:(?:[^\s&;|\\r]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-r(?:(?:[^\s&;|\\e]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-re(?:(?:[^\s&;|\\q]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-req(?:(?:[^\s&;|\\u]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-requ(?:(?:[^\s&;|\\i]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-requi(?:(?:[^\s&;|\\r]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-requir(?:(?:[^\s&;|\\e]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require(?:(?:[^\s&;|\\\-]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require\-(?:(?:[^\s&;|\\h]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require\-h(?:(?:[^\s&;|\\a]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require\-ha(?:(?:[^\s&;|\\s]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require\-has(?:(?:[^\s&;|\\h]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require\-hash(?:(?:[^\s&;|\\e]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require\-hashe(?:(?:[^\s&;|\\s]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?)|-e(?:[ \t]|\\\r?\n)+\.(?:[^\s&;|\\]|\\[^\r\n])*|\.)(?:(?:[ \t]|\\\r?\n)+(?:(?:[^\s&;|\\\-'"]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*|['\"](?:(?:[^\s&;|\\\-]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-(?:(?:[^\s&;|\\\-]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-(?:(?:[^\s&;|\\r]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-r(?:(?:[^\s&;|\\e]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-re(?:(?:[^\s&;|\\q]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-req(?:(?:[^\s&;|\\u]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-requ(?:(?:[^\s&;|\\i]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-requi(?:(?:[^\s&;|\\r]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-requir(?:(?:[^\s&;|\\e]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require(?:(?:[^\s&;|\\\-]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require\-(?:(?:[^\s&;|\\h]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require\-h(?:(?:[^\s&;|\\a]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require\-ha(?:(?:[^\s&;|\\s]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require\-has(?:(?:[^\s&;|\\h]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require\-hash(?:(?:[^\s&;|\\e]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require\-hashe(?:(?:[^\s&;|\\s]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?))*[ \t\r]*(?:$|\n|[&;|#])
         - not:
             kind: block_mapping_pair
             regex: ^run\s*:\s*(?:[&!][^\s]*[ \t]+)*(>|[^\s|>#&!][^\n]*\n)
@@ -8663,11 +8686,7 @@ rule:
             field: key
             kind: flow_node
             regex: ^(run)$
-          regex: (&&|;|\|\||^run\s*:\s*(?:[&!][^\s]*[ \t]+)*(>[^\n]*\n)?|\n[ \t\r]*\r?\n)\s*pip3?\s+install\b[^\n]*(\s-r\s|\s-e\s+\.|\s\.(\s|$))
-          all:
-          - not:
-              kind: block_mapping_pair
-              regex: --require-hashes\b
+          regex: (&&|;|\|\||^run\s*:\s*(?:[&!][^\s]*[ \t]+)*(>[^\n]*\n)?|\n[ \t\r]*\r?\n)\s*pip3?(?:[ \t\r]|\\?\n)+install(?:(?:[ \t\r]|\\?\n)+(?:(?:[^\s&;|\\\-'"]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*|['\"](?:(?:[^\s&;|\\\-]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-(?:(?:[^\s&;|\\\-]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-(?:(?:[^\s&;|\\r]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-r(?:(?:[^\s&;|\\e]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-re(?:(?:[^\s&;|\\q]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-req(?:(?:[^\s&;|\\u]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-requ(?:(?:[^\s&;|\\i]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-requi(?:(?:[^\s&;|\\r]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-requir(?:(?:[^\s&;|\\e]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require(?:(?:[^\s&;|\\\-]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require\-(?:(?:[^\s&;|\\h]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require\-h(?:(?:[^\s&;|\\a]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require\-ha(?:(?:[^\s&;|\\s]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require\-has(?:(?:[^\s&;|\\h]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require\-hash(?:(?:[^\s&;|\\e]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require\-hashe(?:(?:[^\s&;|\\s]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?))*?(?:[ \t\r]|\\?\n)+(?:-r(?:[ \t\r]|\\?\n)+(?:(?:[^\s&;|\\\-'"]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*|['\"](?:(?:[^\s&;|\\\-]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-(?:(?:[^\s&;|\\\-]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-(?:(?:[^\s&;|\\r]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-r(?:(?:[^\s&;|\\e]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-re(?:(?:[^\s&;|\\q]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-req(?:(?:[^\s&;|\\u]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-requ(?:(?:[^\s&;|\\i]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-requi(?:(?:[^\s&;|\\r]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-requir(?:(?:[^\s&;|\\e]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require(?:(?:[^\s&;|\\\-]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require\-(?:(?:[^\s&;|\\h]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require\-h(?:(?:[^\s&;|\\a]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require\-ha(?:(?:[^\s&;|\\s]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require\-has(?:(?:[^\s&;|\\h]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require\-hash(?:(?:[^\s&;|\\e]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require\-hashe(?:(?:[^\s&;|\\s]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?)|-e(?:[ \t\r]|\\?\n)+\.(?:[^\s&;|\\]|\\[^\r\n])*|\.)(?:(?:[ \t\r]|\\?\n)+(?:(?:[^\s&;|\\\-'"]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*|['\"](?:(?:[^\s&;|\\\-]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-(?:(?:[^\s&;|\\\-]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-(?:(?:[^\s&;|\\r]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-r(?:(?:[^\s&;|\\e]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-re(?:(?:[^\s&;|\\q]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-req(?:(?:[^\s&;|\\u]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-requ(?:(?:[^\s&;|\\i]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-requi(?:(?:[^\s&;|\\r]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-requir(?:(?:[^\s&;|\\e]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require(?:(?:[^\s&;|\\\-]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require\-(?:(?:[^\s&;|\\h]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require\-h(?:(?:[^\s&;|\\a]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require\-ha(?:(?:[^\s&;|\\s]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require\-has(?:(?:[^\s&;|\\h]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require\-hash(?:(?:[^\s&;|\\e]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?|['\"]?\-\-require\-hashe(?:(?:[^\s&;|\\s]|\\[^\r\n])(?:[^\s&;|\\]|\\[^\r\n])*)?))*(?:\s*$|[ \t\r]*\n[ \t\r]*\n|[ \t\r]*[&;|#])
         - kind: block_mapping_pair
           regex: ^run\s*:\s*(?:[&!][^\s]*[ \t]+)*(>|[^\s|>#&!][^\n]*\n)
     - any:
@@ -8944,9 +8963,9 @@ rule:
 min_engine: 0.45.3
 ---
 # nonblocking-scan: a scanner that can't fail the job: || true, || exit 0 or || :, continue-on-error: true, a
-# critical-only threshold, Trivy without a non-zero exit code, or, under a shell without -e (a shell: template without
-# it, pwsh, powershell, a Windows runner's default), true, :, exit 0 or echo as the run's last command after it (pwsh
-# and powershell: exit 0). Fail.
+# critical-only threshold, dependency-review-action with warn-only: true, Trivy without a non-zero exit code, or,
+# under a shell without -e (a shell: template without it, pwsh, powershell, a Windows runner's default), true, :, exit
+# 0 or echo as the run's last command after it (pwsh and powershell: exit 0). Fail.
 id: dependency-scanning-ci.yaml-github_actions.nonblocking-scan
 practice_id: dependency-scanning-ci
 language: yaml
@@ -9752,17 +9771,29 @@ rule:
               kind: flow_node
               regex: ^(uses)$
             regex: ^uses\s*:\s*['\"]?actions/dependency-review-action@
-    - has:
-        kind: block_node
-        has:
-          kind: block_mapping
+    - any:
+      - has:
+          kind: block_node
           has:
-            kind: block_mapping_pair
+            kind: block_mapping
             has:
-              field: key
-              kind: flow_node
-              regex: ^(with)$
-            regex: (?m)^\s*fail-on-severity\s*:\s*['\"]?critical['\"]?\s*$
+              kind: block_mapping_pair
+              has:
+                field: key
+                kind: flow_node
+                regex: ^(with)$
+              regex: (?m)(^[ \t]*|[{,][ \t]*)['\"]?fail-on-severity['\"]?[ \t]*:[ \t]*['\"]?critical['\"]?[ \t]*([,}]|#|\r?$)
+      - has:
+          kind: block_node
+          has:
+            kind: block_mapping
+            has:
+              kind: block_mapping_pair
+              has:
+                field: key
+                kind: flow_node
+                regex: ^(with)$
+              regex: (?m)(^[ \t]*|[{,][ \t]*)['\"]?warn-only['\"]?[ \t]*:[ \t]*['\"]?true['\"]?[ \t]*([,}]|#|\r?$)
 min_engine: 0.45.3
 ---
 # osv-scanner-run: a step in a workflow that runs on every pull request (no branch or path filter), with no if: and

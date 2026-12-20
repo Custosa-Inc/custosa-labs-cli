@@ -57,6 +57,74 @@ rule:
       any:
       - not:
           kind: program
+          regex: app\.use\(\s*helmet\b
+      - kind: program
+        regex: (^|\n)(const|let|var)\s+helmet\s*=\s*require\(\s*['\"]helmet['\"]\s*\)|(^|\n)import\s+helmet(\s*,\s*\{[^}]*\})?\s+from\s+['\"]helmet['\"]
+        not:
+          has:
+            stopBy: end
+            any:
+            - kind: identifier
+              regex: ^helmet$
+              not:
+                any:
+                - inside:
+                    kind: variable_declarator
+                    field: name
+                    has:
+                      field: value
+                      kind: call_expression
+                      regex: ^require\(\s*['\"]helmet['\"]\s*\)$
+                - inside:
+                    kind: import_clause
+                    inside:
+                      kind: import_statement
+                      has:
+                        field: source
+                        kind: string
+                        regex: ^['\"]helmet['\"]$
+                - inside:
+                    field: function
+                    kind: call_expression
+                    inside:
+                      kind: arguments
+                      inside:
+                        kind: call_expression
+                        has:
+                          field: function
+                          kind: member_expression
+                          regex: ^app\.use$
+                - inside:
+                    field: object
+                    kind: member_expression
+                    inside:
+                      field: function
+                      kind: call_expression
+                      inside:
+                        kind: arguments
+                        inside:
+                          kind: call_expression
+                          has:
+                            field: function
+                            kind: member_expression
+                            regex: ^app\.use$
+                - inside:
+                    field: function
+                    kind: call_expression
+                    pattern: express()
+                    inside:
+                      kind: variable_declarator
+                      regex: ^app\s*=
+            - kind: shorthand_property_identifier
+              regex: ^helmet$
+            - kind: shorthand_property_identifier_pattern
+              regex: ^helmet$
+  - inside:
+      stopBy: end
+      kind: program
+      any:
+      - not:
+          kind: program
           regex: app\.use\(\s*express\b
       - kind: program
         regex: (^|\n)(const|let|var)\s+express\s*=\s*require\(\s*['\"]express['\"]\s*\)|(^|\n)import\s+express(\s*,\s*\{[^}]*\})?\s+from\s+['\"]express['\"]
@@ -441,6 +509,74 @@ rule:
       stopBy: end
       kind: program
       regex: (^|\n)(const|let|var)\s+enforce\s*=\s*require\(\s*['\"]express-sslify['\"]\s*\)|(^|\n)import\s+enforce(\s*,\s*\{[^}]*\})?\s+from\s+['\"]express-sslify['\"]
+  - inside:
+      stopBy: end
+      kind: program
+      any:
+      - not:
+          kind: program
+          regex: app\.use\(\s*enforce\b
+      - kind: program
+        regex: (^|\n)(const|let|var)\s+enforce\s*=\s*require\(\s*['\"]express-sslify['\"]\s*\)|(^|\n)import\s+enforce(\s*,\s*\{[^}]*\})?\s+from\s+['\"]express-sslify['\"]
+        not:
+          has:
+            stopBy: end
+            any:
+            - kind: identifier
+              regex: ^enforce$
+              not:
+                any:
+                - inside:
+                    kind: variable_declarator
+                    field: name
+                    has:
+                      field: value
+                      kind: call_expression
+                      regex: ^require\(\s*['\"]express-sslify['\"]\s*\)$
+                - inside:
+                    kind: import_clause
+                    inside:
+                      kind: import_statement
+                      has:
+                        field: source
+                        kind: string
+                        regex: ^['\"]express-sslify['\"]$
+                - inside:
+                    field: function
+                    kind: call_expression
+                    inside:
+                      kind: arguments
+                      inside:
+                        kind: call_expression
+                        has:
+                          field: function
+                          kind: member_expression
+                          regex: ^app\.use$
+                - inside:
+                    field: object
+                    kind: member_expression
+                    inside:
+                      field: function
+                      kind: call_expression
+                      inside:
+                        kind: arguments
+                        inside:
+                          kind: call_expression
+                          has:
+                            field: function
+                            kind: member_expression
+                            regex: ^app\.use$
+                - inside:
+                    field: function
+                    kind: call_expression
+                    pattern: express()
+                    inside:
+                      kind: variable_declarator
+                      regex: ^app\s*=
+            - kind: shorthand_property_identifier
+              regex: ^enforce$
+            - kind: shorthand_property_identifier_pattern
+              regex: ^enforce$
   - inside:
       stopBy: end
       kind: program
@@ -1225,7 +1361,8 @@ min_engine: 0.45.3
 ---
 # app-server: a call that serves: in JS and TS createServer or createSecureServer (bare or a member), Bun.serve,
 # Deno.serve, serve() from @hono/node-server; in Go, on any receiver: ListenAndServe, ListenAndServeTLS, Serve or
-# ServeTLS (http., fasthttp., or a server value). Evidence the function counts, 0 for a redirect-only one.
+# ServeTLS (http., fasthttp., or a server value), but not a redirect-only one (server-redirect-only). Evidence the
+# function counts.
 id: hsts-enabled.typescript-generic.app-server
 practice_id: hsts-enabled
 language: typescript
@@ -1256,8 +1393,8 @@ rule:
 min_engine: 0.45.3
 ---
 # hsts-off: HSTS turned off: helmet({ hsts: false }) or helmet({ strictTransportSecurity: false }); Rails ssl_options
-# hsts: false in production.rb or application.rb; Django SECURE_HSTS_SECONDS = 0 in an allowlisted settings file; a
-# Traefik headers middleware's stsSeconds: 0; hsts: "false" in an ingress ConfigMap's data. Fail.
+# hsts: false (or :hsts => false) in production.rb or application.rb; Django SECURE_HSTS_SECONDS = 0 in an allowlisted
+# settings file; a Traefik headers middleware's stsSeconds: 0; hsts: "false" in an ingress ConfigMap's data. Fail.
 id: hsts-enabled.typescript-generic.hsts-off
 practice_id: hsts-enabled
 language: typescript
@@ -1294,9 +1431,9 @@ rule:
 min_engine: 0.45.3
 ---
 # short-max-age: an HSTS age below a year, as a literal: helmet's maxAge, a Strict-Transport-Security value in a
-# next.config entry, a header call or vercel.json; Rails ssl_options hsts: { expires: } in production.rb or
-# application.rb; Django SECURE_HSTS_SECONDS in an allowlisted settings file; a Traefik headers middleware's
-# stsSeconds; an ingress ConfigMap's hsts-max-age. Fail.
+# next.config entry, a header call or vercel.json (max-age in any case, or named twice); Rails ssl_options hsts: {
+# expires: } in production.rb or application.rb; Django SECURE_HSTS_SECONDS in an allowlisted settings file; a Traefik
+# headers middleware's stsSeconds; an ingress ConfigMap's hsts-max-age. Fail.
 id: hsts-enabled.typescript-generic.short-max-age
 practice_id: hsts-enabled
 language: typescript
@@ -1414,12 +1551,12 @@ rule:
             field: value
             any:
             - kind: string
-              regex: ^['\"`]([^'\"`;]*;\s*)*max-age=\d+\s*(;[^'\"`]*)?['\"`]$
+              regex: ^(?i:['\"`]([^'\"`;]*;\s*)*max-age=\d+\s*(;[^'\"`]*)?['\"`])$
             - kind: template_string
               not:
                 has:
                   kind: template_substitution
-              regex: ^['\"`]([^'\"`;]*;\s*)*max-age=\d+\s*(;[^'\"`]*)?['\"`]$
+              regex: ^(?i:['\"`]([^'\"`;]*;\s*)*max-age=\d+\s*(;[^'\"`]*)?['\"`])$
     not:
       kind: object
       all:
@@ -1457,12 +1594,54 @@ rule:
               field: value
               any:
               - kind: string
-                regex: ^['\"`]([^'\"`;]*;\s*)*max-age=(3153[6-9]\d{3}|315[4-9]\d{4}|31[6-9]\d{5}|3[2-9]\d{6}|[4-9]\d{7}|[1-9]\d{8,})\s*(;[^'\"`]*)?['\"`]$
+                regex: ^(?i:['\"`]([^'\"`;]*;\s*)*max-age=(3153[6-9]\d{3}|315[4-9]\d{4}|31[6-9]\d{5}|3[2-9]\d{6}|[4-9]\d{7}|[1-9]\d{8,})\s*(;[^'\"`]*)?['\"`])$
               - kind: template_string
                 not:
                   has:
                     kind: template_substitution
-                regex: ^['\"`]([^'\"`;]*;\s*)*max-age=(3153[6-9]\d{3}|315[4-9]\d{4}|31[6-9]\d{5}|3[2-9]\d{6}|[4-9]\d{7}|[1-9]\d{8,})\s*(;[^'\"`]*)?['\"`]$
+                regex: ^(?i:['\"`]([^'\"`;]*;\s*)*max-age=(3153[6-9]\d{3}|315[4-9]\d{4}|31[6-9]\d{5}|3[2-9]\d{6}|[4-9]\d{7}|[1-9]\d{8,})\s*(;[^'\"`]*)?['\"`])$
+  - kind: object
+    all:
+    - has:
+        kind: pair
+        all:
+        - has:
+            field: key
+            any:
+            - kind: property_identifier
+              regex: ^['"]?(key)['"]?$
+            - kind: string
+              regex: ^['"]?(key)['"]?$
+        - has:
+            field: value
+            any:
+            - kind: string
+              regex: (?i)^['\"`]strict-transport-security['\"`]$
+            - kind: template_string
+              not:
+                has:
+                  kind: template_substitution
+              regex: (?i)^['\"`]strict-transport-security['\"`]$
+    - has:
+        kind: pair
+        all:
+        - has:
+            field: key
+            any:
+            - kind: property_identifier
+              regex: ^['"]?(value)['"]?$
+            - kind: string
+              regex: ^['"]?(value)['"]?$
+        - has:
+            field: value
+            any:
+            - kind: string
+              regex: ^(?i:['\"`][^'\"`]*max-age\s*=[^'\"`]*max-age\s*=[^'\"`]*['\"`])$
+            - kind: template_string
+              not:
+                has:
+                  kind: template_substitution
+              regex: ^(?i:['\"`][^'\"`]*max-age\s*=[^'\"`]*max-age\s*=[^'\"`]*['\"`])$
   - kind: call_expression
     has:
       field: arguments
@@ -1472,16 +1651,27 @@ rule:
     - has:
         field: arguments
         kind: arguments
-        regex: ^\(\s*['\"`](?i:strict-transport-security)['\"`]\s*,\s*['\"`]([^'\"`;]*;\s*)*max-age=\d+\s*(;[^'\"`]*)?['\"`]\s*\)$
+        regex: ^\(\s*['\"`](?i:strict-transport-security)['\"`]\s*,\s*(?i:['\"`]([^'\"`;]*;\s*)*max-age=\d+\s*(;[^'\"`]*)?['\"`])\s*\)$
     - not:
         has:
           field: arguments
           kind: arguments
-          regex: ^\(\s*['\"`](?i:strict-transport-security)['\"`]\s*,\s*['\"`]([^'\"`;]*;\s*)*max-age=(3153[6-9]\d{3}|315[4-9]\d{4}|31[6-9]\d{5}|3[2-9]\d{6}|[4-9]\d{7}|[1-9]\d{8,})\s*(;[^'\"`]*)?['\"`]\s*\)$
+          regex: ^\(\s*['\"`](?i:strict-transport-security)['\"`]\s*,\s*(?i:['\"`]([^'\"`;]*;\s*)*max-age=(3153[6-9]\d{3}|315[4-9]\d{4}|31[6-9]\d{5}|3[2-9]\d{6}|[4-9]\d{7}|[1-9]\d{8,})\s*(;[^'\"`]*)?['\"`])\s*\)$
+  - kind: call_expression
+    has:
+      field: arguments
+      kind: arguments
+      regex: ^\(\s*['\"`](?i:strict-transport-security)['\"`]\s*,
+    all:
+    - has:
+        field: arguments
+        kind: arguments
+        regex: ^\(\s*['\"`](?i:strict-transport-security)['\"`]\s*,\s*(?i:['\"`][^'\"`]*max-age\s*=[^'\"`]*max-age\s*=[^'\"`]*['\"`])\s*\)$
 min_engine: 0.45.3
 ---
 # header-next-config: a next.config headers() entry with source /(.*) or /:path* and no has, missing or locale key,
-# setting Strict-Transport-Security with max-age a year or more. Evidence: the header piece (voided by next-output).
+# setting Strict-Transport-Security with max-age a year or more. Evidence: the header piece (voided by
+# next-output-export).
 id: hsts-enabled.typescript-generic.header-next-config
 practice_id: hsts-enabled
 language: typescript
@@ -1560,12 +1750,12 @@ rule:
                     field: value
                     any:
                     - kind: string
-                      regex: ^['\"`]([^'\"`;]*;\s*)*max-age=(3153[6-9]\d{3}|315[4-9]\d{4}|31[6-9]\d{5}|3[2-9]\d{6}|[4-9]\d{7}|[1-9]\d{8,})\s*(;[^'\"`]*)?['\"`]$
+                      regex: ^(?i:['\"`]([^'\"`;]*;\s*)*max-age=(3153[6-9]\d{3}|315[4-9]\d{4}|31[6-9]\d{5}|3[2-9]\d{6}|[4-9]\d{7}|[1-9]\d{8,})\s*(;[^'\"`]*)?['\"`])$
                     - kind: template_string
                       not:
                         has:
                           kind: template_substitution
-                      regex: ^['\"`]([^'\"`;]*;\s*)*max-age=(3153[6-9]\d{3}|315[4-9]\d{4}|31[6-9]\d{5}|3[2-9]\d{6}|[4-9]\d{7}|[1-9]\d{8,})\s*(;[^'\"`]*)?['\"`]$
+                      regex: ^(?i:['\"`]([^'\"`;]*;\s*)*max-age=(3153[6-9]\d{3}|315[4-9]\d{4}|31[6-9]\d{5}|3[2-9]\d{6}|[4-9]\d{7}|[1-9]\d{8,})\s*(;[^'\"`]*)?['\"`])$
   - inside:
       stopBy: end
       any:
@@ -1615,8 +1805,9 @@ rule:
 min_engine: 0.45.3
 ---
 # header-next-middleware: middleware.(ts|js) exporting a straight-line middleware function (no if, switch or
-# conditional, one return) that sets Strict-Transport-Security of a year or more on the response it returns, in a file
-# with no config.matcher. Evidence: the header piece, placed by the function.
+# conditional, &&, ||, ??, try or loop, one return) that sets Strict-Transport-Security of a year or more on the
+# response it returns, in a file with no matcher and no config exported from elsewhere. Evidence: the header piece,
+# placed by the function.
 id: hsts-enabled.typescript-generic.header-next-middleware
 practice_id: hsts-enabled
 language: typescript
@@ -1650,6 +1841,15 @@ rule:
         - kind: if_statement
         - kind: switch_statement
         - kind: ternary_expression
+        - kind: try_statement
+        - kind: for_statement
+        - kind: for_in_statement
+        - kind: while_statement
+        - kind: do_statement
+        - kind: binary_expression
+          regex: '&&|\|\||\?\?'
+        - kind: augmented_assignment_expression
+          regex: (&&|\|\||\?\?)=
   - has:
       stopBy: end
       kind: call_expression
@@ -1657,7 +1857,7 @@ rule:
       has:
         field: arguments
         kind: arguments
-        regex: ^\(\s*['\"`](?i:strict-transport-security)['\"`]\s*,\s*['\"`]([^'\"`;]*;\s*)*max-age=(3153[6-9]\d{3}|315[4-9]\d{4}|31[6-9]\d{5}|3[2-9]\d{6}|[4-9]\d{7}|[1-9]\d{8,})\s*(;[^'\"`]*)?['\"`]\s*\)$
+        regex: ^\(\s*['\"`](?i:strict-transport-security)['\"`]\s*,\s*(?i:['\"`]([^'\"`;]*;\s*)*max-age=(3153[6-9]\d{3}|315[4-9]\d{4}|31[6-9]\d{5}|3[2-9]\d{6}|[4-9]\d{7}|[1-9]\d{8,})\s*(;[^'\"`]*)?['\"`])\s*\)$
   - has:
       field: body
       has:
@@ -1667,9 +1867,15 @@ rule:
       inside:
         stopBy: end
         kind: program
-        has:
-          kind: export_statement
-          regex: (?s)\bconfig\b.*\bmatcher\b
+        any:
+        - kind: program
+          regex: \bmatcher\b
+        - has:
+            kind: export_statement
+            regex: \bconfig\b|^export\s*\*
+            not:
+              kind: export_statement
+              regex: ^export\s+const\s+config\s*=\s*\{
 min_engine: 0.45.3
 ---
 # redirect-next-middleware: middleware.(ts|js) exporting a middleware function whose whole body is the protocol if
@@ -1703,9 +1909,15 @@ rule:
       inside:
         stopBy: end
         kind: program
-        has:
-          kind: export_statement
-          regex: (?s)\bconfig\b.*\bmatcher\b
+        any:
+        - kind: program
+          regex: \bmatcher\b
+        - has:
+            kind: export_statement
+            regex: \bconfig\b|^export\s*\*
+            not:
+              kind: export_statement
+              regex: ^export\s+const\s+config\s*=\s*\{
 min_engine: 0.45.3
 ---
 # local-hsts: Strict-Transport-Security set by a call outside a qualifying middleware (one handler, or under a
@@ -1751,6 +1963,15 @@ rule:
               - kind: if_statement
               - kind: switch_statement
               - kind: ternary_expression
+              - kind: try_statement
+              - kind: for_statement
+              - kind: for_in_statement
+              - kind: while_statement
+              - kind: do_statement
+              - kind: binary_expression
+                regex: '&&|\|\||\?\?'
+              - kind: augmented_assignment_expression
+                regex: (&&|\|\||\?\?)=
         - has:
             stopBy: end
             kind: call_expression
@@ -1758,7 +1979,7 @@ rule:
             has:
               field: arguments
               kind: arguments
-              regex: ^\(\s*['\"`](?i:strict-transport-security)['\"`]\s*,\s*['\"`]([^'\"`;]*;\s*)*max-age=(3153[6-9]\d{3}|315[4-9]\d{4}|31[6-9]\d{5}|3[2-9]\d{6}|[4-9]\d{7}|[1-9]\d{8,})\s*(;[^'\"`]*)?['\"`]\s*\)$
+              regex: ^\(\s*['\"`](?i:strict-transport-security)['\"`]\s*,\s*(?i:['\"`]([^'\"`;]*;\s*)*max-age=(3153[6-9]\d{3}|315[4-9]\d{4}|31[6-9]\d{5}|3[2-9]\d{6}|[4-9]\d{7}|[1-9]\d{8,})\s*(;[^'\"`]*)?['\"`])\s*\)$
         - has:
             field: body
             has:
@@ -1768,9 +1989,15 @@ rule:
             inside:
               stopBy: end
               kind: program
-              has:
-                kind: export_statement
-                regex: (?s)\bconfig\b.*\bmatcher\b
+              any:
+              - kind: program
+                regex: \bmatcher\b
+              - has:
+                  kind: export_statement
+                  regex: \bconfig\b|^export\s*\*
+                  not:
+                    kind: export_statement
+                    regex: ^export\s+const\s+config\s*=\s*\{
   - kind: object
     all:
     - has:
@@ -1841,12 +2068,12 @@ rule:
                       field: value
                       any:
                       - kind: string
-                        regex: ^['\"`]([^'\"`;]*;\s*)*max-age=(3153[6-9]\d{3}|315[4-9]\d{4}|31[6-9]\d{5}|3[2-9]\d{6}|[4-9]\d{7}|[1-9]\d{8,})\s*(;[^'\"`]*)?['\"`]$
+                        regex: ^(?i:['\"`]([^'\"`;]*;\s*)*max-age=(3153[6-9]\d{3}|315[4-9]\d{4}|31[6-9]\d{5}|3[2-9]\d{6}|[4-9]\d{7}|[1-9]\d{8,})\s*(;[^'\"`]*)?['\"`])$
                       - kind: template_string
                         not:
                           has:
                             kind: template_substitution
-                        regex: ^['\"`]([^'\"`;]*;\s*)*max-age=(3153[6-9]\d{3}|315[4-9]\d{4}|31[6-9]\d{5}|3[2-9]\d{6}|[4-9]\d{7}|[1-9]\d{8,})\s*(;[^'\"`]*)?['\"`]$
+                        regex: ^(?i:['\"`]([^'\"`;]*;\s*)*max-age=(3153[6-9]\d{3}|315[4-9]\d{4}|31[6-9]\d{5}|3[2-9]\d{6}|[4-9]\d{7}|[1-9]\d{8,})\s*(;[^'\"`]*)?['\"`])$
     - inside:
         stopBy: end
         any:
@@ -1896,9 +2123,9 @@ rule:
             regex: ^(has|missing|locale)$
 min_engine: 0.45.3
 ---
-# next-output: output: 'export' in next.config: headers() and middleware don't run in a static export. Evidence the
-# function reads to void the Next.js pieces.
-id: hsts-enabled.typescript-generic.next-output
+# next-output-export: output: 'export' in next.config: headers() and middleware don't run in a static export. Evidence
+# the function reads to void the Next.js pieces.
+id: hsts-enabled.typescript-generic.next-output-export
 practice_id: hsts-enabled
 language: typescript
 frameworks:
@@ -1951,15 +2178,110 @@ rule:
               kind: template_substitution
 min_engine: 0.45.3
 ---
-# app-construction-config: the default export of a next, remix, react-router, svelte, nuxt or app config file.
-# Evidence the function counts with app-construction (one per config file).
-id: hsts-enabled.typescript-generic.app-construction-config
+# app-construction-cfg-next: the default export of a next.config file. Evidence the function counts as one
+# construction, paired with the same directory's package.json construction.
+id: hsts-enabled.typescript-generic.app-construction-cfg-next
 practice_id: hsts-enabled
 language: typescript
 frameworks:
 - generic
 kind: evidence
-path_regex: (^|/)(next|remix|react-router|svelte|nuxt|app)\.config\.[cm]?[jt]s$
+path_regex: (^|/)next\.config\.[cm]?[jt]s$
+rule:
+  inside:
+    kind: program
+  any:
+  - kind: export_statement
+    regex: ^export\s+default\b
+  - kind: expression_statement
+    regex: ^module\.exports\s*=
+min_engine: 0.45.3
+---
+# app-construction-cfg-remix: the default export of a remix.config file. Evidence the function counts as one
+# construction, paired with the same directory's package.json construction.
+id: hsts-enabled.typescript-generic.app-construction-cfg-remix
+practice_id: hsts-enabled
+language: typescript
+frameworks:
+- generic
+kind: evidence
+path_regex: (^|/)remix\.config\.[cm]?[jt]s$
+rule:
+  inside:
+    kind: program
+  any:
+  - kind: export_statement
+    regex: ^export\s+default\b
+  - kind: expression_statement
+    regex: ^module\.exports\s*=
+min_engine: 0.45.3
+---
+# app-construction-cfg-rr: the default export of a react-router.config file. Evidence the function counts as one
+# construction, paired with the same directory's package.json construction.
+id: hsts-enabled.typescript-generic.app-construction-cfg-rr
+practice_id: hsts-enabled
+language: typescript
+frameworks:
+- generic
+kind: evidence
+path_regex: (^|/)react-router\.config\.[cm]?[jt]s$
+rule:
+  inside:
+    kind: program
+  any:
+  - kind: export_statement
+    regex: ^export\s+default\b
+  - kind: expression_statement
+    regex: ^module\.exports\s*=
+min_engine: 0.45.3
+---
+# app-construction-cfg-svelte: the default export of a svelte.config file. Evidence the function counts as one
+# construction, paired with the same directory's package.json construction.
+id: hsts-enabled.typescript-generic.app-construction-cfg-svelte
+practice_id: hsts-enabled
+language: typescript
+frameworks:
+- generic
+kind: evidence
+path_regex: (^|/)svelte\.config\.[cm]?[jt]s$
+rule:
+  inside:
+    kind: program
+  any:
+  - kind: export_statement
+    regex: ^export\s+default\b
+  - kind: expression_statement
+    regex: ^module\.exports\s*=
+min_engine: 0.45.3
+---
+# app-construction-cfg-nuxt: the default export of a nuxt.config file. Evidence the function counts as one
+# construction, paired with the same directory's package.json construction.
+id: hsts-enabled.typescript-generic.app-construction-cfg-nuxt
+practice_id: hsts-enabled
+language: typescript
+frameworks:
+- generic
+kind: evidence
+path_regex: (^|/)nuxt\.config\.[cm]?[jt]s$
+rule:
+  inside:
+    kind: program
+  any:
+  - kind: export_statement
+    regex: ^export\s+default\b
+  - kind: expression_statement
+    regex: ^module\.exports\s*=
+min_engine: 0.45.3
+---
+# app-construction-cfg-app: the default export of a app.config file. Evidence the function counts as one construction,
+# paired with the same directory's package.json construction.
+id: hsts-enabled.typescript-generic.app-construction-cfg-app
+practice_id: hsts-enabled
+language: typescript
+frameworks:
+- generic
+kind: evidence
+path_regex: (^|/)app\.config\.[cm]?[jt]s$
 rule:
   inside:
     kind: program
