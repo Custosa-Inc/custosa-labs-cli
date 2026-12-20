@@ -7,41 +7,107 @@ frameworks:
 - react_native
 kind: violation
 rule:
-  kind: pair
-  all:
-  - has:
-      field: key
-      any:
-      - kind: property_identifier
-        regex: ^storage$
-      - kind: string
-        regex: ^["'`]storage["'`]$
-  - any:
+  any:
+  - kind: pair
+    all:
     - has:
-        field: value
-        kind: identifier
-        regex: ^AsyncStorage$
-    - all:
+        field: key
+        any:
+        - kind: property_identifier
+          regex: ^storage$
+        - kind: string
+          regex: ^["'`]storage["'`]$
+    - any:
       - has:
           field: value
           kind: identifier
-          pattern: &id001
-            context: ($S)
-            selector: identifier
-      - inside:
-          kind: program
-          stopBy: end
-          has:
+          regex: ^AsyncStorage$
+      - all:
+        - has:
+            field: value
+            kind: identifier
+            pattern: &id001
+              context: ($S)
+              selector: identifier
+        - inside:
+            kind: program
             stopBy: end
-            kind: variable_declarator
+            has:
+              stopBy: end
+              kind: variable_declarator
+              all:
+              - has:
+                  field: name
+                  kind: identifier
+                  pattern: *id001
+              - has:
+                  field: value
+                  any:
+                  - kind: new_expression
+                    has:
+                      field: constructor
+                      kind: identifier
+                      regex: ^MMKV$
+                  - kind: call_expression
+                    has:
+                      field: function
+                      kind: identifier
+                      regex: ^createMMKV$
+              - not:
+                  has:
+                    stopBy: end
+                    any:
+                    - kind: property_identifier
+                      regex: ^encryptionKey$
+                    - kind: shorthand_property_identifier
+                      regex: ^encryptionKey$
+    - &id002
+      inside:
+        kind: object
+        inside:
+          kind: pair
+          all:
+          - has:
+              field: key
+              any:
+              - kind: property_identifier
+                regex: ^auth$
+              - kind: string
+                regex: ^["'`]auth["'`]$
+          inside:
+            kind: object
+            inside:
+              kind: arguments
+              inside:
+                kind: call_expression
+                has:
+                  field: function
+                  any:
+                  - kind: identifier
+                    regex: ^createClient$
+                  - kind: member_expression
+                    regex: \.\s*createClient$
+  - kind: shorthand_property_identifier
+    regex: ^storage$
+    all:
+    - *id002
+    - inside:
+        kind: program
+        stopBy: end
+        has:
+          stopBy: end
+          any:
+          - kind: variable_declarator
             all:
             - has:
                 field: name
                 kind: identifier
-                pattern: *id001
+                regex: ^storage$
             - has:
                 field: value
                 any:
+                - kind: identifier
+                  regex: ^AsyncStorage$
                 - kind: new_expression
                   has:
                     field: constructor
@@ -60,31 +126,17 @@ rule:
                     regex: ^encryptionKey$
                   - kind: shorthand_property_identifier
                     regex: ^encryptionKey$
-  - inside:
-      kind: object
-      inside:
-        kind: pair
-        all:
-        - has:
-            field: key
-            any:
-            - kind: property_identifier
-              regex: ^auth$
-            - kind: string
-              regex: ^["'`]auth["'`]$
-        inside:
-          kind: object
-          inside:
-            kind: arguments
-            inside:
-              kind: call_expression
-              has:
-                field: function
-                any:
-                - kind: identifier
-                  regex: ^createClient$
-                - kind: member_expression
-                  regex: \.\s*createClient$
+          - kind: import_statement
+            all:
+            - has:
+                field: source
+                kind: string
+                regex: ^["'`]@react-native-async-storage/async-storage["'`]$
+            - has:
+                kind: import_clause
+                has:
+                  kind: identifier
+                  regex: ^storage$
 min_engine: 0.39.0
 ---
 id: mobile-keychain-storage.typescript-react_native.token-async
