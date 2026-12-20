@@ -17,7 +17,7 @@ const BASE = { goal: "check", session: "ps_" + "a".repeat(22), ledger: LEDGER, c
   next_step: "3 of 3 records have no answer.", correlation_id: "corr_12345678" };
 const FINDING = { object_id: "rls-enabled@public.patients", state: "needs_review", grade: "E2", reason: "collector_failed",
   objects: ["public.patients"], evidence: [{ source: "rule", id: "rls-enabled.sql", location: "db/schema.sql:4" }], how_id: 0 };
-const detail = (line) => ({ ...BASE, op: "read", is_fetch_only: true, records: "1 of 3", hows: ["A person checks it."],
+const detail = (line) => ({ ...BASE, op: "read", is_fetch_only: true, records: "1 of 3", hows: { 0: "A person checks it." },
   practices: [{ practice_id: "rls-enabled", title: "RLS on patient tables", guidance: null, reference: null,
     answer_codes: { problem: ["control_missing"], ok: ["control_at"], not_applicable: ["not_used"] },
     records: [{ id: "rls-enabled@public.patients", place: "public.patients", state: "needs_review", severity: "critical",
