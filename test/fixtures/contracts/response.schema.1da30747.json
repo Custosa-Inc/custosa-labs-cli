@@ -6471,9 +6471,10 @@
           }
         },
         "how_id": {
-          "description": "T29 FO1: the index of this line's how text in the reply's hows.",
+          "description": "T29 FO1: the index of this line's how text in the check's hows table (B1a: the same on every reply of the session); the text is in this reply's hows, or went out earlier in the session.",
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 999999
         },
         "settled_by": {
           "type": "string",
@@ -7200,8 +7201,6 @@
             "required": [
               "practice_id",
               "title",
-              "guidance",
-              "reference",
               "answer_codes",
               "records"
             ],
@@ -7374,7 +7373,7 @@
               },
               "records": {
                 "type": "array",
-                "minItems": 1,
+                "minItems": 0,
                 "maxItems": 40,
                 "items": {
                   "anyOf": [
@@ -7535,9 +7534,11 @@
                       }
                     }
                   ]
-                }
+                },
+                "description": "The practice's records this reply serves; none on a read {\"texts\"} reply (T29 Line B, B1a), which sends only the practice's texts."
               }
-            }
+            },
+            "description": "T29 Line B, B1a (T29-P1-C1090): guidance and reference only when this session has not had them for its last check; read {\"texts\": {\"practices\": [...]}} sends them again."
           }
         },
         "unanswered_ids": {
@@ -7739,51 +7740,93 @@
           }
         },
         "decision_evidence": {
-          "description": "T29 FO1 (T29-P1-C1009): each distinct decision evidence item of this reply's findings, once; a finding's decision.evidence names them by index.",
-          "type": "array",
-          "maxItems": 20000,
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "source",
-              "says"
-            ],
-            "properties": {
-              "source": {
-                "type": "string",
-                "enum": [
-                  "rule",
-                  "catalog",
-                  "platform",
-                  "secret",
-                  "answer",
-                  "collector"
-                ]
-              },
-              "says": {
-                "anyOf": [
-                  {
-                    "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/rule_id"
-                  },
-                  {
-                    "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/identifier"
-                  }
-                ]
-              },
-              "at": {
-                "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/location"
+          "description": "T29 FO1 (T29-P1-C1009), B1a (T29-P1-C1090): the decision evidence items this reply's findings name that this session has not had for its last check, each once, keyed by its index in the check's table, which is the same on every reply; a finding's decision.evidence names them by that index. One the session had is named only; read {\"texts\": {\"decision_evidence\": [...]}} sends it again.",
+          "type": "object",
+          "maxProperties": 20000,
+          "additionalProperties": false,
+          "patternProperties": {
+            "^(0|[1-9][0-9]{0,5})$": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "source",
+                "says"
+              ],
+              "properties": {
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "rule",
+                    "catalog",
+                    "platform",
+                    "secret",
+                    "answer",
+                    "collector"
+                  ]
+                },
+                "says": {
+                  "anyOf": [
+                    {
+                      "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/rule_id"
+                    },
+                    {
+                      "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/identifier"
+                    }
+                  ]
+                },
+                "at": {
+                  "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/location"
+                }
               }
             }
           }
         },
         "hows": {
-          "description": "T29 FO1 (T29-P1-C1009): each distinct how text of this reply's findings, once; a finding's how_id names one by index.",
-          "type": "array",
-          "maxItems": 20000,
-          "items": {
-            "type": "string",
-            "maxLength": 2000
+          "description": "T29 FO1 (T29-P1-C1009), B1a (T29-P1-C1090): the how texts this reply's findings name that this session has not had for its last check, each once, keyed by its index in the check's table; a finding's how_id names one by that index. read {\"texts\": {\"hows\": [...]}} sends one again.",
+          "type": "object",
+          "maxProperties": 20000,
+          "additionalProperties": false,
+          "patternProperties": {
+            "^(0|[1-9][0-9]{0,5})$": {
+              "type": "string",
+              "maxLength": 2000
+            }
+          }
+        },
+        "texts_earlier": {
+          "description": "T29-P5-C205 med 2 (T29-P1-C1095): what this reply refers to but does not carry, because an earlier reply of this session sent it: practices whose block here has no guidance and reference, and the decision_evidence and hows indexes its findings name. A list only when it holds anything, and the key only when one does. read {\"texts\": {\"practices\", \"decision_evidence\", \"hows\"}} sends any of them again. A text left out is never a text that does not exist.",
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "practices": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 200,
+              "items": {
+                "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/practice_id"
+              }
+            },
+            "decision_evidence": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20000,
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 999999
+              }
+            },
+            "hows": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20000,
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 999999
+              }
+            }
           }
         },
         "not_listed": {
