@@ -159,3 +159,47 @@ test("NOT EXISTS of a membership and IN of a negated membership are no guard", (
     assert.deepEqual(usingBranches(using, "docs"), ["not_read"], using);
   }
 });
+
+/* r2 (P5 T29-P5-C138): negation parity can't see NULL. A guard reads only when the equality's values that make the
+ * policy true are exactly {true}; NOT (e IS FALSE) also keeps the NULL rows. */
+const E = "(user_id = auth.uid())";
+const OWNER_NULL_KEPT = [
+  `(NOT (${E} IS FALSE))`,
+  `((${E} IS FALSE) IS FALSE)`,
+  `(NOT (${E} IS NOT DISTINCT FROM false))`,
+  `((${E} IS FALSE) = false)`,
+  `((${E} IS FALSE) <> true)`,
+  `((${E} IS FALSE) IS NOT TRUE)`,
+  `(NOT ((${E} IS FALSE) AND (deleted_at IS NULL)))`,
+];
+
+test("r2: an owner equality whose NULL rows also pass reads not_read, not a guard", () => {
+  for (const using of OWNER_NULL_KEPT) {
+    const p = fields(using);
+    assert.equal(p.owner_comparison, "not_read", using);
+    assert.equal(p.owner_using, "not_read", using);
+    assert.notEqual(p.owner_required, true, using);
+  }
+});
+
+test("r2: a tenant equality whose NULL rows also pass is no tenant guard", () => {
+  const p = fields(`(NOT ((tenant_id = ${TENANT}) IS FALSE))`);
+  assert.notEqual(p.tenant_comparison, true);
+  assert.notEqual(p.tenant_using, true);
+  assert.deepEqual(p.tenantColumns, []);
+});
+
+test("r2 controls: tests that pass only the true rows still read as an owner guard", () => {
+  for (const using of [`(NOT (${E} IS NOT TRUE))`, `((${E} = false) IS FALSE)`, `(NOT (${E} IS DISTINCT FROM true))`,
+    `((${E} IS NOT TRUE) IS FALSE)`, `(NOT (NOT ${E}))`]) {
+    const p = fields(using);
+    assert.equal(p.owner_comparison, true, using);
+    assert.equal(p.owner_using, true, using);
+  }
+});
+
+test("r2: an EXISTS membership testing the caller's equality IS NULL or IS UNKNOWN is not_read, never member_row", () => {
+  for (const filter of ["((m.user_id = auth.uid()) IS NULL)", "((m.user_id = auth.uid()) IS UNKNOWN)"]) {
+    assert.deepEqual(usingBranches(MEMBER(filter), "docs"), ["not_read"], filter);
+  }
+});
