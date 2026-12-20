@@ -4,7 +4,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
-import { MatchWorker, loadRules, runRules, toContractNotAnalyzed } from "../lib/inspector/rules.mjs";
+import { MatchWorker, MINIFIED_PARSE_BYTES, MINIFIED_PARSE_LINE, loadRules, minifiedBundle, runRules, toContractNotAnalyzed }
+  from "../lib/inspector/rules.mjs";
 
 const RULES = fileURLToPath(new URL("./fixtures/rules/", import.meta.url));
 const KEY = Buffer.from("0123456789abcdef0123456789abcdef");
@@ -42,4 +43,25 @@ test("A1F10: a minified bundle that runs past its time limit is minified, not ti
   assert.deepEqual(res.analyzedPaths, ["src/client.js"]);
   assert.ok(!res.matches.some((m) => m.path === path), "a file never parsed has no matches");
   assert.deepEqual([res.status, res.reason], ["ok", null]);
+});
+
+test("A1F10: the cap needs both the size and a long line", async () => {
+  const longLine = "a();".repeat(Math.ceil((MINIFIED_PARSE_LINE + 1) / 4));
+  const pad = (line, bytes) => line + "\n" + "b();\n".repeat(Math.ceil((bytes - line.length) / 5));
+  const over = pad(longLine, MINIFIED_PARSE_BYTES + 1);
+  assert.ok(Buffer.byteLength(over) > MINIFIED_PARSE_BYTES);
+  assert.equal(minifiedBundle(over), true, "over the size, with a long first line");
+  assert.equal(minifiedBundle("b();\n".repeat(50_000) + longLine), true, "a long last line counts too");
+  assert.equal(minifiedBundle(longLine + "\n" + "b();\n".repeat(30_000)), false, "a long line under the size parses");
+  assert.equal(minifiedBundle("b();\n".repeat(60_000)), false, "over the size with short lines parses");
+  assert.equal(minifiedBundle("b();".repeat(MINIFIED_PARSE_LINE / 4) + "\n" + "b();\n".repeat(50_000)), false,
+    "a line of exactly MINIFIED_PARSE_LINE characters is not long");
+  // bytes, not characters: 100,001 two-byte letters on one line are over 200,000 bytes
+  assert.equal(minifiedBundle("é".repeat(MINIFIED_PARSE_BYTES / 2 + 1)), true);
+  assert.equal(minifiedBundle("é".repeat(MINIFIED_PARSE_BYTES / 2)), false);
+
+  const res = await runRules([consolePhi], [{ path: "src/big.js", text: over }, { path: "src/long.js", text: "b();\n".repeat(60_000) }],
+    { key: KEY, frameworks: [] });
+  assert.deepEqual(res.notAnalyzed, [{ path: "src/big.js", reason: "minified" }]);
+  assert.deepEqual(res.analyzedPaths, ["src/long.js"]);
 });
