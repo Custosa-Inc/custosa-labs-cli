@@ -34,7 +34,8 @@ test("CH-C14-8: a URL a password broke still names nothing, never a piece of the
   for (const v of [`postgres://ehr_app:${PASSWORD}/x@${HOST}/${DBNAME}`, `postgres://ehr_app:${PASSWORD}?x@${HOST}/${DBNAME}`,
     `postgres://ehr_app:${PASSWORD}#x@${HOST}/${DBNAME}`, `postgres://ehr_app:${PASSWORD}/x@${HOST}/${DBNAME}?user=ehr_app`,
     `postgres://ehr_app:${PASSWORD}?user=postgres@${HOST}/${DBNAME}`, `postgres://ehr_app:${PASSWORD}?user=zz&w@${HOST}/${DBNAME}`,
-    `postgres://ehr_app:${PASSWORD}/a?user=zz@${HOST}/${DBNAME}`, `postgres://${HOST}/x@y/${DBNAME}?user=ehr_app`]) {
+    `postgres://ehr_app:${PASSWORD}/a?user=zz@${HOST}/${DBNAME}`, `postgres://${HOST}/x@y/${DBNAME}?user=ehr_app`,
+    `postgres://ehr_app:p@ss?user=zz@${HOST}`, `postgres://ehr_app:p@${HOST}/${DBNAME}?user=a%40b`]) {
     assert.equal(connectionUser("DATABASE_URL", v), null, v);
   }
 });

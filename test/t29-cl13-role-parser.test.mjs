@@ -104,7 +104,7 @@ test("connectionUser gives null for broken or foreign values, and never echoes t
     "postgres://ehr%ZZapp:{P}@{H}/{D}", "postgres://{H}/{D}?user=%ZZ&password={P}", "postgres://${DB_USER}:{P}@{H}/{D}",
     "postgres://{H}/{D}?user=$DB_USER&password={P}", "mysql://ehr_app:{P}@{H}/{D}", "postgres://{P}",
     "host={H} password={P} dbname={D}", "postgres://ehr_app:{P}?user=postgres@{H}/{D}",
-    "postgres://ehr_app:{P}#user=postgres@{H}/{D}", "postgres://{H}/{D}?user=ehr_app&password={P}@x", `postgres://ehr_app\u0000:{P}@{H}/{D}`, `postgres://${"a".repeat(200_000)}:{P}@{H}/{D}`,
+    "postgres://ehr_app:{P}#user=postgres@{H}/{D}", `postgres://ehr_app\u0000:{P}@{H}/{D}`, `postgres://${"a".repeat(200_000)}:{P}@{H}/{D}`,
     "", "   "]) {
     assert.equal(user("DATABASE_URL", fill(value)), null, value.slice(0, 80));
   }
@@ -181,7 +181,8 @@ test("a libpq string's user is the key user only, never a user= inside another k
 });
 
 test("a ?user= holding @ or / is no role; SQLAlchemy postgresql+driver URLs are read", () => {
-  for (const value of ["postgres://app:p@ss?user=leak@host/db", "postgres://h/d?user=a/b", "postgres://h/d?user=a@b"]) {
+  // T29 A1 CH-C14-8: after a user part only; in a URL with no user part, user@server is a role (t29-a1-config-role)
+  for (const value of ["postgres://app:p@ss?user=leak@host/db", "postgres://h/d?user=a/b", "postgres://app@h/d?user=a@b"]) {
     assert.equal(user("DATABASE_URL", value), null, value);
   }
   for (const scheme of ["postgresql+asyncpg", "postgresql+psycopg2", "postgresql+psycopg", "postgres+pg8000"]) {
