@@ -6,7 +6,8 @@
  *
  * Checks, in order:
  *   1. `custosa --version` prints the installed package.json version;
- *   2. `custosa inspect --stdio` answers initialize and tools/list over stdio, listing check_schema;
+ *   2. `custosa inspect --stdio` answers initialize and tools/list over stdio, and the list's sha256 is the one the
+ *      package ships in lib/inspector/tools-list.sha256 (scripts/tools-list-hash.mjs);
  *   3. a check_schema call on a tiny fixture project, in local-only mode, builds its fact document;
  *   4. `custosa inspect --document <fixture>` builds the same project's document from the command line.
  * Both documents must show the fixture's migrations replayed in the bundled engine: catalog.source "migrations", and
@@ -15,8 +16,12 @@
  *
  * Nothing reaches the network evaluator: every child gets CUSTOSA_INSPECT_LOCAL_ONLY=1, an empty config folder (no
  * sign-in token), and CUSTOSA_EVALUATOR_URL pointing at a closed loopback port, so even a regression that ignored
- * local-only mode would fail locally instead of sending anything. */
+ * local-only mode would fail locally instead of sending anything.
+ *
+ * Fails closed (T29 A1 CH-C26-9): a stdio server that does not exit on the end of its stdin, and has to be killed, is
+ * a failure; so is any failed git step building the fixture. */
 import { spawn, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -74,11 +79,14 @@ function makeFixture() {
     "app.listen(3000);",
     "",
   ].join("\n"));
-  const git = (...args) => spawnSync("git", args, { cwd: dir, encoding: "utf8" });
-  const init = git("init", "-q");
-  if (init.status !== 0) throw new Error(`git init failed: ${init.stderr}`);
-  git("add", "-A");
-  git("-c", "user.name=smoke", "-c", "user.email=smoke@example.invalid", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "fixture");
+  // every step must succeed: a fixture without its commit is not the project the checks below expect
+  const git = (step, ...args) => {
+    const r = spawnSync("git", args, { cwd: dir, encoding: "utf8" });
+    if (r.status !== 0) throw new Error(`git ${step} failed (${r.error?.code ?? r.status ?? r.signal}): ${r.stderr}`);
+  };
+  git("init", "init", "-q");
+  git("add", "add", "-A");
+  git("commit", "-c", "user.name=smoke", "-c", "user.email=smoke@example.invalid", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "fixture");
   return dir;
 }
 
@@ -121,10 +129,16 @@ function stdioSession(cwd) {
     child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id, method, params })}\n`);
   });
   const notify = (method, params) => child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", method, params })}\n`);
+  // A server must exit on its own when stdin ends. One that has to be killed (SIGTERM after 10 s, SIGKILL 5 s
+  // later) is reported as killed, and stdioCheck counts that as a failure.
+  let killed = false;
   const close = () => new Promise((res) => {
-    child.once("exit", (code, signal) => res({ code, signal }));
+    if (child.exitCode !== null || child.signalCode !== null) { res({ code: child.exitCode, signal: child.signalCode, killed }); return; }
+    const timers = [];
+    child.once("exit", (code, signal) => { timers.forEach(clearTimeout); res({ code, signal, killed }); });
     child.stdin.end();
-    setTimeout(() => child.kill(), 10_000).unref();
+    timers.push(setTimeout(() => { killed = true; child.kill(); }, 10_000));
+    timers.push(setTimeout(() => { killed = true; child.kill("SIGKILL"); }, 15_000));
   });
   return { request, notify, close, stderr: () => stderr };
 }
@@ -140,8 +154,12 @@ async function stdioCheck(fixture) {
 
     const list = await s.request("tools/list", {});
     const names = (list.result?.tools ?? []).map((t) => t.name);
+    const digest = list.result ? createHash("sha256").update(JSON.stringify(list.result)).digest("hex") : null;
+    const shipped = shippedToolsDigest();
     if (list.error || !names.includes("check_schema")) fail(`tools/list: ${JSON.stringify(list.error ?? names)}`);
-    else ok(`tools/list: ${names.join(", ")}`);
+    else if (!shipped) fail("tools/list: the package has no readable lib/inspector/tools-list.sha256");
+    else if (digest !== shipped) fail(`tools/list: sha256 ${digest} is not the shipped ${shipped}; tools ${names.join(", ")}`);
+    else ok(`tools/list: ${names.join(", ")} (sha256 ${digest} as shipped)`);
 
     const call = await s.request("tools/call", { name: "check_schema", arguments: { goal: "check" } }, 300_000);
     const text = (call.result?.content ?? []).filter((c) => c.type === "text").map((c) => c.text).join("\n");
@@ -160,8 +178,19 @@ async function stdioCheck(fixture) {
   } catch (err) {
     fail(err.message);
   } finally {
-    const { code, signal } = await s.close();
-    if (code !== 0 && signal !== "SIGTERM") fail(`inspect --stdio exited with ${code ?? signal}; stderr: ${s.stderr().slice(-2000)}`);
+    const { code, signal, killed } = await s.close();
+    if (killed) fail(`inspect --stdio did not exit when its stdin ended and was killed (${code ?? signal}); stderr: ${s.stderr().slice(-2000)}`);
+    else if (code !== 0) fail(`inspect --stdio exited with ${code ?? signal}; stderr: ${s.stderr().slice(-2000)}`);
+  }
+}
+
+/* The tools/list digest the package ships: the 64-hex first field of lib/inspector/tools-list.sha256, or null. */
+function shippedToolsDigest() {
+  try {
+    const m = readFileSync(join(pkgDir, "lib", "inspector", "tools-list.sha256"), "utf8").match(/^([0-9a-f]{64})  tools\/list\r?\n?$/);
+    return m ? m[1] : null;
+  } catch {
+    return null;
   }
 }
 
