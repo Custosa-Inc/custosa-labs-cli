@@ -1,0 +1,161 @@
+/* T29 A1 CH-C12-2: an owner or tenant equality under a negation is never an owner or tenant guard. comparisonOf matched
+ * `user_id = auth.uid()` wherever it sat, so NOT (user_id = auth.uid()) and (user_id = auth.uid()) IS FALSE, which keep
+ * every row but the caller's, read owner_comparison true. Under an odd number of negations (NOT, IS FALSE, IS NOT
+ * TRUE, = false, <> true, IS DISTINCT FROM true), or a test that also keeps NULLs (IS NOT FALSE), it is not_read: fail
+ * closed, never a pass. An even number reads as it would bare, not required (the existing catalog-v2 pin on
+ * NOT (NOT (...)) holds). In a USING branch, an EXISTS membership whose filter holds a negation (NOT, <>, !=,
+ * IS DISTINCT FROM, IS FALSE, = false) is not_read, never member_row. */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { policyFields, usingBranches } from "../lib/inspector/policyexpr.mjs";
+
+const fields = (using, command = "select") => policyFields({ command, using, check: null });
+const TENANT = "((auth.jwt() -> 'app_metadata'::text) ->> 'tenant_id'::text)";
+
+const OWNER_NEGATED = [
+  "(NOT (user_id = auth.uid()))",
+  "((user_id = auth.uid()) IS FALSE)",
+  "((user_id = auth.uid()) = false)",
+  "(false = (user_id = auth.uid()))",
+  "((user_id = auth.uid()) <> true)",
+  "((user_id = auth.uid()) IS NOT TRUE)",
+  "((user_id = auth.uid()) IS NOT FALSE)",
+  "(NOT (NOT (NOT (user_id = auth.uid()))))",
+  "((user_id = auth.uid()) IS DISTINCT FROM true)",
+  "((user_id = auth.uid()) IS DISTINCT FROM false)",
+  "(NOT ((user_id = auth.uid()) IS NOT DISTINCT FROM true))",
+  "((user_id = auth.uid()) IS NULL)",
+  "(NOT ((user_id = auth.uid()) AND (deleted_at IS NULL)))",
+  "(NOT ((user_id = auth.uid()) OR (deleted_at IS NULL)))",
+  "(NOT (user_id IS NOT DISTINCT FROM auth.uid()))",
+  "(NOT (NOT (user_id IS DISTINCT FROM auth.uid())))",
+  "(NOT CASE WHEN (user_id = auth.uid()) THEN true ELSE false END)",
+  "(NOT COALESCE((user_id = auth.uid()), false))",
+  "((deleted_at IS NULL) AND (NOT (user_id = auth.uid())))",
+  "((user_id = ANY (ARRAY[auth.uid()])) IS FALSE)",
+];
+
+for (const using of OWNER_NEGATED) {
+  test(`a negated owner equality is no owner guard: ${using}`, () => {
+    const p = fields(using);
+    assert.notEqual(p.owner_comparison, true);
+    assert.notEqual(p.owner_using, true);
+    assert.notEqual(p.owner_required, true);
+    assert.equal(p.ownerColumn, null);
+    assert.notDeepEqual(usingBranches(using, "docs"), ["owner"]);
+  });
+}
+
+test("NOT, IS FALSE and = false on an owner equality read not_read (fail closed)", () => {
+  for (const using of ["(NOT (user_id = auth.uid()))", "((user_id = auth.uid()) IS FALSE)", "((user_id = auth.uid()) = false)",
+    "((user_id = auth.uid()) IS NOT TRUE)", "((user_id = auth.uid()) IS NOT FALSE)", "(NOT (NOT (NOT (user_id = auth.uid()))))"]) {
+    const p = fields(using);
+    assert.equal(p.owner_comparison, "not_read", using);
+    assert.equal(p.owner_using, "not_read", using);
+  }
+});
+
+test("a negated owner equality in WITH CHECK is no owner check", () => {
+  const p = policyFields({ command: "insert", using: null, check: "(NOT (user_id = auth.uid()))" });
+  assert.notEqual(p.owner_comparison, true);
+  assert.notEqual(p.owner_with_check, true);
+  assert.notEqual(p.owner_required, true);
+});
+
+test("a negated owner equality beside a positive one leaves the positive one: required, not_read stays visible", () => {
+  const p = fields("((user_id = auth.uid()) AND (NOT (editor_id = auth.uid())))");
+  assert.equal(p.owner_comparison, true);
+  assert.equal(p.owner_required, true);
+  assert.equal(p.ownerColumn, null); // a second user relation (the negated one) leaves no single owner column
+});
+
+test("an even number of negations reads as the bare equality, not required", () => {
+  for (const using of ["(NOT (NOT (user_id = auth.uid())))", "((user_id = auth.uid()) = true)", "((user_id = auth.uid()) <> false)",
+    "(NOT ((user_id = auth.uid()) IS FALSE))", "(NOT ((user_id = auth.uid()) IS NOT TRUE))", "(NOT ((user_id = auth.uid()) = false))",
+    "((user_id = auth.uid()) IS NOT DISTINCT FROM true)", "(NOT ((user_id = auth.uid()) IS DISTINCT FROM true))"]) {
+    const p = fields(using);
+    assert.equal(p.owner_comparison, true, using);
+    assert.equal(p.owner_using, true, using);
+    assert.equal(p.owner_required, false, using);
+  }
+  const t = fields(`(NOT (NOT (tenant_id = ${TENANT})))`);
+  assert.equal(t.tenant_comparison, true);
+  assert.equal(t.tenant_required, false);
+});
+
+const TENANT_NEGATED = [
+  `(NOT (tenant_id = ${TENANT}))`,
+  `((tenant_id = ${TENANT}) IS FALSE)`,
+  `((tenant_id = ${TENANT}) = false)`,
+  `((tenant_id = ${TENANT}) IS NOT TRUE)`,
+  `(NOT (NOT (NOT (tenant_id = ${TENANT}))))`,
+  `(NOT (tenant_id = current_setting('request.jwt.claim.tenant_id'::text, true)))`,
+];
+
+for (const using of TENANT_NEGATED) {
+  test(`a negated tenant equality is no tenant guard: ${using}`, () => {
+    const p = fields(using);
+    assert.notEqual(p.tenant_comparison, true);
+    assert.notEqual(p.tenant_using, true);
+    assert.notEqual(p.tenant_required, true);
+    assert.deepEqual(p.tenantColumns, []);
+  });
+}
+
+test("<> and != stay no comparison; NOT of them stays not_read", () => {
+  for (const using of ["(user_id <> auth.uid())", "(user_id != auth.uid())", `(tenant_id <> ${TENANT})`]) {
+    const p = fields(using);
+    assert.equal(p.owner_comparison, false, using);
+    assert.equal(p.tenant_comparison, false, using);
+  }
+  for (const using of ["(NOT (user_id <> auth.uid()))", "(NOT (user_id != auth.uid()))"]) {
+    assert.equal(fields(using).owner_comparison, "not_read", using);
+  }
+});
+
+test("controls: a plain owner or tenant equality, and one under IS TRUE, still read as guards", () => {
+  const o = fields("(user_id = auth.uid())");
+  assert.equal(o.owner_comparison, true);
+  assert.equal(o.owner_using, true);
+  assert.equal(o.owner_required, true);
+  assert.equal(o.ownerColumn, "user_id");
+  assert.deepEqual(usingBranches("(user_id = auth.uid())", "docs"), ["owner"]);
+  const t = fields(`(tenant_id = ${TENANT})`);
+  assert.equal(t.tenant_comparison, true);
+  assert.equal(t.tenant_required, true);
+  assert.deepEqual(t.tenantColumns, ["tenant_id"]);
+  const is = fields("((user_id = auth.uid()) IS TRUE)");
+  assert.equal(is.owner_comparison, true);
+  assert.equal(is.owner_using, true);
+  assert.equal(is.owner_required, false);
+  const or = fields("((user_id = auth.uid()) OR (owner_id = auth.uid()))");
+  assert.equal(or.owner_comparison, true);
+  assert.equal(or.owner_required, false);
+});
+
+const MEMBER = (filter) => `(EXISTS ( SELECT 1 FROM members m WHERE ((m.org_id = docs.org_id) AND ${filter})))`;
+
+test("an EXISTS membership whose filter negates the caller is not_read, never member_row", () => {
+  for (const filter of ["(NOT (m.user_id = auth.uid()))", "(m.user_id <> auth.uid())", "(m.user_id != auth.uid())",
+    "(m.user_id IS DISTINCT FROM auth.uid())", "((m.user_id = auth.uid()) IS FALSE)", "((m.user_id = auth.uid()) = false)",
+    "((m.user_id = auth.uid()) IS NOT TRUE)"]) {
+    assert.deepEqual(usingBranches(MEMBER(filter), "docs"), ["not_read"], filter);
+  }
+  assert.deepEqual(usingBranches("(EXISTS ( SELECT 1 FROM staff s WHERE (NOT (s.user_id = auth.uid()))))", "docs"), ["not_read"]);
+});
+
+test("controls: a plain EXISTS membership stays member_row; IS NULL and IS NOT NULL filters do not count as negation", () => {
+  assert.deepEqual(usingBranches(MEMBER("(m.user_id = auth.uid())"), "docs"), ["member_row"]);
+  assert.deepEqual(usingBranches(MEMBER("(m.user_id = auth.uid()) AND (m.revoked_at IS NULL)"), "docs"), ["member_row"]);
+  assert.deepEqual(usingBranches(MEMBER("(m.user_id = auth.uid()) AND (m.accepted_at IS NOT NULL)"), "docs"), ["member_row"]);
+});
+
+test("NOT EXISTS of a membership and IN of a negated membership are no guard", () => {
+  for (const using of ["(NOT (EXISTS ( SELECT 1 FROM members m WHERE ((m.org_id = docs.org_id) AND (m.user_id = auth.uid())))))",
+    "(org_id IN ( SELECT m.org_id FROM members m WHERE (NOT (m.user_id = auth.uid()))))"]) {
+    const p = fields(using);
+    assert.notEqual(p.owner_comparison, true, using);
+    assert.notEqual(p.tenant_comparison, true, using);
+    assert.deepEqual(usingBranches(using, "docs"), ["not_read"], using);
+  }
+});
