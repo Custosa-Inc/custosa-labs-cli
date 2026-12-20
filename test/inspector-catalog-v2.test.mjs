@@ -579,9 +579,10 @@ const EXPECTED_FORMS = {
   // p17 to p19: IS NOT DISTINCT FROM is not_read (T29 A1 CH-C12-1).
   // p19, p20: an owner equality under an odd count of NOT is not_read (T29 A1 CH-C12-2, C1047); p25: IS NOT FALSE keeps
   // NULL rows, so an anonymous caller (auth.uid() NULL) reads them: not_read, as CH-C12-1 rules for NULL matches.
+  // p26: COALESCE(e, true) passes the NULL rows the same way (r3, P5 C143): not_read.
   p16: "TTFTN FFFFF F", p17: "NNFNF FFFFF F", p18: "NNFNF FFFFF F", p19: "NNFNF FFFFF F", p20: "NNFNF FFFFF F",
   p21: "TTFTF FFFFF F", p22: "NNFNN NNFNN F", p23: "NNFNN NNFNN F", p24: "NNFNN NNFNN F", p25: "NNFNF FFFFF F",
-  p26: "TTFFF FFFFF F", p27: "TTFTF FFFFF F", p28: "FFFFF TTFTT F", p29: "FFFFF TTFTF F", p30: "FFFFF TTFTN F",
+  p26: "NNFNF FFFFF F", p27: "TTFTF FFFFF F", p28: "FFFFF TTFTT F", p29: "FFFFF TTFTF F", p30: "FFFFF TTFTN F",
   p31: "FFFFF FFFFF F", p32: "TTFTF FFFFF F", p33: "NNFNN NNFNN N", p34: "NNFNN NNFNN F", p35: "TTFTF FFFFF F",
   p36: "TTFFF FFFFF F", p37: "TTFTF FFFFF T", p38: "TTFTF FFFFF F", p39: "NNFNF FFFFF F", p40: "NNFNF FFFFF F",
   p41: "NNFNF NNFNF F", p42: "NNFNF NNFNF F", p43: "TTFFF FFFFF F", p44: "TTFFF FFFFF F", p45: "NNFNF NNFNF F",

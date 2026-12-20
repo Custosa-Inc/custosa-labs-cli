@@ -269,3 +269,13 @@ test("r3 controls: membership filters with ordering, ANY or a uuid cast that do 
     assert.deepEqual(usingBranches(MEMBER(`(m.user_id = auth.uid()) AND ${extra}`), "docs"), ["member_row"], extra);
   }
 });
+
+test("r3: CASE and COALESCE are mapped only where the values that pass are known", () => {
+  const guard = [`COALESCE(${E}, false)`, `CASE WHEN ${E} THEN true ELSE false END`, `CASE WHEN ${E} THEN true END`,
+    `CASE WHEN ${E} THEN true ELSE NULL END`, `CASE WHEN (x = 1) THEN ${E} ELSE false END`];
+  const notRead = [`COALESCE(${E}, NULL)`, `COALESCE(${E}, false, true)`, `CASE WHEN ${E} THEN NULL ELSE true END`,
+    `CASE WHEN ${E} THEN true WHEN (a = 1) THEN true ELSE false END`, `CASE ${E} WHEN true THEN true ELSE false END`,
+    `(NOT COALESCE(${E}, false))`, `(NOT CASE WHEN ${E} THEN true ELSE false END)`];
+  for (const using of guard) assert.equal(fields(using).owner_using, true, using);
+  for (const using of notRead) assert.equal(fields(using).owner_using, "not_read", using);
+});
