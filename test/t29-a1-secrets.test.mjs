@@ -94,3 +94,25 @@ test("CH-C16-12 controls: escaped quotes and joined literals still read as befor
   // half a key alone is no finding
   assert.deepEqual(scan("src/a.js", `const a = "x\\\nconst k = "${STRIPE.slice(0, 12)}";\n`), []);
 });
+
+// P3's probe (T29-P3-C1837): in JS, Python and shell a backslash before the line end carries the literal on to the
+// next line, where its quote closes it. The split key after that quote was found on the base pairing; it must still be.
+test("CH-C16-12 (C1837): a literal continued past a backslash line end closes on the next line; the split key after it is found", () => {
+  const tail = `"${STRIPE}" + "${STRIPE_TAIL}";\n`;
+  assert.deepEqual(scan("src/a.js", `const a = "abc\\\ndef"; const k = ${tail}`), [[2, "stripe-secret-key"]], "double");
+  assert.deepEqual(scan("src/a.js", `const a = 'abc\\\ndef'; const k = ${tail}`), [[2, "stripe-secret-key"]], "single");
+  assert.deepEqual(scan("src/a.py", `a = "abc\\\ndef"; k = ("${STRIPE}" "${STRIPE_TAIL}")\n`), [[2, "stripe-secret-key"]],
+    "python");
+  assert.deepEqual(scan("src/a.js", `f("abc\\\ndef", "${STRIPE}" + "${STRIPE_TAIL}");\n`), [[2, "stripe-secret-key"]],
+    "call argument");
+  assert.deepEqual(scan("src/a.js", `const a = "abc\\\nde\\\nf"; const k = ${tail}`), [[3, "stripe-secret-key"]],
+    "two continuations");
+  assert.deepEqual(scan("run.sh", `echo "abc\\\ndef"; K="${STRIPE}""${STRIPE_TAIL}"\n`), [[2, "stripe-secret-key"]], "shell");
+  assert.deepEqual(scan("run.sh", `echo 'abc\\\ndef'; K='${STRIPE}''${STRIPE_TAIL}'\n`), [[2, "stripe-secret-key"]],
+    "shell single quotes");
+  assert.deepEqual(scan("src/a.js", `const a = "abc\\\r\ndef"; const k = ${tail.replace("\n", "\r\n")}`),
+    [[2, "stripe-secret-key"]], "CRLF");
+  // the same split key on a later line, and P5's unclosed literal, stay found
+  assert.deepEqual(scan("src/a.js", `const a = "abc\\\ndef";\nconst k = ${tail}`), [[3, "stripe-secret-key"]], "later line");
+  assert.deepEqual(scan("src/a.js", `const a = "x\\\nconst k = ${tail}`), [[2, "stripe-secret-key"]], "P5 unclosed");
+});
