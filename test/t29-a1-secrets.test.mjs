@@ -173,3 +173,13 @@ test("C140 med 2 controls: names that are no secret, public ones and code values
     assert.deepEqual(scan("src/a.ts", `const ${name} = "${SECRET}";\n`), [[1, "generic-app-secret"]], name);
   }
 });
+
+// The no-hump read (C140 med 2) is for a suffix written as one word (jwtsecret, SecretKey). A snake or kebab suffix
+// glued to a prefix stays as before: the look-back decoy in inspector-secrets' offset sweep (Xjwt_secret) gives no
+// generic-named-secret, so the line keeps only the generic-app-secret finding (P3 C1837).
+test("C140 med 2 controls: a glued snake or kebab suffix is not read by generic-named-secret", () => {
+  const other = ["Lp4Wq8Zr", "2Tn6Yb0K", "x5Hd9Mv3", "Cj7Gs1Fa"].join("");
+  for (const name of ["Xjwt_secret", "Xjwt-secret", "XSESSION_SECRET", "Xsecret-key", "appjwt_secret"]) {
+    assert.deepEqual(scan("b.txt", `${name}=${other}/jwt_secret=${SECRET}\n`), [[1, "generic-app-secret"]], name);
+  }
+});
