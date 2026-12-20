@@ -323,3 +323,31 @@ test("CH-C12-4 controls: a member column compared with the caller stays member_r
     assert.deepEqual(usingBranches(MEMBER_DOC(filter), "docs"), ["member_row"], filter);
   }
 });
+
+/* CH-C12-5 (P5 T29-P5-C157, T29-P1-C1068): a caller comparison whose result is then tested for NULL is true for every
+ * member row with a non-null user_id (IS binds looser than =), so any signed-in user passes for every doc with a
+ * member: not_read, in both the doc_id and the org_id EXISTS forms. */
+const MEMBER_ORG = (filter) => `(EXISTS ( SELECT 1 FROM members m WHERE ((m.org_id = docs.org_id) AND ${filter})))`;
+
+test("CH-C12-5: an EXISTS membership whose caller comparison is tested for NULL is not_read", () => {
+  const nullTested = ["((m.user_id = auth.uid()) IS NOT NULL)", "((auth.uid() = m.user_id) IS NOT NULL)",
+    "((m.user_id IN (auth.uid())) IS NOT NULL)"];
+  const filters = [...nullTested, ...nullTested.map((f) => `${f} AND (m.user_id IS NOT NULL)`),
+    "(m.user_id = auth.uid() IS NOT NULL)"];
+  for (const form of [MEMBER_DOC, MEMBER_ORG]) {
+    for (const filter of filters) assert.deepEqual(usingBranches(form(filter), "docs"), ["not_read"], form(filter));
+  }
+});
+
+test("CH-C12-5 controls: IS TRUE, = true and a plain IS NOT NULL beside a real comparison stay member_row", () => {
+  const keep = ["((m.user_id = auth.uid()) IS TRUE)", "((m.user_id = auth.uid()) = true)", "(m.user_id = auth.uid())",
+    "(m.user_id = ( SELECT auth.uid() AS uid))", "((m.user_id)::text = (auth.uid())::text)",
+    "(m.user_id = ANY (ARRAY[auth.uid(), NULL::uuid]))", "(m.user_id IN (auth.uid()))",
+    "(m.user_id = auth.uid()) AND (m.expires_at > now())", "(m.user_id = auth.uid()) AND (m.user_id IS NOT NULL)"];
+  const notRead = ["((m.user_id = auth.uid()) IS NOT UNKNOWN)", "((m.user_id = auth.uid()) IS NOT FALSE)",
+    "((m.user_id = auth.uid()) >= false)", "((m.user_id = auth.uid()) <= true)"];
+  for (const form of [MEMBER_DOC, MEMBER_ORG]) {
+    for (const filter of keep) assert.deepEqual(usingBranches(form(filter), "docs"), ["member_row"], form(filter));
+    for (const filter of notRead) assert.deepEqual(usingBranches(form(filter), "docs"), ["not_read"], form(filter));
+  }
+});
