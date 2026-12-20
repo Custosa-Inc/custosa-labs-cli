@@ -139,6 +139,12 @@ test("C140 med 1 controls: half a key across a line join is no finding, and a jo
   assert.deepEqual(scan("src/a.js", `const k = "${STRIPE.slice(0, 12)}\\\nabc";\n`), []);
   assert.deepEqual(scan("src/a.py", `k = "abc" \\\n"def"\n`), []);
   assert.deepEqual(scan("run.sh", `echo "a long line \\\nthat goes on"\n`), []);
+  // three pieces over two joins, and a Python triple-quoted string
+  assert.deepEqual(scan("src/a.js", `const k = "${STRIPE.slice(0, 10)}\\\n${STRIPE.slice(10)}\\\n${STRIPE_TAIL}";\n`),
+    [[1, "stripe-secret-key"]]);
+  assert.deepEqual(scan("src/a.py", `k = """${STRIPE}\\\n${STRIPE_TAIL}"""\n`), [[1, "stripe-secret-key"]]);
+  // a whole key, then a join and more text: one finding, not one per reading
+  assert.deepEqual(scan("src/a.js", `const k = "${STRIPE}${STRIPE_TAIL}\\\nmore";\n`), [[1, "stripe-secret-key"]]);
 });
 
 // P5's OBJECT (T29-P5-C140 med 2): a secret name glued to a prefix with no lowercase-to-capital hump.
@@ -155,7 +161,7 @@ test("C140 med 2: a glued secret name with no camelCase hump gives a finding", (
 
 test("C140 med 2 controls: names that are no secret, public ones and code values stay quiet", () => {
   for (const name of ["secretary", "secretName", "SECRET_PLACEHOLDER", "publicJwtSecret", "PUBLICJwtSecret",
-    "NEXTPUBLICSecretKey"]) {
+    "PUBLICSecretKey"]) {
     assert.deepEqual(scan("src/a.ts", `const ${name} = "${SECRET}";\n`), [], name);
   }
   for (const name of ["appjwtsecret", "DBSecretKey"]) {
