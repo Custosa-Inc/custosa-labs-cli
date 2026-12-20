@@ -35,3 +35,22 @@ test("CH-C11-1: a part either side would hash is hashed on both, never sent plai
     assert.equal(screenName(name, KEY), hashed(KEY, name), name);
   }
 });
+
+/* cite.mjs sends an rls candidate's schema.table and a list field's columns as plain catalog names only; a part the
+ * catalog hashes has no plain form, so the record is dropped (or the field unknown), never sent as written. */
+test("CH-C11-1: a cited rls table or column the catalog would hash is never sent plain", async () => {
+  const { citedFactRows } = await import("../lib/inspector/cite.mjs");
+  const { mkdtempSync, mkdirSync, writeFileSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const root = mkdtempSync(join(tmpdir(), "custosa-a1-cite-"));
+  mkdirSync(join(root, "db"));
+  writeFileSync(join(root, "db", "init.sql"), `create table public.${TOKEN} (\n  id uuid primary key,\n  ${TOKEN} uuid not null\n);\nalter table public.${TOKEN} enable row level security;\n`);
+  const files = new Map([["db/init.sql", { path: "db/init.sql" }]]);
+  const record = (candidate) => ({ rule: "rls", candidate,
+    table: { value: "declared", file: "db/init.sql", line: 1, token: `create table ${candidate}` },
+    rls_enabled: { value: "enabled", file: "db/init.sql", line: 5, token: "enable row level security" },
+    per_user_columns: { value: [TOKEN], file: "db/init.sql", line: 3, token: `${TOKEN} uuid` } });
+  const rows = await citedFactRows(root, files, KEY, [record(`public.${TOKEN}`)]);
+  assert.ok(!JSON.stringify(rows).includes(TOKEN), JSON.stringify(rows));
+});
