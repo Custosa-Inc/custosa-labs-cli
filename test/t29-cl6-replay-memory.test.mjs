@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { replayCatalog } from "../lib/inspector/replay.mjs";
 import { replayFact } from "../lib/inspector/factdoc.mjs";
 
-const QUERIES = [{ query_id: "rls_tables", sql: "SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind = 'r' ORDER BY 1" }];
+const QUERIES = [{ query_id: "rls_status", sql: "SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind = 'r' ORDER BY 1" }];
 const KEY = Buffer.from("0123456789abcdef0123456789abcdef");
 
 function repo(files) {

@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { replayCatalog } from "../lib/inspector/replay.mjs";
 
-const QUERIES = [{ query_id: "rls_tables", sql: "SELECT c.relname FROM pg_class c WHERE c.relname = 'rs33_hash_yield'" }];
+const QUERIES = [{ query_id: "rls_status", sql: "SELECT c.relname FROM pg_class c WHERE c.relname = 'rs33_hash_yield'" }];
 
 test("hashing a huge migration file lets timers run, and the clock still ends it as timeout", { timeout: 120_000 }, async () => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), "custosa-rs33h-")));
