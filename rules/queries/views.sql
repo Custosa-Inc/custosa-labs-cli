@@ -27,11 +27,21 @@
 -- as shipped (`stock`): invoker, no SET, owned by the auth schema's owner or supabase_auth_admin, and a body whose md5
 -- is one Supabase wrote. Any other body there is listed.
 -- reads: what the view's rule names, plus what any view in a left-out schema it reads names in turn.
-WITH RECURSIVE skip AS (
+-- platform: Postgres's own schemas and the Supabase platform's. A view there is followed through, never judged alone
+-- (following more only adds a hold). skip: the schemas whose views are no row: Postgres's own, and the Supabase
+-- platform's only on Supabase (T29 A1 CH-C23-1), read as definer_functions.sql reads it: storage.buckets owned by
+-- supabase_storage_admin. Elsewhere `auth` or `storage` is the app's own schema and its views are rows.
+WITH RECURSIVE platform AS (
   SELECT * FROM (VALUES ('pg_catalog'), ('information_schema'), ('pg_toast'), ('auth'), ('storage'), ('extensions'),
                         ('graphql'), ('graphql_public'), ('realtime'), ('_realtime'), ('vault'), ('pgsodium'),
                         ('pgsodium_masks'), ('supabase_functions'), ('supabase_migrations'), ('net'), ('cron'),
                         ('pgbouncer'), ('_analytics'), ('pgmq')) AS t(nsp)
+), skip AS (
+  SELECT nsp FROM platform
+   WHERE nsp IN ('pg_catalog', 'information_schema', 'pg_toast')
+      OR EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace cn ON cn.oid = c.relnamespace
+                  WHERE cn.nspname = 'storage' AND c.relname = 'buckets'
+                    AND pg_get_userbyid(c.relowner) = 'supabase_storage_admin')
 ), stock AS (
   SELECT * FROM (VALUES
     -- github.com/supabase/postgres migrations/db/init-scripts/00000000000001-auth-schema.sql at ea0e40f4
@@ -65,7 +75,7 @@ WITH RECURSIVE skip AS (
   UNION
   SELECT c.oid FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
    WHERE c.relkind IN ('v', 'm') AND n.nspname NOT IN ('pg_catalog', 'information_schema')
-     AND (n.nspname IN (SELECT nsp FROM skip) OR n.nspname ~ '^pg_')
+     AND (n.nspname IN (SELECT nsp FROM platform) OR n.nspname ~ '^pg_')
 ), fn AS (
   SELECT p.oid, pn.nspname || '.' || p.proname AS qualified, p.prosqlbody,
          coalesce(p.prosecdef OR l.lanname NOT IN ('sql', 'c', 'internal')

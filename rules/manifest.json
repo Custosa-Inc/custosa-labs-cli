@@ -1,5 +1,5 @@
 {
-  "ruleset_id": "2026-12-19.7f68a32b",
+  "ruleset_id": "2026-12-20.ee49079f",
   "min_engine": "0.45.3",
   "files": [
     {
@@ -24,11 +24,11 @@
     },
     {
       "path": "queries/definer_functions.sql",
-      "sha256": "53202519aad0dc7c0546f41950d4a54430ce9a10f27d7b09331be193a368276f"
+      "sha256": "b50490496bfcd3e77624dec0b41a4df0dfa8e7663330c7e22db56b7b07c093f9"
     },
     {
       "path": "queries/exposed_schemas.sql",
-      "sha256": "ca105b3c00aa8cd1cd089728dff4a5e3967f3c33dd3124065c505af1b826923a"
+      "sha256": "23c964a9612ec7f8a4b633e32e75ebf3e215dca22d4e2c7f614c5f1ba3f5a626"
     },
     {
       "path": "queries/logging.sql",
@@ -52,7 +52,7 @@
     },
     {
       "path": "queries/roles.sql",
-      "sha256": "39609eae06c41691627108a3533ed1b754924b71687f7c2b73c6e1c24c4ea02d"
+      "sha256": "84ef39e7529e490404a98524b5ca1c09a0d29fbfa89b4ad6e52b89e77497d674"
     },
     {
       "path": "queries/schema_create_reach.sql",
@@ -92,7 +92,7 @@
     },
     {
       "path": "queries/views.sql",
-      "sha256": "cf0d5f72dc6dc1128ad7f08373eca6b33370b70faada52a0877b7a1aca84f022"
+      "sha256": "51f62f208866c5923201ea36ae6ac14216ebfed81c261896475a9fd9f586af66"
     },
     {
       "path": "rules/access-audit-log/go-gin.yml",

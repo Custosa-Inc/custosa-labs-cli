@@ -8,18 +8,30 @@
 -- extension's owner runs it, T19-P1-C156, C174), and a definer in definer_functions.sql's platform schemas that a
 -- platform role owns.
 -- App migrations run as postgres, so an app's own definer holds in any schema.
-WITH exposed AS (SELECT DISTINCT btrim(s) AS nspname FROM unnest(string_to_array(coalesce(nullif(current_setting('pgrst.db_schemas', true), ''), (SELECT substr(c.setting, 18) FROM pg_db_role_setting d JOIN pg_roles g ON g.oid = d.setrole CROSS JOIN LATERAL unnest(d.setconfig) AS c(setting) WHERE g.rolname = 'authenticator' AND c.setting ~ '^pgrst[.]db_schemas=' LIMIT 1), 'public'), ',')) AS s), custosa_api AS (SELECT oid FROM pg_roles g WHERE (g.rolname IN ('anon', 'authenticated') OR g.rolname NOT IN ('service_role', 'authenticator') AND pg_has_role((SELECT rr.oid FROM pg_roles rr WHERE rr.rolname = 'authenticator'), g.oid, 'MEMBER')))
+WITH RECURSIVE exposed AS (SELECT DISTINCT btrim(s) AS nspname FROM unnest(string_to_array(coalesce(nullif(current_setting('pgrst.db_schemas', true), ''), (SELECT substr(c.setting, 18) FROM pg_db_role_setting d JOIN pg_roles g ON g.oid = d.setrole CROSS JOIN LATERAL unnest(d.setconfig) AS c(setting) WHERE g.rolname = 'authenticator' AND c.setting ~ '^pgrst[.]db_schemas=' LIMIT 1), 'public'), ',')) AS s), custosa_api AS (SELECT oid FROM pg_roles g WHERE (g.rolname IN ('anon', 'authenticated') OR g.rolname NOT IN ('service_role', 'authenticator') AND pg_has_role((SELECT rr.oid FROM pg_roles rr WHERE rr.rolname = 'authenticator'), g.oid, 'MEMBER'))),
+reaches AS (
+  -- each view or materialized view in an exposed schema, and every relation its rule reads, through other views at any
+  -- depth (T29 A1 CH-C23-5). UNION ends a cycle.
+  SELECT rw.ev_class AS view_oid, d.refobjid AS rel
+    FROM pg_rewrite rw JOIN pg_depend d ON d.classid = 'pg_rewrite'::regclass AND d.objid = rw.oid
+                                       AND d.refclassid = 'pg_class'::regclass AND d.refobjid <> rw.ev_class
+    JOIN pg_class c ON c.oid = rw.ev_class JOIN pg_namespace n ON n.oid = c.relnamespace
+   WHERE c.relkind IN ('v', 'm') AND n.nspname IN (SELECT nspname FROM exposed)
+  UNION
+  SELECT r.view_oid, d.refobjid
+    FROM reaches r JOIN pg_rewrite rw ON rw.ev_class = r.rel
+    JOIN pg_depend d ON d.classid = 'pg_rewrite'::regclass AND d.objid = rw.oid
+                    AND d.refclassid = 'pg_class'::regclass AND d.refobjid <> rw.ev_class
+)
 SELECT (SELECT coalesce(array_agg(nspname ORDER BY nspname), '{}') FROM exposed)
          AS exposed_schemas,
        EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_graphql') AS graphql_installed,
        EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
  WHERE ((n.nspname = 'auth' AND c.relname = 'users')
         OR (c.relkind IN ('v', 'm') AND n.nspname IN (SELECT nspname FROM exposed)
-            AND EXISTS (SELECT 1 FROM pg_rewrite rw
-                         JOIN pg_depend d ON d.classid = 'pg_rewrite'::regclass AND d.objid = rw.oid
-                                         AND d.refclassid = 'pg_class'::regclass
-                         JOIN pg_class u ON u.oid = d.refobjid JOIN pg_namespace un ON un.oid = u.relnamespace
-                        WHERE rw.ev_class = c.oid AND un.nspname = 'auth' AND u.relname = 'users')))
+            AND EXISTS (SELECT 1 FROM reaches r
+                         JOIN pg_class u ON u.oid = r.rel JOIN pg_namespace un ON un.oid = u.relnamespace
+                        WHERE r.view_oid = c.oid AND un.nspname = 'auth' AND u.relname = 'users')))
    AND (EXISTS (SELECT 1 FROM aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) x
           WHERE x.privilege_type = 'SELECT' AND x.grantee = 0)
   OR EXISTS (SELECT 1 FROM pg_attribute t CROSS JOIN LATERAL aclexplode(t.attacl) x

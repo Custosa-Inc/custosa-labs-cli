@@ -1,6 +1,9 @@
 -- The platform's schemas and extension members are left out on Supabase only (S4-16, T23-P1-C59), read as the
 -- inspector reads Supabase (catalog.mjs): storage.buckets owned by supabase_storage_admin. Elsewhere `auth` or
 -- `cron` is the app's own schema and is kept, as the preflight's definer_functions_executable keeps it.
+-- search_path_pinned (T29 A1 CH-C23-2): the function sets search_path to "" or to pg_catalog and pg_temp only, with
+-- pg_temp last. Any other schema (public, pg_temp included) can be written by someone else, a quoted entry is one
+-- schema of that name, and pg_temp not listed is searched first, so each of those is not pinned.
 -- other_execute_roles (T27-P2-C59, T27-P1-C77): the roles other than PUBLIC that hold EXECUTE directly or by
 -- membership in a grantee, over every overload, sorted. Left out: the owner, anon, authenticated and phisc_ro (their
 -- own fields or this inspector), superusers (they skip every check), and roles that reach EXECUTE only through anon or
@@ -12,8 +15,12 @@ SELECT schema_name, function_name, count(DISTINCT fid)::int AS overloads,
             ELSE coalesce(array_agg(DISTINCT other ORDER BY other) FILTER (WHERE other IS NOT NULL), '{}') END
          AS other_execute_roles
   FROM (SELECT p.oid AS fid, o.other, n.nspname::text AS schema_name, p.proname::text AS function_name,
-               EXISTS (SELECT 1 FROM unnest(p.proconfig) s WHERE s IN ('search_path=""', 'search_path=pg_temp')
-                                                                 OR s LIKE 'search_path=%, pg_temp') AS pinned,
+               EXISTS (SELECT 1 FROM unnest(p.proconfig) s
+                        CROSS JOIN LATERAL (SELECT array_agg(btrim(e.v) ORDER BY e.i) AS a
+                                              FROM unnest(string_to_array(substr(s, 13), ',')) WITH ORDINALITY AS e(v, i)) l
+                        WHERE s LIKE 'search_path=%'
+                          AND (s = 'search_path=""'
+                               OR (l.a <@ ARRAY['pg_catalog', 'pg_temp'] AND l.a[array_length(l.a, 1)] = 'pg_temp'))) AS pinned,
                p.prorettype IN ('trigger'::regtype, 'event_trigger'::regtype) AS trig,
                EXISTS (SELECT 1 FROM aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) x
                         WHERE x.privilege_type = 'EXECUTE' AND x.grantee = 0) AS pub,
