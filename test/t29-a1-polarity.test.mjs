@@ -203,3 +203,69 @@ test("r2: an EXISTS membership testing the caller's equality IS NULL or IS UNKNO
     assert.deepEqual(usingBranches(MEMBER(filter), "docs"), ["not_read"], filter);
   }
 });
+
+/* r3 (P5 T29-P5-C143): a test above the equality that the value map does not know passed {true} through, so an
+ * ordering test, ANY or ALL, COALESCE, CASE, a cast or a non-literal boolean read as a guard. An unknown test now
+ * reads not_read; only AND, OR, NOT, IS tests and a comparison with a boolean literal are mapped. */
+const OWNER_UNKNOWN_TEST = [
+  `(${E} = (1 = 0))`,
+  `(${E} <> (1 = 1))`,
+  `(${E} IS DISTINCT FROM (1 = 1))`,
+  `(${E} < true)`,
+  `(${E} <= false)`,
+  `(${E} >= false)`,
+  `(${E} = ANY (ARRAY[false]))`,
+  `(${E} = ANY (ARRAY[true, false]))`,
+  `(${E} <> ALL (ARRAY[true]))`,
+  `COALESCE(${E}, true)`,
+  `CASE WHEN ${E} THEN false ELSE true END`,
+  `CASE WHEN ${E} THEN true ELSE true END`,
+  `((${E})::integer = 0)`,
+  `((${E})::text = 'false'::text)`,
+  `((${E})::text <> 'true'::text)`,
+];
+
+test("r3: an owner equality under a test the value map does not know reads not_read, not a guard", () => {
+  for (const using of OWNER_UNKNOWN_TEST) {
+    const p = fields(using);
+    assert.equal(p.owner_comparison, "not_read", using);
+    assert.equal(p.owner_using, "not_read", using);
+    assert.notEqual(p.owner_required, true, using);
+    assert.notDeepEqual(usingBranches(using, "docs"), ["owner"], using);
+  }
+});
+
+test("r3: a tenant equality under an unknown test is no tenant guard", () => {
+  const T = `(tenant_id = ${TENANT})`;
+  for (const using of [`(${T} < true)`, `COALESCE(${T}, true)`, `(${T} = ANY (ARRAY[false]))`]) {
+    const p = fields(using);
+    assert.notEqual(p.tenant_comparison, true, using);
+    assert.notEqual(p.tenant_using, true, using);
+    assert.deepEqual(p.tenantColumns, [], using);
+  }
+});
+
+test("r3 controls: a comparison with a boolean literal that passes only true rows stays an owner guard", () => {
+  for (const using of [`(${E} > false)`, `(${E} >= true)`, `(true <= ${E})`, `(${E} IS TRUE)`, `(${E} = true)`]) {
+    const p = fields(using);
+    assert.equal(p.owner_comparison, true, using);
+    assert.equal(p.owner_using, true, using);
+  }
+});
+
+test("r3: an EXISTS membership testing the caller's equality through an unknown test is not_read, never member_row", () => {
+  const M = "(m.user_id = auth.uid())";
+  for (const filter of [`(${M} = (1 = 0))`, `(${M} <> (1 = 1))`, `(${M} IS DISTINCT FROM (1 = 1))`, `(${M} < true)`,
+    `(${M} <= false)`, `(${M} >= false)`, `(${M} = ANY (ARRAY[false]))`, `(${M} <> ALL (ARRAY[true]))`,
+    `COALESCE(${M}, true)`, `CASE WHEN ${M} THEN false ELSE true END`, `((${M})::integer = 0)`,
+    `((${M})::text = 'false'::text)`]) {
+    assert.deepEqual(usingBranches(MEMBER(filter), "docs"), ["not_read"], filter);
+  }
+});
+
+test("r3 controls: membership filters with ordering, ANY or a uuid cast that do not test the caller's equality stay member_row", () => {
+  for (const extra of ["(m.expires_at > now())", "(m.role = ANY (ARRAY['admin'::text, 'owner'::text]))",
+    "(m.org_id = ((auth.jwt() ->> 'org_id'::text))::uuid)"]) {
+    assert.deepEqual(usingBranches(MEMBER(`(m.user_id = auth.uid()) AND ${extra}`), "docs"), ["member_row"], extra);
+  }
+});
