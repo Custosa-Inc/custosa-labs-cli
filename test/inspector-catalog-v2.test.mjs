@@ -726,8 +726,9 @@ test("reason codes: what the catalog and platform mappers send is a collector re
 
 test("checkShippedSql: storage.buckets is the one non-catalog relation a shipped query may name", () => {
   const q = (sql) => { const r = checkShippedSql(sql); return r.error ?? [...r.qualifiers].sort(); };
-  assert.deepEqual(q("SELECT b.id FROM storage.buckets b ORDER BY 1"), ["b"]);
-  assert.deepEqual(q("SELECT o.name FROM storage.objects o"), ["o", "storage"]);
+  // T29 A1 CH-C13-1: an alias (b, o) is a range name, no qualifier
+  assert.deepEqual(q("SELECT b.id FROM storage.buckets b ORDER BY 1"), []);
+  assert.deepEqual(q("SELECT o.name FROM storage.objects o"), ["storage"]);
   assert.deepEqual(q('SELECT 1 FROM "storage".buckets'), ["storage"]);
   assert.deepEqual(q("SELECT 1 FROM storage.buckets_copy"), ["storage"]);
   assert.deepEqual(q("SELECT 1 FROM app.patients"), ["app"]);

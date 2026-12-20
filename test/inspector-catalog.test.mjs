@@ -288,7 +288,7 @@ test("checkShippedSql refuses wrapper breakouts, escapes and denied functions", 
   // Parentheses, semicolons and comment markers inside strings and comments don't count.
   const ok = checkShippedSql("SELECT c.relname FROM pg_catalog.pg_class c WHERE c.relname <> ')' /* ) (( */ -- )\n;");
   assert.equal(ok.error, undefined);
-  assert.deepEqual([...ok.qualifiers].sort(), ["c", "pg_catalog"]);
+  assert.deepEqual([...ok.qualifiers].sort(), ["pg_catalog"]);   // T29 A1 CH-C13-1: the alias c is no qualifier
   assert.deepEqual([...checkShippedSql('SELECT * FROM "App".t').qualifiers], ["App"]);
 });
 
@@ -1554,15 +1554,20 @@ test("CH-C13-1: shipped queries' aliases are no qualifiers; a schema in relation
 
 test("CH-C13-1: a schema named like a shipped query's alias (n, c, a, d) fails no query", { skip }, async () => {
   const names = ["n", "c", "a", "d", "rc", "rn"];
-  await cluster.admin.query(V2_SETUP + names.map((s) => `CREATE SCHEMA "${s}";`).join(""));
+  const all = SHIPPED_QUERY_IDS.filter((id) => id !== "storage_buckets")
+    .map((id) => ({ query_id: id, sql: shippedQuerySql(id), row_limit: 20000 }));
+  const statuses = (r) => Object.fromEntries(r.queries.map((q) => [q.query_id, `${q.status} ${q.reason}`]));
+  // the same queries on the same cluster without those schemas: what each gives here, whatever this server lacks
+  const before = await collectCatalog(cluster.ro, all, { statementTimeoutMs: 60000 });
+  assert.equal(before.preflight.passed, true, JSON.stringify(before.preflight.failed));
+  await cluster.admin.query(names.map((s) => `CREATE SCHEMA "${s}";`).join(""));
   try {
-    const all = SHIPPED_QUERY_IDS.filter((id) => id !== "storage_buckets")
-      .map((id) => ({ query_id: id, sql: shippedQuerySql(id), row_limit: 20000 }));
     const r = await collectCatalog(cluster.ro, all, { statementTimeoutMs: 60000 });
     assert.equal(r.preflight.passed, true, JSON.stringify(r.preflight.failed));
-    for (const q of r.queries) assert.ok(["ok", "empty"].includes(q.status), `${q.query_id}: ${q.status} ${q.reason}`);
-    assert.equal(r.status, "ok");
+    for (const q of r.queries) assert.notEqual(q.reason, "non_catalog_reference", q.query_id);
+    assert.deepEqual(statuses(r), statuses(before));
+    assert.equal(r.status, before.status);
   } finally {
-    await cluster.admin.query(names.map((s) => `DROP SCHEMA "${s}";`).join("") + V2_TEARDOWN);
+    await cluster.admin.query(names.map((s) => `DROP SCHEMA "${s}";`).join(""));
   }
 });
