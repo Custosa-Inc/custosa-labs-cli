@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validateFactDocument } from "../lib/inspector/schema.mjs";
 
+const CLIENT_FN = (i) => `function show${i}(record) {\n  console.log(record.patient);\n  localStorage.setItem("p", record.patient);\n}\n`;
 const BIN = fileURLToPath(new URL("../bin/custosa.mjs", import.meta.url));
 const temp = (prefix) => realpathSync(mkdtempSync(join(tmpdir(), prefix)));
 const run = (args, env) => new Promise((ok) => execFile(process.execPath, [BIN, ...args], { env: { ...process.env, ...env }, maxBuffer: 50e6 },
@@ -146,14 +147,20 @@ test("inspect --document exits once it has printed, though a terminated rule wor
   const root = temp("c1086-doc-");
   mkdirSync(join(root, "src"));
   writeFileSync(join(root, "src/a.js"), `const x = ${"[".repeat(100_000)}${"]".repeat(100_000)};\nconsole.log(x.patient);\n`);
+  // And enough small files that the document is far over one pipe buffer (64 KB): read below through a paused pipe,
+  // it must still arrive whole, so the exit waits for the write to finish (an async pipe on macOS; C196 condition 1).
+  for (let i = 0; i < 300; i++) writeFileSync(join(root, `src/f${i}.js`), CLIENT_FN(i));
   const env = { ...process.env, CUSTOSA_BUNDLE_DIR: bundle(), CUSTOSA_CONFIG_DIR: temp("c1086-doc-cfg-"), CUSTOSA_EVALUATOR_URL: "http://127.0.0.1:9" };
   const out = await new Promise((ok) => {
     const child = spawn(process.execPath, [BIN, "inspect", "--document", root], { env, stdio: ["ignore", "pipe", "pipe"] });
-    let stdout = "", stderr = "", printedAt = null;
+    let stdout = "", stderr = "", printedAt = null, exit = null;
+    child.stdout.once("data", () => { child.stdout.pause(); setTimeout(() => child.stdout.resume(), 1000); });
     child.stdout.on("data", (d) => { stdout += d; if (stdout.endsWith("\n")) printedAt ??= Date.now(); });
     child.stderr.on("data", (d) => { stderr += d; });
-    child.on("exit", (code) => ok({ code, stdout, stderr, after: printedAt === null ? null : Date.now() - printedAt }));
+    child.on("exit", (code) => { exit = { code, at: Date.now() }; });
+    child.on("close", () => ok({ code: exit.code, stdout, stderr, after: printedAt === null ? null : exit.at - printedAt }));
   });
+  assert.ok(out.stdout.length > 65_536, `the document is ${out.stdout.length} bytes`);
   assert.equal(out.code, 0, out.stderr);
   const { document } = JSON.parse(out.stdout);
   assert.equal(validateFactDocument(document), null);
