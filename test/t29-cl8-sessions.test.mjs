@@ -41,7 +41,7 @@ const stateDir = (root) => localDirOf(root);
 const sessionFile = (root) => join(stateDir(root), "sessions.json");
 const ses = (n) => `ps_s${n}x`.padEnd(25, "q");
 const INDEX = (fixes = []) => ({ result_counts: { by_state: { pass: 0, fail: 1, not_applicable: 0, needs_review: 0, unknown: 0, error: 0 },
-  by_severity: {}, by_state_and_severity: [] }, practices: [], questions: [], concerns: [], fixes, lists: [] });
+  by_severity: {}, by_state_and_severity: [] }, practices: {}, questions: [], concerns: [], fixes, lists: [] });
 const SQL = "SET search_path = pg_catalog, pg_temp;\nSELECT 1;\nRESET search_path;";
 const FIX = { finding: "rls-off@public.patients", practice_id: "rls-off", object: "public.patients", kind: "migration", cut: [] };
 

@@ -35,7 +35,7 @@ const OPTIONS = [
   { id: "unsure", label: "Not sure", settles_as: null, readiness: "stays open" },
 ];
 const INDEX = { result_counts: { by_state: { pass: 0, fail: 0, not_applicable: 0, needs_review: 2, unknown: 0, error: 0 },
-  by_severity: {}, by_state_and_severity: [] }, practices: [], questions: [], concerns: [], fixes: [], lists: [] };
+  by_severity: {}, by_state_and_severity: [] }, practices: {}, questions: [], concerns: [], fixes: [], lists: [] };
 const line = (object_id) => ({ object_id, practice_id: object_id.split("@")[0], title: "t", severity: "medium", area: "access",
   state: "needs_review", grade: "E5", reason: "no_rule_for_stack", objects: [], evidence: [], how: "h",
   decision: { object_id, question: "q?", why_asked: "assistant_could_not_decide", scope: "s", evidence: [], options: OPTIONS,

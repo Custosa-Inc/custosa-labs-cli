@@ -167,16 +167,21 @@ test("rows with no session, or on a fix, are refused here and nothing is sent", 
   } finally { await s.close(); }
 });
 
-test("a partial row set never reads as done: the answer stays in_progress with rows_missing, and no report is written", async () => {
+test("a partial row set never reads as done: the answer stays in_progress with row owed lines, and no report is written", async () => {
   const root = repo();
-  const missing = ["audit-log-reads", "rls-enabled"];
-  const answer = { ...EVALUATE_OK, status: "in_progress", rows_missing: missing, rows_recorded: 1, rows_refused: [], rows_total: 1,
+  // T29 Line B, B1b: each owed practice's index.practices line says row owed (core's rows_missing is gone)
+  const owe = "not passed: needs review; high; needs_review 1; records 0, unanswered 0; row owed";
+  const lines = { "audit-log-reads": owe, "rls-enabled": owe };
+  const index = { result_counts: { by_state: { pass: 0, fail: 0, not_applicable: 0, needs_review: 2, unknown: 0, error: 0 },
+    by_severity: { high: 2 }, by_state_and_severity: [{ state: "needs_review", severity: "high", count: 2 }] },
+    practices: lines, questions: [], concerns: [], fixes: [], lists: [] };
+  const answer = { ...EVALUATE_OK, status: "in_progress", index, rows_recorded: 1, rows_refused: [], rows_total: 1,
     next_step: "2 applicable practices still have no row: check each in the code. Answer the questions." };
   const { s, runCheck } = await setup(() => ({ status: 200, json: answer }));
   try {
     const out = await runCheck({ goal: "check", session: SESSION, rows: [ROWS[1]] }, { roots: [root] });
     assert.equal(out.status, "in_progress");
-    assert.deepEqual(out.rows_missing, missing);
+    assert.deepEqual(out.index.practices, lines);
     assert.ok(!(out.local_notes ?? []).some((n) => /report/i.test(n)), "no dated report for a run that isn't done");
   } finally { await s.close(); }
 });
@@ -221,17 +226,18 @@ test("the summary names the records' ledger, the rows recorded and refused, and 
   // an open item); problems + ok + not_applicable + nothing_found + open = records
   const records = { records: 3, answered: 1, unanswered: 2, problems: 1, ok: 0, not_applicable: 0, nothing_found: 1, open: 1, done: false };
   const text = textFor({ ...EVALUATE_OK, records, rows_recorded: 2, rows_refused: [{ i: 1, reason: "bad_place" }],
-    rows_total: 5, rows_missing: ["b"] }, { full: false });
+    rows_total: 5, index: { ...EVALUATE_OK.index, practices: { b: "not passed: needs review; high; needs_review 1; records 0, unanswered 0; row owed" } } }, { full: false });
   assert.doesNotMatch(text, /Checklist:/);
   assert.match(text, /Records: 3 \(fails and open items\), 2 unanswered, 1 problems, 0 ok, 0 not applicable, 1 nothing found, 1 open\. Done only when every record has an answer/);
   assert.match(text, /Rows: 2 recorded, 1 refused \(rows_refused, by index and reason\), 5 in the session\./);
-  assert.match(text, /1 practice still has no row \(rows_missing\): the run isn't done\./);
+  assert.match(text, /1 practice still has no row \(row owed in index\.practices\): the run isn't done\./);
 });
 
-test("the first answer's owed rows are counted from rows_missing, as on every later answer (tracker EV10; the checklist is a named list now)", async () => {
+test("the first answer's owed rows are counted from the index.practices lines that say row owed, as on every later answer (tracker EV10; T29 Line B, B1b)", async () => {
   const { textFor } = await import("../lib/inspector/server.mjs");
-  const owing = textFor({ ...EVALUATE_OK, status: "in_progress", rows_missing: ["a", "c"] }, { full: false });
-  assert.match(owing, /2 practices still have no row \(rows_missing\): the run isn't done\./);
+  const owe = "not passed: needs review; high; needs_review 1; records 0, unanswered 0; row owed";
+  const owing = textFor({ ...EVALUATE_OK, status: "in_progress", index: { ...EVALUATE_OK.index, practices: { a: owe, b: "passed; high; pass 1; records 0, unanswered 0", c: owe } } }, { full: false });
+  assert.match(owing, /2 practices still have no row \(row owed in index\.practices\): the run isn't done\./);
   assert.doesNotMatch(owing, /no_row_needed/);
   const none = textFor({ ...EVALUATE_OK }, { full: false });
   assert.doesNotMatch(none, /no row/);

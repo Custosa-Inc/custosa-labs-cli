@@ -46,18 +46,17 @@ async function call(clientName) {
   return res;
 }
 
-// every id the answer names: object, practice and question ids, the practices the records ledger counts, and the
+// every id the answer names: object, practice and question ids, each index.practices line's practice id, and the
 // session's own ids (the findings database's answer has no index.fails or index.open; its records ledger names them)
 const IDS = [...new Set([
   ...PAGE.index.questions.flatMap((q) => [q.object_id, q.practice_id, q.question_id]),
-  ...PAGE.index.practices.map((p) => p.practice_id),
-  ...PAGE.records.by_practice.map((p) => p.practice_id),
+  ...Object.keys(PAGE.index.practices),   // T29 Line B, B1b: one line per practice, by id (records.by_practice is gone)
   PAGE.session, PAGE.correlation_id, PAGE.ruleset_id, PAGE.registry_id,
 ].filter((x) => typeof x === "string"))];
 
 test("CN14: the fixture is a real-sized findings-database check answer with ids to keep", () => {
   assert.ok(PAGE_CHARS > 15_000, String(PAGE_CHARS));
-  assert.ok(PAGE.records.records > 0 && Array.isArray(PAGE.records.by_practice), "the records ledger is there");
+  assert.ok(PAGE.records.records > 0 && Object.keys(PAGE.index.practices).length > 0, "the records ledger and practice lines are there");
   assert.equal(PAGE.index.fails, undefined, "no index.fails: the findings database removed it");
   assert.ok(PAGE.next_step.length > 2_000, String(PAGE.next_step.length));
   assert.ok(IDS.length > 20, String(IDS.length));
