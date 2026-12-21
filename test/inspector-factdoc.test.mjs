@@ -104,7 +104,7 @@ test("the shipped response schema takes exposure_suspected wherever it takes a r
 
 test("the shipped schemas are the contract's copies, and contracts.mjs names the commit", () => {
   // The fixtures are byte-for-byte copies of the evaluator's schemas, named by the evaluator commit each came from.
-  const fixture = JSON.parse(readFileSync(new URL("./fixtures/contracts/fact_document.schema.9ad88182.json", import.meta.url), "utf8"));
+  const fixture = JSON.parse(readFileSync(new URL("./fixtures/contracts/fact_document.schema.78bd6477.json", import.meta.url), "utf8"));
   assert.deepEqual(FACT_SCHEMA, fixture);
   assert.deepEqual(RESPONSE_SCHEMA, JSON.parse(readFileSync(new URL("./fixtures/contracts/response.schema.a46012d0.json", import.meta.url), "utf8")));
   assert.equal(FACT_SCHEMA.$id, "https://custosa.com/schemas/fact-document/2");
@@ -112,7 +112,7 @@ test("the shipped schemas are the contract's copies, and contracts.mjs names the
   assert.ok(!JSON.stringify(RESPONSE_SCHEMA).includes("server_version"));
   assert.ok(RESPONSE_SCHEMA.$defs.evaluate_response.properties.not_used);
   assert.ok(RESPONSE_SCHEMA.$defs.evaluate_response.properties.verdicts_unsettled); // T29-P1-C204 item 3
-  assert.match(SOURCE_COMMIT, /^9ad88182/); // the evaluator commit the fact schema was last copied from
+  assert.match(SOURCE_COMMIT, /^78bd6477/); // the evaluator commit the fact schema was last copied from
   // owns_schemas is optional (T29 FP15): a row without it is not read, so core reads app-role-least-privilege as unknown.
   assert.equal(FACT_SCHEMA.$defs.row_roles.properties.owns_schemas.type, "array");
   assert.ok(!FACT_SCHEMA.$defs.row_roles.required.includes("owns_schemas"));
