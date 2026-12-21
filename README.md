@@ -82,8 +82,8 @@ number, a card number, an IP address, a date beside a name, a key or token) are 
 the folders around them and a plain extension kept: `patients/john.doe@example.com.json` is sent as
 `patients/u_<16 hex>.json`, the same text on every run. A database name outside Postgres's plain name pattern (a
 policy called "Anyone can update") is hashed the same way. The inspector keeps the names it hashed in the run on this
-computer only, and the dated report in `.custosa/local/` and the answers shown to your assistant name each one beside
-its hash: "Anyone can update (u_<16 hex>)". A name that looks like a record value or a secret stays hashed there too.
+computer only, and the dated report and the answers shown to your assistant name each one beside its hash:
+"Anyone can update (u_<16 hex>)". A name that looks like a record value or a secret stays hashed there too.
 The inspector screens the whole fact document the way the evaluator does and never sends one it would refuse.
 
 The secret scan reads the project's files and its git history: every earlier version of a file that any branch,
@@ -130,12 +130,22 @@ The inspector never changes your database. In your project it writes only in its
 
 - `.custosa/state.json`: the decisions a result asks it to keep (a person's decisions, suppressions and grant
   baselines, sealed by Custosa). Commit it, so teammates and CI read the same decisions. It is never written in CI.
-- `.custosa/local/`: a report of each run (`reports/custosa-report-<time>.md` and `latest.md`), the last run's
-  snapshot, concern texts and notes it held back from sending. They stay on this computer.
-- `.custosa/.gitignore`, written only when missing, which leaves `local/` out of git.
+- `.custosa/.gitignore`, written only when missing, which leaves its temporary files out of git.
 
-Setup writes `.custosa/config.json` (step 3 above). Outside the project the inspector writes only in
-`~/.config/custosa/`.
+Setup writes `.custosa/config.json` (step 3 above).
+
+Outside the project it keeps two folders, both on this computer only:
+
+- `~/.config/custosa/`: your sign-in, the environment marks and this computer's keys (`CUSTOSA_CONFIG_DIR` moves it).
+- `~/.local/state/custosa/<project id>/`: what it keeps for each project. It is under `$XDG_STATE_HOME/custosa/` when
+  you set that, and `%LOCALAPPDATA%\custosa\` on Windows. It holds:
+  - `reports/`: a dated report and `latest.md`, only when you ask for a report, and a short record of that run;
+  - `concerns.json`: the text of the concerns raised in this project;
+  - `withheld.jsonl`: notes it held back from sending;
+  - `sessions.json` and `proofs.json`: what a later fix or verify needs, so a restart loses nothing.
+
+Earlier versions kept some of these in the project, in `.custosa/local`. The next check moves them out, except a file git
+tracks. Nothing is moved in CI.
 
 ## What the inspector won't read
 

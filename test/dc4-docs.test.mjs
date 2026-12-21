@@ -62,7 +62,9 @@ test("the README names the state folder the inspector keeps its files in, and no
   assert.ok(section.includes(`\`${folder}/`), `the section names ${folder}`);
   assert.match(section, /XDG_STATE_HOME/);
   assert.match(section, /%LOCALAPPDATA%\\custosa/);
-  assert.doesNotMatch(README, /\.custosa\/local\/?`/, "nothing is written in .custosa/local since CL9");
+  // The old folder may be named only as where earlier versions kept these files
+  const rest = README.replace(/Earlier versions kept some of these in the project, in `\.custosa\/local`\./, "");
+  assert.doesNotMatch(rest, /\.custosa\/local/, "nothing is written in .custosa/local since CL9");
   for (const file of ["concerns.json", "withheld.jsonl", "sessions.json", "proofs.json", "reports/"]) {
     assert.ok(section.includes(`\`${file}\``), `the section names ${file}`);
   }
