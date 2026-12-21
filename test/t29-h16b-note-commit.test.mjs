@@ -2,12 +2,13 @@
  * the note screen. The screen's previous note is the last note really sent (screen.mjs), and a withheld note is kept in
  * .custosa/local/withheld.jsonl only for a call that goes on. So a declined fix, or a 2026-07-28 confirm_fix never
  * answered, moves neither. Three calls, one session, parity note rules and learning on: a check sends a note with "mrn";
- * a fix with another note is declined or never answered; a check with "the value is 4829" is refused, as on base
- * 1ae58828, since the last note sent still names the mrn. Both eras: 2025 elicitation and 2026-07-28 input_required. */
+ * a fix with another note is declined or never answered; a check with "the value is 4829" has that note refused, as on
+ * base 1ae58828, since the last note sent still names the mrn. Since T29 H8 a refused note is withheld (the concern goes
+ * out with note_withheld: true), never a refused call. Both eras: 2025 elicitation and 2026-07-28 input_required. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PassThrough } from "node:stream";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,6 +17,7 @@ import { makeRunCheck } from "../lib/inspector/tool.mjs";
 import { writeToken } from "../lib/inspector/auth.mjs";
 import { loadRules } from "../lib/inspector/rules.mjs";
 import { rulesFromDoc } from "../lib/screen.mjs";
+import { readWithheld } from "../lib/inspector/withheld.mjs";
 import { EVALUATE_OK, knownSessions, stub } from "./stub-evaluator.mjs";
 
 const FIXTURE = JSON.parse(readFileSync(new URL("./fixtures/screen-parity.a042bef7.json", import.meta.url), "utf8"));
@@ -86,8 +88,8 @@ async function harness({ modern = false, answer = { action: "decline" } } = {}) 
   const call = async (args, extra = {}) => (await request("tools/call", { name: "check_schema", arguments: args, ...(modern ? envelope(extra) : {}) })).result;
   return { s, call, asked, root, end: async () => { stdin.end(); await done; await s.close(); } };
 }
-const refusal = (r) => JSON.parse(r.content[0].text.slice(r.content[0].text.indexOf("\n\n") + 2));
-const sentNotes = (s) => s.calls.flatMap((c) => (c.body.concerns ?? []).map((x) => x.note));
+// each concern sent, as its note or "withheld" (note_withheld: true)
+const sentNotes = (s) => s.calls.flatMap((c) => (c.body.concerns ?? []).map((x) => (x.note_withheld === true ? "withheld" : x.note)));
 
 for (const modern of [false, true]) {
   const era = modern ? "2026-07-28, confirm_fix never answered" : "2025 elicitation, declined";
@@ -102,37 +104,28 @@ for (const modern of [false, true]) {
       else { assert.equal(h.asked.length, 1); assert.equal(two.structuredContent?.headline, "The person did not approve fixes.", JSON.stringify(two)); }
       assert.equal(h.s.calls.length, 1, "the fix sent nothing");
       const three = await h.call({ goal: "check", session: SESSION, concerns: [concern(VALUE)] });
-      assert.equal(three.isError, true, JSON.stringify(three));
-      assert.equal(refusal(three).error, "note_refused");
-      assert.equal(h.s.calls.length, 1, "nothing sent");
-      assert.ok(!sentNotes(h.s).includes(VALUE));
+      assert.equal(three.isError, undefined, JSON.stringify(three));
+      assert.deepEqual(sentNotes(h.s), [SEED, "withheld"], "the value's note is withheld, its concern sent");
     } finally { await h.end(); }
   });
 
   test(`C1485 med 1 (${era}): a note withheld on a fix not sent is not written to withheld.jsonl`, async () => {
     const h = await harness({ modern });
     try {
-      const file = join(h.root, ".custosa", "local", "withheld.jsonl");
       await h.call({ goal: "check", session: SESSION, concerns: [concern(SEED)] });
-      // the session's two refused calls: the value, after the mrn
-      for (let i = 0; i < 2; i += 1) {
-        const r = await h.call({ goal: "check", session: SESSION, concerns: [concern(VALUE)] });
-        assert.equal(r.isError, true, JSON.stringify(r));
-        assert.equal(refusal(r).error, "note_refused");
-      }
-      // a third note still refused is withheld, on a call that then is not sent
+      // the value, after the mrn, is withheld, on a call that then is not sent
       const two = await h.call({ ...FIX, concerns: [concern(VALUE)] });
       if (modern) assert.ok(two.inputRequests?.confirm_fix, JSON.stringify(two));
       else assert.equal(two.structuredContent?.headline, "The person did not approve fixes.", JSON.stringify(two));
       assert.equal(h.s.calls.length, 1, "the fix sent nothing");
-      assert.equal(existsSync(file), false, "no withheld note kept for a call that was not sent");
+      assert.deepEqual(readWithheld(h.root), [], "no withheld note kept for a call that was not sent");
     } finally { await h.end(); }
   });
 }
 
 /* T29-P3-C1495 med 1: a check sent while a fix's question is still open moves the last sent note, so the fix's notes are
  * screened against it once the person says yes, just before the fix is sent. Either order pairs the two notes, as on
- * base 1ae58828: here the check goes first and the fix is refused, nothing more sent. */
+ * base 1ae58828: here the check goes first and the fix's note is refused, so the fix goes out with it withheld (T29 H8). */
 const YES = { action: "accept", content: { apply: true } };
 const until = async (ok) => { for (let i = 0; i < 500 && !ok(); i += 1) await new Promise((r) => setTimeout(r, 10)); assert.ok(ok()); };
 
@@ -149,9 +142,8 @@ test("C1495 med 1 (2025 elicitation): a check sent while the fix's question is o
     assert.deepEqual(sentNotes(h.s), [VALUE]);
     release(YES);
     const two = await fix;
-    assert.equal(two.isError, true, JSON.stringify(two));
-    assert.equal(refusal(two).error, "note_refused");
-    assert.deepEqual(sentNotes(h.s), [VALUE], "the mrn note is not sent after the value");
+    assert.equal(two.isError, undefined, JSON.stringify(two));
+    assert.deepEqual(sentNotes(h.s), [VALUE, "withheld"], "the mrn note is not sent after the value");
   } finally { await h.end(); }
 });
 
@@ -164,9 +156,8 @@ test("C1495 med 1 (2026-07-28): a check sent between confirm_fix and the yes pai
     assert.equal(check.isError, undefined, JSON.stringify(check));
     assert.deepEqual(sentNotes(h.s), [VALUE]);
     const yes = await h.call({ ...FIX, concerns: [concern(SEED)] }, { inputResponses: { confirm_fix: YES } });
-    assert.equal(yes.isError, true, JSON.stringify(yes));
-    assert.equal(refusal(yes).error, "note_refused");
-    assert.deepEqual(sentNotes(h.s), [VALUE], "the mrn note is not sent after the value");
+    assert.equal(yes.isError, undefined, JSON.stringify(yes));
+    assert.deepEqual(sentNotes(h.s), [VALUE, "withheld"], "the mrn note is not sent after the value");
   } finally { await h.end(); }
 });
 
@@ -177,8 +168,9 @@ test("C1495 med 1 (2025 elicitation): with nothing sent in between, the yes send
     assert.equal(two.isError, undefined, JSON.stringify(two));
     assert.ok(h.s.calls.length >= 1);
     assert.ok(sentNotes(h.s).every((n) => n === SEED));
+    const n = h.s.calls.length;
     const three = await h.call({ goal: "check", session: SESSION, concerns: [concern(VALUE)] });
-    assert.equal(three.isError, true, JSON.stringify(three));
-    assert.equal(refusal(three).error, "note_refused", "the fix's note is the last sent note");
+    assert.equal(three.isError, undefined, JSON.stringify(three));
+    assert.deepEqual(sentNotes({ calls: h.s.calls.slice(n) }), ["withheld"], "the fix's note is the last sent note");
   } finally { await h.end(); }
 });

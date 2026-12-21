@@ -16,7 +16,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import AjvModule from "ajv";
-import { DESCRIPTION, INPUT_SCHEMA, NOTE_REFUSED, REFS_REFUSED, makeRunCheck } from "../lib/inspector/tool.mjs";
+import { DESCRIPTION, INPUT_SCHEMA, NOTE_WITHHELD, REFS_REFUSED, makeRunCheck } from "../lib/inspector/tool.mjs";
 import { refsRefused } from "../lib/inspector/notes.mjs";
 import { snapshotIds } from "../lib/inspector/snapshot.mjs";
 import { writeToken } from "../lib/inspector/auth.mjs";
@@ -74,13 +74,13 @@ test("a path shape still refuses what a path never is", () => {
 
 /* ---- the text (calls 27 and 28) */
 
-test("the note rule and the note refusal say only names this check sent go in backticks", () => {
-  for (const text of [NOTE_REFUSED, INPUT_SCHEMA.properties.verdicts.description, INPUT_SCHEMA.properties.concerns.description]) {
+test("the note rule and the withheld-note text say only names this check sent go in backticks", () => {
+  for (const text of [NOTE_WITHHELD, INPUT_SCHEMA.properties.verdicts.description, INPUT_SCHEMA.properties.concerns.description]) {
     assert.ok(!/put table, column, setting and file names in backticks/i.test(text), text);
     assert.match(text, /only names this check sent/i);
     assert.match(text, /plain words/i);
   }
-  assert.match(NOTE_REFUSED, /unknown_backtick_ref is a backticked name this check never sent/);
+  assert.match(NOTE_WITHHELD, /unknown_backtick_ref is a backticked name this check never sent/);
 });
 
 test("the refs text says which refs count, that a line counts only where the check cites it, and that refs are optional", () => {
