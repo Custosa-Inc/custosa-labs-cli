@@ -96,7 +96,7 @@ says so and the check never reads the repository as free of secrets.
 custosa setup --client cursor,claude-code   # only these
 custosa setup --environment staging         # mark the environment (in a terminal)
 custosa setup --environment staging --said "it is our staging database"   # an assistant, with your words
-custosa setup --dry-run                      # show what would change
+custosa setup --dry-run                      # show what would change, the SQL and the sign-in step; changes nothing
 custosa remove                               # take it out again
 ```
 
@@ -177,6 +177,32 @@ was started in when the assistant shares none. Further folders are listed and ch
 (`include_other_roots`, as many as the call's time budget reaches). To name the folder yourself, set `CUSTOSA_PROJECT_ROOT` to its absolute
 path in the server entry's `env` (or add `--root <dir>` after `--stdio`). It takes precedence over the assistant's
 roots and is checked by the same rules; a missing or refused folder is an error, never a fallback.
+
+## Settings
+
+Two environment variables change where the CLI looks. Neither is needed for normal use. Set them in the terminal where
+you run `custosa` and in the server entry's `env`, since an assistant may not pass your terminal's variables on.
+
+| Variable | What it sets | Default |
+| -------- | ------------ | ------- |
+| `CUSTOSA_EVALUATOR_URL` | the address of the evaluator that checks and sign-ins go to | `https://evaluator.custosa.com` |
+| `CUSTOSA_CONFIG_DIR` | the folder that holds this computer's sign-in, environment marks and other private files. Use an absolute path to a folder only you can write to | `~/.config/custosa` |
+
+The evaluator address must be https. Plain http works only for this computer: `localhost`, `127.0.0.1` or `::1`. An
+address the CLI can't accept is an error, and nothing is sent. Without the variable, the CLI reads the address from
+`evaluator.json` in the config folder, as `{"url": "https://..."}`, and `custosa login` asks before it uses that one.
+
+A sign-in is saved for the address that issued it and is sent only there. After you change the address, run
+`custosa login` again. The new sign-in replaces the saved one, so to use a local evaluator beside the usual one, give
+it a config folder of its own:
+
+```bash
+export CUSTOSA_EVALUATOR_URL=http://127.0.0.1:8080
+export CUSTOSA_CONFIG_DIR="$HOME/.config/custosa-local"
+custosa login
+```
+
+A new config folder starts with no sign-in and no environment marks.
 
 ## Commands
 
