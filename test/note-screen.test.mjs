@@ -1,8 +1,8 @@
 /* Screening design §4, §8, §13 items 8 and 18: before anything is sent, check_schema screens each verdict and
  * concern note with screen.mjs, on the snapshot ids of the first root's fact document and the session's previous
- * accepted note. A refused call sends nothing and names each refused note and its rules, never the note itself. A
- * session has two refused calls; on the third, each note still refused is withheld (note_withheld: true) and kept only
- * in withheld.jsonl in the project's state folder (T29 CL9), and the call goes on. Rules here are S3's made-up parity rule file, since the
+ * accepted note. T29 H8: a refused note never refuses the call; on the first try it is withheld (note_withheld: true),
+ * kept only in withheld.jsonl in the project's state folder (T29 CL9), and the call goes on; local_notes name each
+ * withheld note and its rules, never the note itself. Rules here are S3's made-up parity rule file, since the
  * shipped one waits on the evaluator's rule file. Stub evaluator and temp folders only. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -10,7 +10,7 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } fro
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { makeRunCheck, NOTE_REFUSED } from "../lib/inspector/tool.mjs";
+import { makeRunCheck, NOTE_WITHHELD } from "../lib/inspector/tool.mjs";
 import { writeToken } from "../lib/inspector/auth.mjs";
 import { loadRules } from "../lib/inspector/rules.mjs";
 import { rulesFromDoc } from "../lib/screen.mjs";
@@ -36,13 +36,16 @@ function repo() {
   writeFileSync(join(root, "src/db.ts"), 'export async function save(p) { await db.from("patients").insert(p); }\n');
   return root;
 }
-async function setup({ noteRules = NOTE_RULES, now, key, respond = () => ({ status: 200, json: EVALUATE_OK }) } = {}) {
+const dev = () => ({ environment: { value: "development", source: "setup" }, note: null, service: "app" });
+async function setup({ noteRules = NOTE_RULES, now, key, respond = (c) => ({ status: 200, json: { ...EVALUATE_OK, goal: c.body.goal ?? "check" } }) } = {}) {
   const configDir = join(temp("notes-cfg-"), "custosa");
   const s = await stub(respond);
   writeToken(TOKEN, { configDir, host: new URL(s.url).origin });
   const builds = [];
   // learning on, so notes leave and are screened (the gate has its own tests, learning-gate)
+  // marked development, so the rewrite tests can refuse a fix for its finding_ids (the one refusal that keeps a build)
   const runCheck = makeRunCheck({ sessions: knownSessions(now ? { now } : {}), configDir, localOnly: false, buildOptions: quiet, noteRules, learningFor: () => true, ...(now ? { now } : {}),
+    environmentFor: dev,
     evaluatorUrl: () => ({ url: s.url, origin: new URL(s.url).origin }), clientOptions: { sleep: async () => {} },
     build: async (roots, opts) => { builds.push(opts); return (await import("../lib/inspector/factdoc.mjs")).buildFactDocuments(roots, key ? { ...opts, key } : opts); } });
   return { s, runCheck, builds };
@@ -72,19 +75,19 @@ test("the first root's document has the snapshot ids a note may name in backtick
   } finally { await s.close(); }
 });
 
-test("a refused note sends nothing, and the refusal names each refused note and its rules, never the note", async () => {
+test("H8: a refused note is withheld on the first call, and local_notes name each withheld note and its rules, never the note", async () => {
   const root = repo();
   const { s, runCheck } = await setup();
   try {
     const out = await runCheck({ goal: "check", session: SESSION, verdicts: [verdict(CLEAN), verdict(NAMED)], concerns: [concern(MRN)] }, { roots: [root] });
-    assert.equal(s.calls.length, 0);
-    assert.equal(out.error, "note_refused");
-    assert.match(out.next_step, /verdicts\[1\]\.note \(context_name, name_alone, name_pair, placeholder_value\)/);
-    assert.match(out.next_step, /concerns\[0\]\.note \(hotword_digits, digit_run\)/);
-    assert.ok(!out.next_step.includes("verdicts[0]"));
-    assert.ok(!out.next_step.includes("Jane") && !out.next_step.includes("4471"));
-    assert.ok(out.next_step.startsWith(NOTE_REFUSED.split("{")[0]));
-    assert.match(out.next_step, /1 more refused call/);
+    assert.equal(out.error, undefined, JSON.stringify(out));
+    assert.equal(s.calls.length, 1);
+    const said = out.local_notes.find((n) => n.startsWith(NOTE_WITHHELD.split("{")[0]));
+    assert.ok(said, JSON.stringify(out.local_notes));
+    assert.match(said, /verdicts\[1\]\.note \(context_name, name_alone, name_pair, placeholder_value\)/);
+    assert.match(said, /concerns\[0\]\.note \(hotword_digits, digit_run\)/);
+    assert.ok(!said.includes("verdicts[0]"));
+    assert.ok(!said.includes("Jane") && !said.includes("4471"));
   } finally { await s.close(); }
 });
 
@@ -98,22 +101,18 @@ test("a note with a backticked snapshot name passes and is sent as written; an u
     assert.deepEqual(s.calls[0].body.verdicts, [verdict(ok)]);
     assert.deepEqual(s.calls[0].body.concerns, [concern(CLEAN)]);
     const out = await runCheck({ goal: "check", session: SESSION, verdicts: [verdict("`nope.ts` is open.")] }, { roots: [root] });
-    assert.equal(s.calls.length, 1);
-    assert.match(out.next_step, /verdicts\[0\]\.note \(unknown_backtick_ref\)/);
+    assert.equal(s.calls.length, 2);
+    assert.deepEqual(s.calls[1].body.verdicts, [{ ...verdict(), note_withheld: true }]);
+    assert.match(out.local_notes.join("\n"), /verdicts\[0\]\.note \(unknown_backtick_ref\)/);
   } finally { await s.close(); }
 });
 
-test("on a session's third refused call, each note still refused is withheld and kept locally, and the call goes on", async () => {
+test("H8: each refused note is withheld and kept locally on the first call, and the call goes on", async () => {
   const root = repo();
   // a root_id that holds the note's digits, so the check below must look past it (it is no note text)
   const { s, runCheck } = await setup({ key: keyWhoseRootIdHolds(root, "4471") });
   try {
     const args = { goal: "check", session: SESSION, verdicts: [verdict(CLEAN), verdict(NAMED)], concerns: [concern(MRN)] };
-    assert.equal((await runCheck(args, { roots: [root] })).error, "note_refused");
-    const second = await runCheck(args, { roots: [root] });
-    assert.equal(second.error, "note_refused");
-    assert.match(second.next_step, /withheld/);
-    assert.equal(s.calls.length, 0);
     await runCheck(args, { roots: [root] });
     assert.equal(s.calls.length, 1);
     const body = s.calls[0].body;
@@ -131,19 +130,6 @@ test("on a session's third refused call, each note still refused is withheld and
   } finally { await s.close(); }
 });
 
-test("refused calls are counted per session, so another session starts again at two", async () => {
-  const root = repo();
-  const { s, runCheck } = await setup();
-  try {
-    const args = { goal: "check", session: SESSION, verdicts: [verdict(NAMED)] };
-    await runCheck(args, { roots: [root] });
-    await runCheck(args, { roots: [root] });
-    const other = await runCheck({ ...args, session: "ps_zyxwvutsrqponmlkjihgfe" }, { roots: [root] });
-    assert.equal(other.error, "note_refused");
-    assert.equal(s.calls.length, 0);
-  } finally { await s.close(); }
-});
-
 test("with no note rule file, notes go out as before (the local value screens still run first)", async () => {
   const root = repo();
   const { s, runCheck } = await setup({ noteRules: null });
@@ -153,21 +139,26 @@ test("with no note rule file, notes go out as before (the local value screens st
   } finally { await s.close(); }
 });
 
+/* The rewrite tests below: since T29 H8 a refused note never refuses a call, so a fix refused for its finding_ids is
+ * the refused call whose build is kept. BAD names a file the check never walked, GOOD a walked one. */
+const BAD = ["authz-every-handler@src/missing.ts:3"];
+const GOOD = ["authz-every-handler@src/db.ts:1"];
+
 test("a rewrite after a refused call reuses the document already built, never rescans (§13 item 8)", async () => {
   const root = repo();
   let skew = 0; // the client's deadlines are real time, so the clock is too, moved on by skew
   const { s, runCheck, builds } = await setup({ now: () => Date.now() + skew });
   try {
-    const refused = { goal: "check", session: SESSION, verdicts: [verdict(NAMED)] };
-    assert.equal((await runCheck(refused, { roots: [root] })).error, "note_refused");
+    const refused = { goal: "fix", session: SESSION, finding_ids: BAD };
+    assert.equal((await runCheck(refused, { roots: [root] })).error, "finding_ids_refused");
     assert.equal(builds.length, 1);
     writeFileSync(join(root, "src/later.ts"), "export const x = 1;\n"); // a rescan would see this file
-    await runCheck({ ...refused, verdicts: [verdict(CLEAN)] }, { roots: [root] });
+    await runCheck({ ...refused, finding_ids: GOOD }, { roots: [root] });
     assert.equal(builds.length, 1, "the rewrite reused the built document");
     assert.equal(s.calls.length, 1);
     assert.ok(!JSON.stringify(s.calls[0].body.fact_document).includes("src/later.ts"));
     // used once: the next call builds anew
-    await runCheck({ ...refused, verdicts: [verdict(CLEAN)] }, { roots: [root] });
+    await runCheck({ ...refused, finding_ids: GOOD }, { roots: [root] });
     assert.equal(builds.length, 2);
   } finally { await s.close(); }
 });
@@ -177,16 +168,16 @@ test("a built document is reused only by the same session, roots and answers, an
   let skew = 0; // the client's deadlines are real time, so the clock is too, moved on by skew
   const { s, runCheck, builds } = await setup({ now: () => Date.now() + skew });
   try {
-    const refused = { goal: "check", session: SESSION, verdicts: [verdict(NAMED)] };
-    await runCheck(refused, { roots: [root] });
-    await runCheck({ ...refused, session: "ps_zyxwvutsrqponmlkjihgfe", verdicts: [verdict(CLEAN)] }, { roots: [root] });
+    const refused = { goal: "fix", session: SESSION, finding_ids: BAD };
+    assert.equal((await runCheck(refused, { roots: [root] })).error, "finding_ids_refused");
+    await runCheck({ ...refused, session: "ps_zyxwvutsrqponmlkjihgfe", finding_ids: GOOD }, { roots: [root] });
     assert.equal(builds.length, 2, "another session builds anew");
-    await runCheck({ ...refused, verdicts: [verdict(CLEAN)], include_other_roots: true }, { roots: [root] });
+    await runCheck({ ...refused, finding_ids: GOOD, include_other_roots: true }, { roots: [root] });
     assert.equal(builds.length, 3, "other arguments to the build build anew");
     await runCheck(refused, { roots: [root] });
     assert.equal(builds.length, 3, "a second refusal reuses the first call's document and keeps it again");
     skew += 10 * 60_000 + 1;
-    await runCheck({ ...refused, verdicts: [verdict(CLEAN)] }, { roots: [root] });
+    await runCheck({ ...refused, finding_ids: GOOD }, { roots: [root] });
     assert.equal(builds.length, 4, "an old document is never reused");
   } finally { await s.close(); }
 });
@@ -198,13 +189,13 @@ test("a get_result read that issues new expects for the answers between a refuse
   const q = { question_id: "location", object_id: "a-b@one", practice_id: "a-b", ask: "Where is it?", answers: ["here", "not_found", "not_present"], expects: ["call", "function"] };
   const { s, runCheck, builds } = await setup({ now: () => Date.now() + skew,
     respond: (call) => ({ status: 200, json: call.body.select ? { goal: "check", session: call.body.session, select: call.body.select,
-      part: "detail", matched: 1, results: [q], is_fetch_only: true, charged_units: 0, correlation_id: "corr_12345678" } : EVALUATE_OK }) });
+      part: "detail", matched: 1, results: [q], is_fetch_only: true, charged_units: 0, correlation_id: "corr_12345678" } : { ...EVALUATE_OK, goal: call.body.goal } }) });
   try {
     const answer = { object_id: "a-b@one", question_id: "location", answer: "here", location: "src/db.ts:1" };
-    const refused = { goal: "check", session: SESSION, answers: [answer], verdicts: [verdict(NAMED)] };
-    assert.equal((await runCheck(refused, { roots: [root] })).error, "note_refused");
+    const refused = { goal: "fix", session: SESSION, answers: [answer], finding_ids: BAD };
+    assert.equal((await runCheck(refused, { roots: [root] })).error, "finding_ids_refused");
     await runCheck({ goal: "check", session: SESSION, select: { list: "questions.a-b" } }, { roots: [root] });
-    await runCheck({ ...refused, verdicts: [verdict(CLEAN)] }, { roots: [root] });
+    await runCheck({ ...refused, finding_ids: GOOD }, { roots: [root] });
     assert.deepEqual(builds.map((b) => b.answers[0]?.expects), [undefined, ["call", "function"]], "the rewrite built anew, with the new expects");
     assert.ok(s.calls.at(-1).body.fact_document, "the rewrite was sent");
   } finally { await s.close(); }
