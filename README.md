@@ -91,6 +91,9 @@ tag or other ref still reaches, read from `.git` in plain JavaScript (git itself
 removed later is found there. Only the rule, path, line and a keyed fingerprint are sent. When the history can't be
 read in full (a shallow clone, objects borrowed from another repository, a binary key file, the time limit), the scan
 says so and the check never reads the repository as free of secrets.
+The same walk checks every file name in that history against the data file names (database dumps, CSV, Parquet,
+JSON lines, archives). A data file committed and removed later is sent by path, kind and size band only; nothing
+in it is sent. The document also says whether every name in the history was checked.
 
 ```bash
 custosa setup --client cursor,claude-code   # only these
