@@ -247,6 +247,49 @@ test("a record in many ranges is read whole: 45 practice ranges and 30 export ra
   for (const r of exportLines(READS)) assert.ok(text.includes(`\`${r.detail.object_id}\``), r.detail.object_id);
 });
 
+// T29-P5-C296 med 1: past the reply budget core pages the export index itself, from and next_from as a record read's
+// (invinceible's was 531 lines, 77,931 characters). The report follows each index page, then each range.
+function pagedIndex(reads, list, per) {
+  const lines = reads.get(keyOf({ list })).sub_index;
+  const matched = lines.reduce((n, l) => n + (l.entries ?? 1), 0);
+  return (call) => {
+    const b = call.body;
+    if (b.select?.list !== list) return null;
+    const at = b.from ?? 0;
+    const page = lines.slice(at, at + per);
+    return { status: 200, json: { goal: b.goal, session: FIXTURE.page.session, select: { list }, part: "detail",
+      matched, sub_index: page, ...(b.from !== undefined || lines.length > per ? { from: at } : {}),
+      ...(at + per < lines.length ? { next_from: at + per } : {}), is_fetch_only: true, charged_units: 0, correlation_id: "corr_12345678" } };
+  };
+}
+
+test("a paged export index is followed page by page, then each range: the report is written whole", async () => {
+  const e = ranged(READS, "export", 30);
+  const index = pagedIndex(e.reads, "export", 12);
+  const base = answers({ reads: e.reads });
+  const { out, root, calls } = await run((call) => index(call) ?? base(call));
+  assert.ok(out.local_notes.some((n) => n.startsWith("report_written:")), JSON.stringify(out.local_notes));
+  const heads = calls.filter((c) => c.body?.select?.list === "export").map((c) => c.body.from);
+  assert.deepEqual(heads, [undefined, 12, 24]);
+  assert.equal(reportReads(calls).filter((s) => /^export#/.test(s.list)).length, 30);
+  const text = readFileSync(join(reportsOf(root), "latest.md"), "utf8");
+  for (const r of exportLines(READS)) assert.ok(text.includes(`\`${r.detail.object_id}\``), r.detail.object_id);
+});
+
+test("an index page that does not move on ends the report: not written, no loop", async () => {
+  const e = ranged(READS, "export", 30);
+  const base = answers({ reads: e.reads });
+  const stuck = (call) => (call.body?.select?.list === "export"
+    ? { status: 200, json: { goal: call.body.goal, session: FIXTURE.page.session, select: { list: "export" }, part: "detail",
+      matched: 1, sub_index: [{ select: { list: "export#0-0" }, entries: 1 }], from: 5, next_from: 5, is_fetch_only: true,
+      charged_units: 0, correlation_id: "corr_12345678" } }
+    : base(call));
+  const { out, root, calls } = await run(stuck);
+  assert.deepEqual(listed(root), []);
+  assert.ok(out.local_notes.some((n) => n.startsWith("report_not_written:")), JSON.stringify(out.local_notes));
+  assert.ok(calls.filter((c) => c.body?.select?.list === "export").length <= 3);
+});
+
 test("a rate-limited read is not retried: the report is not written and the limit is left to the assistant", async () => {
   const base = answers();
   const handler = (call) => (call.body?.select?.list === "export#0-22"
