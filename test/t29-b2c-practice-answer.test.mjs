@@ -231,3 +231,18 @@ test("B2c: an answer reply says how many records each practice answer covered, a
   const odd = findingsText({ ...BASE, op: "answer", answered: 0, refused: [], practice_cover: [{ practice: P, covered: "3", records: 3 }] });
   assert.doesNotMatch(odd, /covers/);
 });
+
+test("B2c: core's answer reply with practice_cover passes this inspector's response schema (the synced contract)", async () => {
+  const configDir = join(realpathSync(mkdtempSync(join(tmpdir(), "custosa-b2c-cover-"))), "custosa");
+  const reply = { ...BASE, op: "answer", is_fetch_only: false, answered: 0, refused: [],
+    practice_cover: [{ practice: P, covered: 1, records: 3 }] };
+  const s = await stub(() => ({ status: 200, json: reply }));
+  writeToken(`phisc_${"t".repeat(43)}`, { configDir, host: new URL(s.url).origin });
+  const runCheck = makeRunCheck({ configDir, localOnly: false, stateEnv: {},
+    evaluatorUrl: () => ({ url: s.url, origin: new URL(s.url).origin }), clientOptions: { sleep: async () => {} } });
+  try {
+    const out = await runCheck(findingsArgs(ANSWER_NAME, { session: SESSION, answers: [OK] }), { roots: [] });
+    assert.equal(out.error, undefined, JSON.stringify(out).slice(0, 300));
+    assert.deepEqual(out.practice_cover, reply.practice_cover);
+  } finally { await s.close(); }
+});
