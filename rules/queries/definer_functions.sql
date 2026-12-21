@@ -3,8 +3,10 @@
 -- `cron` is the app's own schema and is kept, as the preflight's definer_functions_executable keeps it.
 -- other_execute_roles (T27-P2-C59, T27-P1-C77): the roles other than PUBLIC that hold EXECUTE directly or by
 -- membership in a grantee, over every overload, sorted. Left out: the owner, anon, authenticated and phisc_ro (their
--- own fields or this inspector), superusers (they skip every check), and roles that reach EXECUTE only through anon or
--- authenticated (those fields already speak). Past 100 names it is null: not read, so the function holds.
+-- own fields or this inspector), superusers (they skip every check), roles that reach EXECUTE only through anon or
+-- authenticated (those fields already speak), and roles that reach it only as members of service_role (the server,
+-- never another caller: on the Supabase image postgres and authenticator are such members, T29-P5-C275). service_role
+-- itself stays listed. Past 100 names it is null: not read, so the function holds.
 SELECT schema_name, function_name, count(DISTINCT fid)::int AS overloads,
        bool_and(pinned) AS search_path_pinned, bool_or(pub) AS public_execute, bool_or(anon) AS anon_execute,
        bool_or(auth AND NOT trig) AS authenticated_execute, bool_and(trig) AS returns_trigger,
@@ -29,7 +31,8 @@ SELECT schema_name, function_name, count(DISTINCT fid)::int AS overloads,
                                               JOIN pg_roles gr ON gr.oid = x.grantee
                                              WHERE x.privilege_type = 'EXECUTE'
                                                AND gr.rolname NOT IN ('anon', 'authenticated')
-                                               AND (r.oid = x.grantee OR pg_has_role(r.oid, x.grantee, 'MEMBER')))) o ON true
+                                               AND (r.oid = x.grantee OR gr.rolname <> 'service_role'
+                                                    AND pg_has_role(r.oid, x.grantee, 'MEMBER')))) o ON true
          CROSS JOIN (SELECT EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace cn ON cn.oid = c.relnamespace
                                      WHERE cn.nspname = 'storage' AND c.relname = 'buckets'
                                        AND pg_get_userbyid(c.relowner) = 'supabase_storage_admin') AS yes) supa
