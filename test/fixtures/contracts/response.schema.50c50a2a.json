@@ -5246,10 +5246,10 @@
         },
         "practice_line": {
           "description": "T29 Line B, B1b: what each index.practices line holds, and where a practice's records are read.",
-          "const": "index.practices has one line per practice, by id: first what to show the person as it is (passed, failed, not_applicable, or not passed: needs review; only passed passed), then its severity, its grade where it has one, its results by state, its records and how many have no answer, \"row owed\" while it still needs a row (the run is not done until no line says it), and any verdict the assistant sent that the check didn't take, with why. A practice's records: query_findings with its practice id, then read_findings by id."
+          "const": "index.practices has one line per practice, by id: first what to show the person as it is (passed, failed, not_applicable, or not passed: needs review; only passed passed), then its severity, its grade where it has one, its results by state, how many records it has, \"question owed\" while the practice still needs an answer (one for the practice, or one on each of its records), \"row owed\" while it still needs a row (the run is not done until no line says either), and any verdict the assistant sent that the check didn't take, with why. A practice's records: query_findings with its practice id, then read_findings by id."
         },
         "practices": {
-          "description": "T29 Line B, B1b (T29-P1-C1090): one line per practice, by practice id, the only place the check reply names a practice: what to show the person as it is (passed, failed, not_applicable, or \"not passed: needs review\"; only passed passed; T29-P1-C599), then its severity, \"grade <g>\" where its pass or not_applicable rests on one (readiness.by_practice), \"<state> <n>\" per result state (worst wins: fail, then open, then pass, then not_applicable), \"records <n>, unanswered <u>\" (its findings records), \"row owed\" while it still needs a row (T29-P1-C641 items 3 and 4: the run is in_progress until no line says it; a practice is covered by a row, or, where its detection doesn't read code, by a fixed read that settled it), and \"assistant said <verdict>, not taken[: <why>]\" per verdict the assistant sent on its open lines that the check didn't take (T29-P1-C612; why as verdicts_unsettled has it). Parts are joined by \"; \". A practice with no result (an unread practice, or one owed a row) reads not passed: needs review with its readiness state. Code: result_store.practice_lines.",
+          "description": "T29 Line B, B1b (T29-P1-C1090): one line per practice, by practice id, the only place the check reply names a practice: what to show the person as it is (passed, failed, not_applicable, or \"not passed: needs review\"; only passed passed; T29-P1-C599), then its severity, \"grade <g>\" where its pass or not_applicable rests on one (readiness.by_practice), \"<state> <n>\" per result state (worst wins: fail, then open, then pass, then not_applicable), \"records <n>\" (its findings records), \"question owed\" while the practice still needs an answer (T29 Line B, B2b: one answer for the practice, or one on each of its records; the run is in_progress until no line says it), \"row owed\" while it still needs a row (T29-P1-C641 items 3 and 4: the run is in_progress until no line says it; a practice is covered by a row, or, where its detection doesn't read code, by a fixed read that settled it), and \"assistant said <verdict>, not taken[: <why>]\" per verdict the assistant sent on its open lines that the check didn't take (T29-P1-C612; why as verdicts_unsettled has it). Parts are joined by \"; \". A practice with no result (an unread practice, or one owed a row) reads not passed: needs review with its readiness state. Code: result_store.practice_lines.",
           "type": "object",
           "maxProperties": 20000,
           "propertyNames": {
@@ -6055,10 +6055,10 @@
           "type": "boolean"
         }
       },
-      "description": "T29 findings DB: the server's ledger over the call's records. problems counts answered problems and every unanswered fail; open counts unanswered open items, which stay open; done is true only when every record has an answer."
+      "description": "T29 findings DB: the server's ledger over the call's records. problems counts answered problems and every unanswered fail; open counts unanswered open items, which stay open; done is true once every practice with records is answered (T29 Line B, B2b): by a practice answer or by an answer on each of its records. A practice answer never covers a record that needs a look (its detail read and a second look before ok: a fail or unknown record, a critical or high one, or one with a line that asks): that record needs its own answer. A record a practice answer covers still counts as unanswered here, so an unanswered fail is still a problem and an open item stays open."
     },
     "findings_overview": {
-      "description": "T29 findings DB: on every check, verify and fix answer. Every fail and open item is a record, id practice@place; this is the ledger, the records by state (each practice's records and unanswered count are on its index.practices line, T29 Line B, B1b), and how to read and answer them. A check or verify is in_progress while any record has no answer.",
+      "description": "T29 findings DB: on every check, verify and fix answer. Every fail and open item is a record, id practice@place; this is the ledger, the records by state (each practice's records, and question owed while it needs an answer, are on its index.practices line, T29 Line B, B1b and B2b), and how to read and answer them. A check or verify is in_progress while any practice with records has no answer (T29 Line B, B2b).",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -7444,6 +7444,34 @@
             "maxLength": 600
           },
           "description": "T29 GA1: the members of group answers that were kept."
+        },
+        "practice_cover": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "practice",
+              "covered",
+              "records"
+            ],
+            "properties": {
+              "practice": {
+                "type": "string",
+                "maxLength": 600
+              },
+              "covered": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "records": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "description": "T29 Line B, B2b r2 (T29-P5-C232 med 1): for each practice answer of ok or not_applicable taken, how many of its practice's records it covers. A record that needs a look is never covered: it needs its own answer."
         },
         "slices": {
           "description": "T29 FO1 fan_out plan: each slice with its id, practice, bucket, record count and writer nonce; fan_out status: each slice's records, answered, pending looks and left, and whether its look nonce was given.",
