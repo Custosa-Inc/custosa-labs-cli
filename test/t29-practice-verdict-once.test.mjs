@@ -10,9 +10,10 @@ import { textFor } from "../lib/inspector/server.mjs";
 import { validateResponse } from "../lib/inspector/schema.mjs";
 import { EVALUATE_OK } from "./stub-evaluator.mjs";
 
-// T29-P1-C310 item 7: each named practice's own fail lines, which the CLI checks the named counts against
-const PRACTICE = (practice_id, fail) => ({ practice_id, state: "fail", severity: "high", counts: { fail } });
-const OWN = [PRACTICE("phi-responses-not-cached", 32), PRACTICE("rls-enabled", 5), PRACTICE("audit-log", 13)];
+// T29-P1-C310 item 7: each named practice's own fail lines, which the CLI checks the named counts against. T29 Line B,
+// B1b: index.practices is one line per practice, by id, and its fails are the line's "fail <n>" part
+const PRACTICE = (practice_id, fail) => [practice_id, `failed; high; fail ${fail}; records ${fail}, unanswered ${fail}`];
+const OWN = Object.fromEntries([PRACTICE("phi-responses-not-cached", 32), PRACTICE("rls-enabled", 5), PRACTICE("audit-log", 13)]);
 const COUNTS = (extra = {}) => ({
   by_state: { pass: 0, fail: 50, not_applicable: 0, needs_review: 0, unknown: 0, error: 0 }, by_severity: { high: 50 },
   by_state_and_severity: [{ state: "fail", severity: "high", count: 50 }], ...extra });
@@ -77,7 +78,7 @@ test("the failing lines are in records, read with read_findings", () => {
 // T29-P1-C310 item 7: the total is taken only when each named practice's count is its own fail lines, and no practice is
 // named twice; the lines arithmetic alone can't tell a count that belongs to another practice.
 test("a named count that differs from its practice's own fail lines keeps the per-line count and says why", () => {
-  const own = [PRACTICE("phi-responses-not-cached", 8), PRACTICE("rls-enabled", 5), PRACTICE("audit-log", 37)];
+  const own = Object.fromEntries([PRACTICE("phi-responses-not-cached", 8), PRACTICE("rls-enabled", 5), PRACTICE("audit-log", 37)]);
   const text = textFor({ ...EVALUATE_OK, index: INDEX(COUNTS({ fail_by_practice_verdict: NAMED,
     fail_counting_verdicts_once: 15 }), own) }, { full: false });
   assert.match(text, /50 failing,/);
@@ -96,6 +97,6 @@ test("a practice named twice keeps the per-line count", () => {
 // T29 findings DB: the index no longer lists fails, so with no practice list nothing names a practice's own lines and
 // the per-line count stays.
 test("with no practice list, the per-line count stays", () => {
-  const none = INDEX(COUNTS({ fail_by_practice_verdict: NAMED, fail_counting_verdicts_once: 15 }), []);
+  const none = INDEX(COUNTS({ fail_by_practice_verdict: NAMED, fail_counting_verdicts_once: 15 }), {});
   assert.match(textFor({ ...EVALUATE_OK, index: none }, { full: false }), /50 failing,/);
 });
