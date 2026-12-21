@@ -828,7 +828,7 @@
           }
         },
         "data_files": {
-          "description": "Data-shaped files (database dumps, CSV, Parquet, JSON lines, archives) by name and size only; never opened. The kind comes from the inspector's name rules (rule_bundle.md section 8). tracked: whether git tracks it; not_checked when the tracked set couldn't be read (never read as no). Over 1,000: the list stops and the files collector is truncated with item_limit.",
+          "description": "Data-shaped files (database dumps, CSV, Parquet, JSON lines, archives) by name and size only; never opened. The kind comes from the inspector's name rules (rule_bundle.md section 8). tracked: whether git tracks it; not_checked when the tracked set couldn't be read (never read as no); history when the file is not in the tree but a version of it is in committed history (T29 NE4: found by name in git history, files.data_files_history). Over 1,000: the list stops and the files collector is truncated with item_limit.",
           "type": "array",
           "maxItems": 1000,
           "items": {
@@ -868,11 +868,21 @@
                 "enum": [
                   "yes",
                   "no",
-                  "not_checked"
+                  "not_checked",
+                  "history"
                 ]
               }
             }
           }
+        },
+        "data_files_history": {
+          "description": "Optional (T29 NE4). Whether the inspector checked every file name in committed git history (every version reachable from a ref) against the data-file name rules: read when the whole history was walked, so a data file not in data_files is in no commit; cut when the walk stopped early (a shallow clone, alternates, a limit, an object it couldn't read), so the history entries it sent are real but absence isn't shown; not_read when no history walk ran. Absent reads as not_read.",
+          "type": "string",
+          "enum": [
+            "read",
+            "cut",
+            "not_read"
+          ]
         }
       }
     },
