@@ -98,7 +98,9 @@ test("GA1: answer_findings' input schema takes a group item, read_findings' deta
     assert.equal(read({ session: SESSION, detail: bad }), false, JSON.stringify(bad).slice(0, 120));
   }
   const items = tools.find((t) => t.name === ANSWER_NAME).inputSchema.properties.answers.items;
-  assert.equal(items.properties.ids.minItems, 2);
+  // T29 Line B, B2c: a practice problem's ids take 1 or more; a group's (no practice) still 2 or more
+  assert.equal(items.properties.ids.minItems, 1);
+  assert.equal(items.else.properties.ids.minItems, 2);
   assert.equal(items.properties.ids.maxItems, 200);
   assert.deepEqual(items.properties.outcome.enum, ["problem", "ok", "not_applicable", "nothing_found"]);
 });

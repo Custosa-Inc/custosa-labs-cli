@@ -29,7 +29,7 @@ const BASE = { goal: "check", session: SESSION, ledger: LEDGER, charged_units: 0
 const P = "rls-enabled";
 const A = `${P}@public.a`, B = `${P}@public.b`;
 const OK = { practice: P, outcome: "ok" };
-const NA = { practice: P, outcome: "not_applicable", reason_code: "no_subject" };
+const NA = { practice: P, outcome: "not_applicable", reason_code: "not_used" };
 const PROBLEM = { practice: P, outcome: "problem", ids: [A] };
 const flat = (s) => s.replace(/\s+/g, " ");
 
