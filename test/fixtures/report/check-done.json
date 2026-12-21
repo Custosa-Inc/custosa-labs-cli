@@ -177,146 +177,26 @@
      }
     }
    ],
-   "practices": [
-    {
-     "counts": {
-      "unknown": 1
-     },
-     "practice_id": "auth-on-by-default",
-     "severity": "critical",
-     "state": "open"
-    },
-    {
-     "counts": {
-      "needs_review": 1
-     },
-     "practice_id": "authz-every-handler",
-     "severity": "critical",
-     "state": "open"
-    },
-    {
-     "counts": {
-      "needs_review": 1
-     },
-     "practice_id": "db-network-restrictions",
-     "severity": "medium",
-     "state": "open"
-    },
-    {
-     "counts": {
-      "needs_review": 1
-     },
-     "practice_id": "db-storage-encrypted",
-     "severity": "high",
-     "state": "open"
-    },
-    {
-     "counts": {
-      "unknown": 1
-     },
-     "practice_id": "edge-function-auth",
-     "severity": "critical",
-     "state": "open"
-    },
-    {
-     "counts": {
-      "needs_review": 1
-     },
-     "practice_id": "elevated-routes-check-ownership",
-     "severity": "critical",
-     "state": "open"
-    },
-    {
-     "counts": {
-      "needs_review": 1
-     },
-     "practice_id": "firestore-rules-owner-scoped",
-     "severity": "critical",
-     "state": "open"
-    },
-    {
-     "counts": {
-      "fail": 8
-     },
-     "practice_id": "least-grants-on-patient-tables",
-     "severity": "critical",
-     "state": "fail"
-    },
-    {
-     "counts": {
-      "unknown": 1
-     },
-     "practice_id": "no-committed-secrets",
-     "severity": "critical",
-     "state": "open"
-    },
-    {
-     "counts": {
-      "needs_review": 1
-     },
-     "practice_id": "platform-accounts-mfa",
-     "severity": "high",
-     "state": "open"
-    },
-    {
-     "counts": {
-      "needs_review": 1
-     },
-     "practice_id": "platform-auth-settings",
-     "severity": "medium",
-     "state": "open"
-    },
-    {
-     "counts": {
-      "needs_review": 1
-     },
-     "practice_id": "platform-high-compliance",
-     "severity": "medium",
-     "state": "open"
-    },
-    {
-     "counts": {
-      "needs_review": 1
-     },
-     "practice_id": "platform-pitr",
-     "severity": "medium",
-     "state": "open"
-    },
-    {
-     "counts": {
-      "fail": 1,
-      "needs_review": 4
-     },
-     "practice_id": "rls-enabled",
-     "severity": "critical",
-     "state": "fail"
-    },
-    {
-     "counts": {
-      "needs_review": 2
-     },
-     "practice_id": "rls-forced",
-     "severity": "critical",
-     "state": "open"
-    },
-    {
-     "counts": {
-      "fail": 4,
-      "needs_review": 2
-     },
-     "practice_id": "rls-policies-scoped",
-     "severity": "critical",
-     "state": "fail"
-    },
-    {
-     "counts": {
-      "fail": 1
-     },
-     "practice_id": "session-timeouts",
-     "severity": "medium",
-     "state": "fail"
-    }
-   ],
+   "practice_line": "index.practices has one line per practice, by id: first what to show the person as it is (passed, failed, not_applicable, or not passed: needs review; only passed passed), then its severity, its grade where it has one, its results by state, its records and how many have no answer, \"row owed\" while it still needs a row (the run is not done until no line says it), and any verdict the assistant sent that the check didn't take, with why. A practice's records: query_findings with its practice id, then read_findings by id.",
+   "practices": {
+    "auth-on-by-default": "not passed: needs review; critical; unknown 1; records 0, unanswered 0",
+    "authz-every-handler": "not passed: needs review; critical; needs_review 1; records 0, unanswered 0",
+    "db-network-restrictions": "not passed: needs review; medium; needs_review 1; records 0, unanswered 0",
+    "db-storage-encrypted": "not passed: needs review; high; needs_review 1; records 0, unanswered 0",
+    "edge-function-auth": "not passed: needs review; critical; unknown 1; records 0, unanswered 0",
+    "elevated-routes-check-ownership": "not passed: needs review; critical; needs_review 1; records 0, unanswered 0",
+    "firestore-rules-owner-scoped": "not passed: needs review; critical; needs_review 1; records 0, unanswered 0",
+    "least-grants-on-patient-tables": "failed; critical; fail 8; records 0, unanswered 0",
+    "no-committed-secrets": "not passed: needs review; critical; unknown 1; records 0, unanswered 0",
+    "platform-accounts-mfa": "not passed: needs review; high; needs_review 1; records 0, unanswered 0",
+    "platform-auth-settings": "not passed: needs review; medium; needs_review 1; records 0, unanswered 0",
+    "platform-high-compliance": "not passed: needs review; medium; needs_review 1; records 0, unanswered 0",
+    "platform-pitr": "not passed: needs review; medium; needs_review 1; records 0, unanswered 0",
+    "rls-enabled": "failed; critical; fail 1; needs_review 4; records 0, unanswered 0",
+    "rls-forced": "not passed: needs review; critical; needs_review 2; records 0, unanswered 0",
+    "rls-policies-scoped": "failed; critical; fail 4; needs_review 2; records 0, unanswered 0",
+    "session-timeouts": "failed; medium; fail 1; records 0, unanswered 0"
+   },
    "questions": [
     {
      "answers": [

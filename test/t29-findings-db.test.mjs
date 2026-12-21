@@ -278,7 +278,7 @@ test("B1a: a reply's keyed tables reach the text block, and what went out earlie
     texts_earlier: { practices: ["rls-enabled"], decision_evidence: [4], hows: [17] } };
   assert.equal(validateResponse(later), null, JSON.stringify(validateResponse(later)));
   const two = findingsText(later).split("\n");
-  assert.ok(two.includes('sent earlier this session, not repeated here (read_findings texts sends any again): '
+  assert.ok(two.includes('texts_earlier (sent earlier this session, not repeated here; read_findings texts sends any again): '
     + '{"practices":["rls-enabled"],"decision_evidence":[4],"hows":[17]}'), two.join("\n"));
   assert.ok(!two.some((l) => l.startsWith("hows ")), "an empty table says nothing");
   // core is the one source: a reply with no texts_earlier gets no such line, and a malformed one is refused

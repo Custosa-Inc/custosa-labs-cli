@@ -6,5 +6,5 @@ import { RECORD_DESCRIPTION } from "../lib/inspector/tool.mjs";
 
 test("the record tool's done text never offers a person's answer", () => {
   assert.doesNotMatch(RECORD_DESCRIPTION, /person/);
-  assert.match(RECORD_DESCRIPTION, /every practice in rows_missing has a row\./);
+  assert.match(RECORD_DESCRIPTION, /no line in index\.practices says row owed\./);
 });

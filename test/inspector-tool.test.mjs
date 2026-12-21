@@ -52,7 +52,7 @@ async function setup(handler = () => ({ status: 200, json: EVALUATE_OK }), { sig
 
 /* o1b 3d-3: a response carries no questions of its own; they are on its index (index.questions). */
 const indexed = (questions) => ({ result_counts: { by_state: { pass: 0, fail: 0, not_applicable: 0, needs_review: 0, unknown: 0, error: 0 },
-  by_severity: {}, by_state_and_severity: [] }, practices: [], questions, concerns: [], fixes: [], lists: [] });
+  by_severity: {}, by_state_and_severity: [] }, practices: {}, questions, concerns: [], fixes: [], lists: [] });
 
 test("PC6: the annotations say a call sends data out and is charged: not read-only, not idempotent, open-world", () => {
   assert.deepEqual({ ...ANNOTATIONS }, { title: "PHI Schema Check", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true });
@@ -942,8 +942,9 @@ test("the instructions and the description say what the check covers, what it do
   assert.ok(INSTRUCTIONS.indexOf("Scope:") > 0 && INSTRUCTIONS.indexOf("Scope:") < 400, "the scope statement opens the instructions");
   assert.match(flat(INSTRUCTIONS), /Scope: as check_schema's description says\./);
   // the agent's findings from outside the check are shown beside the check's list, as its own. T29-P1-C599: the list
-  // is core's index.show_person, shown as is, and the agent's own findings are never shown as passed
-  assert.match(flat(INSTRUCTIONS), /Show the person index\.show_person as is; only passed means passed\./);
+  // is core's index.show_person, shown as is, and the agent's own findings are never shown as passed. T29 Line B, B1b:
+  // each index.practices line starts with it
+  assert.match(flat(INSTRUCTIONS), /Show the person index\.practices lines as is; only passed means passed\./);
   assert.match(flat(INSTRUCTIONS), /Your own findings go beside it, marked as yours, never as passed\./);
 });
 
