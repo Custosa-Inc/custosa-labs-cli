@@ -186,7 +186,7 @@ test("B2c: answer_findings' text gives the practice form, what a practice ok cov
 test("B2c: the instructions say done waits for every practice answered and a row, and split advice entries join in order", () => {
   const t = flat(tool.INSTRUCTIONS);
   assert.match(t, /"done" waits for an answer and a row per practice\./);
-  assert.match(t, /Advice entries of one name are one text split in order: join them\./);
+  assert.match(t, /Advice entries of one name are parts of one text or list: join in order\./);
 });
 
 // --- core's request schema ------------------------------------------------------------------------------------------
