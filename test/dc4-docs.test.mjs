@@ -1,13 +1,15 @@
 /* T29 DC4 (P5 cold C-13, C-14, D-22; CL10 T29-P2-C1181): the docs and tool text say what the code does, read from the
    code so they can't drift. The README's tool count and table follow the tools/list the inspector serves; no shipped
    text tells anyone to run `npx custosa`, since assistants start the installed command (CL10); the README says another
-   program named custosa on the PATH clashes; the Node.js floor in the docs is lib/version.mjs's MIN_NODE; and no
+   program named custosa on the PATH clashes; the Node.js floor in the docs is lib/version.mjs's MIN_NODE; the README
+   names the folder the inspector's own files are kept in (localstate.mjs, CL9); and no
    reference skill ships that nothing installs or reads. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { TOOLS, INSTRUCTIONS } from "../lib/inspector/tool.mjs";
+import { stateRoot } from "../lib/inspector/localstate.mjs";
 import { MIN_NODE } from "../lib/version.mjs";
 
 const top = (f) => fileURLToPath(new URL(`../${f}`, import.meta.url));
@@ -51,4 +53,17 @@ test("no reference skill ships: nothing installs or reads it, and a result's ref
   assert.ok(!pkg.files.includes("skills"), "package.json files lists skills");
   assert.ok(!existsSync(top("skills")), "skills/ is still in the tree");
   assert.ok(!existsSync(top("scripts/sync-reference.mjs")), "scripts/sync-reference.mjs is still in the tree");
+});
+
+test("the README names the state folder the inspector keeps its files in, and not the old one in the project", () => {
+  const home = "/home/dev";
+  const folder = stateRoot({ env: {}, home, platform: "linux" }).replace(home, "~");
+  const section = README.split("## What the inspector writes")[1].split("\n## ")[0];
+  assert.ok(section.includes(`\`${folder}/`), `the section names ${folder}`);
+  assert.match(section, /XDG_STATE_HOME/);
+  assert.match(section, /%LOCALAPPDATA%\\custosa/);
+  assert.doesNotMatch(README, /\.custosa\/local\/?`/, "nothing is written in .custosa/local since CL9");
+  for (const file of ["concerns.json", "withheld.jsonl", "sessions.json", "proofs.json", "reports/"]) {
+    assert.ok(section.includes(`\`${file}\``), `the section names ${file}`);
+  }
 });
