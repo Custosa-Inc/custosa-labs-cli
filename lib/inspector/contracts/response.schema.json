@@ -3785,16 +3785,6 @@
           "type": "integer",
           "minimum": 0
         },
-        "rows_missing": {
-          "description": "T29-P1-C641 items 3 and 4, tracker EV10: on a check or verify, from the session's first answer, the applicable practices that still need a row, by id; present only while one does, and the run is in_progress until none does. A practice is covered by a row, or, where its detection doesn't read code, by a fixed read that settled it (pass, fail or not_applicable). A person's answer no longer covers one (T29-P1-C670 item 3).",
-          "type": "array",
-          "minItems": 1,
-          "maxItems": 200,
-          "items": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
-          }
-        },
         "readiness": {
           "$ref": "#/$defs/readiness"
         },
@@ -5097,7 +5087,7 @@
       }
     },
     "result_index": {
-      "description": "T29 (o), contract C: the whole result of this call, never cut. result_counts count every result; one line per practice (worst wins: fail, then open, then pass, then not_applicable); show_person; every question in full and one line per concern (each grouped with its selector past the client's tool-output limit); one line per fix; and the named lists. T29 findings DB: fails and open items are records, counted in the response's findings block and reached by query_findings and read_findings.",
+      "description": "T29 (o), contract C: the whole result of this call, never cut. result_counts count every result; one line per practice (practice_line says its parts; T29 Line B, B1b: the only place the reply names a practice by id); every question in full and one line per concern (each grouped with its selector past the client's tool-output limit); one line per fix; and the named lists. T29 findings DB: fails and open items are records, counted in the response's findings block and reached by query_findings and read_findings.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -5254,165 +5244,23 @@
             ]
           }
         },
-        "practices": {
-          "type": "array",
-          "maxItems": 20000,
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "practice_id",
-              "state",
-              "severity",
-              "counts"
-            ],
-            "properties": {
-              "practice_id": {
-                "type": "string",
-                "maxLength": 1000
-              },
-              "state": {
-                "enum": [
-                  "pass",
-                  "fail",
-                  "open",
-                  "not_applicable"
-                ]
-              },
-              "severity": {
-                "enum": [
-                  "critical",
-                  "high",
-                  "medium",
-                  "low"
-                ]
-              },
-              "grade": {
-                "description": "T29-P1-C255 (a): the weakest grade the practice's pass or not_applicable rests on, as readiness.by_practice gives it (the named list readiness.by_practice); absent where it is null (fail, open and unread).",
-                "type": "string",
-                "enum": [
-                  "custosa",
-                  "custosa_on_cited_facts",
-                  "custosa_on_migrations",
-                  "person_decided",
-                  "assistant_decided"
-                ]
-              },
-              "counts": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [],
-                "properties": {
-                  "pass": {
-                    "type": "integer",
-                    "minimum": 0
-                  },
-                  "fail": {
-                    "type": "integer",
-                    "minimum": 0
-                  },
-                  "not_applicable": {
-                    "type": "integer",
-                    "minimum": 0
-                  },
-                  "needs_review": {
-                    "type": "integer",
-                    "minimum": 0
-                  },
-                  "unknown": {
-                    "type": "integer",
-                    "minimum": 0
-                  },
-                  "error": {
-                    "type": "integer",
-                    "minimum": 0
-                  }
-                }
-              }
-            }
-          }
+        "practice_line": {
+          "description": "T29 Line B, B1b: what each index.practices line holds, and where a practice's records are read.",
+          "const": "index.practices has one line per practice, by id: first what to show the person as it is (passed, failed, not_applicable, or not passed: needs review; only passed passed), then its severity, its grade where it has one, its results by state, its records and how many have no answer, \"row owed\" while it still needs a row (the run is not done until no line says it), and any verdict the assistant sent that the check didn't take, with why. A practice's records: query_findings with its practice id, then read_findings by id."
         },
-        "show_person": {
-          "description": "T29-P1-C599 (arm 3): the list to show the person as it is. Each practice in practices once, by its state there: pass under passed, fail under failed, not_applicable under not_applicable, open under not_passed.practices. Every practice under not_passed reads shown (\"not passed: needs review\"); its reasons are its index.open line's (on a first answer, whose index has no open groups, its checklist line's, T29-P1-C648). not_passed.assistant_not_taken names each of them the assistant sent a verdict on that the check didn't take: the verdict (assistant_said) and why it didn't settle (why, as verdicts_unsettled has it for that practice and verdict). A practice whose open lines hold different verdicts has one entry per distinct verdict, in the order its lines first show them (T29-P1-C612, P2 C866 low 2). Only a practice under passed passed. By practice id.",
+        "practices": {
+          "description": "T29 Line B, B1b (T29-P1-C1090): one line per practice, by practice id, the only place the check reply names a practice: what to show the person as it is (passed, failed, not_applicable, or \"not passed: needs review\"; only passed passed; T29-P1-C599), then its severity, \"grade <g>\" where its pass or not_applicable rests on one (readiness.by_practice), \"<state> <n>\" per result state (worst wins: fail, then open, then pass, then not_applicable), \"records <n>, unanswered <u>\" (its findings records), \"row owed\" while it still needs a row (T29-P1-C641 items 3 and 4: the run is in_progress until no line says it; a practice is covered by a row, or, where its detection doesn't read code, by a fixed read that settled it), and \"assistant said <verdict>, not taken[: <why>]\" per verdict the assistant sent on its open lines that the check didn't take (T29-P1-C612; why as verdicts_unsettled has it). Parts are joined by \"; \". A practice with no result (an unread practice, or one owed a row) reads not passed: needs review with its readiness state. Code: result_store.practice_lines.",
           "type": "object",
+          "maxProperties": 20000,
+          "propertyNames": {
+            "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/practice_id"
+          },
           "additionalProperties": false,
-          "required": [
-            "passed",
-            "failed",
-            "not_applicable",
-            "not_passed"
-          ],
-          "properties": {
-            "passed": {
-              "type": "array",
-              "maxItems": 1000,
-              "items": {
-                "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/practice_id"
-              }
-            },
-            "failed": {
-              "type": "array",
-              "maxItems": 1000,
-              "items": {
-                "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/practice_id"
-              }
-            },
-            "not_applicable": {
-              "type": "array",
-              "maxItems": 1000,
-              "items": {
-                "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/practice_id"
-              }
-            },
-            "not_passed": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "shown",
-                "practices",
-                "assistant_not_taken"
-              ],
-              "properties": {
-                "shown": {
-                  "const": "not passed: needs review"
-                },
-                "practices": {
-                  "type": "array",
-                  "maxItems": 1000,
-                  "items": {
-                    "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/practice_id"
-                  }
-                },
-                "assistant_not_taken": {
-                  "type": "array",
-                  "maxItems": 4000,
-                  "items": {
-                    "type": "object",
-                    "additionalProperties": false,
-                    "required": [
-                      "practice_id",
-                      "assistant_said"
-                    ],
-                    "properties": {
-                      "practice_id": {
-                        "$ref": "https://custosa.com/schemas/fact-document/2#/$defs/practice_id"
-                      },
-                      "assistant_said": {
-                        "type": "string",
-                        "enum": [
-                          "pass",
-                          "fail",
-                          "not_applicable",
-                          "needs_review"
-                        ]
-                      },
-                      "why": {
-                        "$ref": "#/$defs/unsettled_why"
-                      }
-                    }
-                  }
-                }
-              }
+          "patternProperties": {
+            "^[a-z0-9][a-z0-9-]{0,63}$": {
+              "type": "string",
+              "maxLength": 2000,
+              "pattern": "^(passed|failed|not_applicable|not passed: needs review)(; |$)"
             }
           }
         },
@@ -6139,7 +5987,7 @@
       "maxProperties": 1
     },
     "unsettled_why": {
-      "description": "T29-P1-C612 (P2 C866 low 1): the one list of why codes, used by verdicts_unsettled.why, the keys of unsettled_how and show_person.not_passed.assistant_not_taken.why, so the three can never drift apart. Code: respond.UNSETTLED_WHY.",
+      "description": "T29-P1-C612 (P2 C866 low 1): the one list of why codes, used by verdicts_unsettled.why, the keys of unsettled_how and the why after \"not taken: \" on an index.practices line, so the three can never drift apart. Code: respond.UNSETTLED_WHY.",
       "type": "string",
       "enum": [
         "answer_conflict",
@@ -6210,7 +6058,7 @@
       "description": "T29 findings DB: the server's ledger over the call's records. problems counts answered problems and every unanswered fail; open counts unanswered open items, which stay open; done is true only when every record has an answer."
     },
     "findings_overview": {
-      "description": "T29 findings DB: on every check, verify and fix answer. Every fail and open item is a record, id practice@place; this is the ledger, the records by state and by practice, and how to read and answer them. A check or verify is in_progress while any record has no answer.",
+      "description": "T29 findings DB: on every check, verify and fix answer. Every fail and open item is a record, id practice@place; this is the ledger, the records by state (each practice's records and unanswered count are on its index.practices line, T29 Line B, B1b), and how to read and answer them. A check or verify is in_progress while any record has no answer.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -6224,7 +6072,6 @@
         "open",
         "done",
         "by_state",
-        "by_practice",
         "how"
       ],
       "properties": {
@@ -6282,33 +6129,6 @@
             "needs_review": {
               "type": "integer",
               "minimum": 0
-            }
-          }
-        },
-        "by_practice": {
-          "type": "array",
-          "maxItems": 500,
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "practice_id",
-              "records",
-              "unanswered"
-            ],
-            "properties": {
-              "practice_id": {
-                "type": "string",
-                "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
-              },
-              "records": {
-                "type": "integer",
-                "minimum": 1
-              },
-              "unanswered": {
-                "type": "integer",
-                "minimum": 0
-              }
             }
           }
         },
