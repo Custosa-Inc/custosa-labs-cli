@@ -219,3 +219,15 @@ test("B2c: each practice answer the tool sends fits core's request.schema.json, 
       assert.equal(fits({ goal: "check", session: SESSION, answer: [item] }), false, label);
     }
   });
+
+// --- what a practice answer covered (B2b r2, T29-P5-C232 med 1) -----------------------------------------------------
+test("B2c: an answer reply says how many records each practice answer covered, and that the rest need their own answer", async () => {
+  const { findingsText } = await import("../lib/inspector/server.mjs");
+  const text = findingsText({ ...BASE, op: "answer", is_fetch_only: false, answered: 0, refused: [],
+    practice_cover: [{ practice: P, covered: 1, records: 3 }, { practice: "least-grants", covered: 2, records: 2 }] });
+  assert.match(text, /^practice rls-enabled: this answer covers 1 of its 3 records; the other 2 need a look, and each needs its own answer by id\.$/m);
+  assert.match(text, /^practice least-grants: this answer covers all 2 of its records\.$/m);
+  // an entry not in shape is not shown, never read as covered
+  const odd = findingsText({ ...BASE, op: "answer", answered: 0, refused: [], practice_cover: [{ practice: P, covered: "3", records: 3 }] });
+  assert.doesNotMatch(odd, /covers/);
+});
