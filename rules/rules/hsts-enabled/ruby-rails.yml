@@ -79,8 +79,13 @@ rule:
               kind: pair
               has:
                 field: key
-                kind: hash_key_symbol
-                regex: ^redirect$
+                any:
+                - kind: hash_key_symbol
+                  regex: ^redirect$
+                - kind: simple_symbol
+                  regex: ^:redirect$
+                - kind: string
+                  regex: ^['"]redirect['"]$
   - not:
       inside:
         stopBy: end
@@ -112,8 +117,8 @@ rule:
       kind: hash
 min_engine: 0.45.3
 ---
-# rails-ssl-assign: any assignment to force_ssl or ssl_options, or the SSL middleware deleted, in any .rb file.
-# Evidence the function reads as a hold when it lies outside production.rb and application.rb.
+# rails-ssl-assign: any assignment to force_ssl or ssl_options, in any .rb file. Evidence the function reads as a hold
+# when it lies outside production.rb and application.rb.
 id: hsts-enabled.ruby-rails.rails-ssl-assign
 practice_id: hsts-enabled
 language: ruby
@@ -121,17 +126,27 @@ frameworks:
 - rails
 kind: evidence
 rule:
-  any:
-  - kind: assignment
-    regex: ^([\w:]+\.)*(config|configuration)\.(force_ssl|ssl_options)\b
-  - kind: call
-    regex: ^([\w:]+\.)*middleware\.delete[\s(]+ActionDispatch::SSL\b
+  kind: assignment
+  regex: ^([\w:]+\.)*(config|configuration)\.(force_ssl|ssl_options)\b
+min_engine: 0.45.3
+---
+# rails-ssl-delete: the SSL middleware deleted (middleware.delete ActionDispatch::SSL), in any .rb file. Evidence the
+# function reads as a hold wherever it lies.
+id: hsts-enabled.ruby-rails.rails-ssl-delete
+practice_id: hsts-enabled
+language: ruby
+frameworks:
+- rails
+kind: evidence
+rule:
+  kind: call
+  regex: ^([\w:]+\.)*middleware\.delete[\s(]+ActionDispatch::SSL\b
 min_engine: 0.45.3
 ---
 # short-max-age: an HSTS age below a year, as a literal: helmet's maxAge, a Strict-Transport-Security value in a
-# next.config entry, a header call or vercel.json; Rails ssl_options hsts: { expires: } in production.rb or
-# application.rb; Django SECURE_HSTS_SECONDS in an allowlisted settings file; a Traefik headers middleware's
-# stsSeconds; an ingress ConfigMap's hsts-max-age. Fail.
+# next.config entry, a header call or vercel.json (max-age in any case, or named twice); Rails ssl_options hsts: {
+# expires: } in production.rb or application.rb; Django SECURE_HSTS_SECONDS in an allowlisted settings file; a Traefik
+# headers middleware's stsSeconds; an ingress ConfigMap's hsts-max-age. Fail.
 id: hsts-enabled.ruby-rails.short-max-age
 practice_id: hsts-enabled
 language: ruby
@@ -150,8 +165,13 @@ rule:
       all:
       - has:
           field: key
-          kind: hash_key_symbol
-          regex: ^hsts$
+          any:
+          - kind: hash_key_symbol
+            regex: ^hsts$
+          - kind: simple_symbol
+            regex: ^:hsts$
+          - kind: string
+            regex: ^['"]hsts['"]$
       - has:
           field: value
           kind: hash
@@ -160,8 +180,13 @@ rule:
             all:
             - has:
                 field: key
-                kind: hash_key_symbol
-                regex: ^expires$
+                any:
+                - kind: hash_key_symbol
+                  regex: ^expires$
+                - kind: simple_symbol
+                  regex: ^:expires$
+                - kind: string
+                  regex: ^['"]expires['"]$
             - has:
                 field: value
                 any:
@@ -178,8 +203,13 @@ rule:
         all:
         - has:
             field: key
-            kind: hash_key_symbol
-            regex: ^hsts$
+            any:
+            - kind: hash_key_symbol
+              regex: ^hsts$
+            - kind: simple_symbol
+              regex: ^:hsts$
+            - kind: string
+              regex: ^['"]hsts['"]$
         - has:
             field: value
             kind: hash
@@ -188,8 +218,13 @@ rule:
               all:
               - has:
                   field: key
-                  kind: hash_key_symbol
-                  regex: ^expires$
+                  any:
+                  - kind: hash_key_symbol
+                    regex: ^expires$
+                  - kind: simple_symbol
+                    regex: ^:expires$
+                  - kind: string
+                    regex: ^['"]expires['"]$
               - has:
                   field: value
                   any:
@@ -200,8 +235,8 @@ rule:
 min_engine: 0.45.3
 ---
 # hsts-off: HSTS turned off: helmet({ hsts: false }) or helmet({ strictTransportSecurity: false }); Rails ssl_options
-# hsts: false in production.rb or application.rb; Django SECURE_HSTS_SECONDS = 0 in an allowlisted settings file; a
-# Traefik headers middleware's stsSeconds: 0; hsts: "false" in an ingress ConfigMap's data. Fail.
+# hsts: false (or :hsts => false) in production.rb or application.rb; Django SECURE_HSTS_SECONDS = 0 in an allowlisted
+# settings file; a Traefik headers middleware's stsSeconds: 0; hsts: "false" in an ingress ConfigMap's data. Fail.
 id: hsts-enabled.ruby-rails.hsts-off
 practice_id: hsts-enabled
 language: ruby
@@ -220,8 +255,13 @@ rule:
       all:
       - has:
           field: key
-          kind: hash_key_symbol
-          regex: ^hsts$
+          any:
+          - kind: hash_key_symbol
+            regex: ^hsts$
+          - kind: simple_symbol
+            regex: ^:hsts$
+          - kind: string
+            regex: ^['"]hsts['"]$
       - has:
           field: value
           kind: 'false'

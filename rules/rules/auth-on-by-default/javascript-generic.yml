@@ -1283,7 +1283,8 @@ rule:
           any:
           - kind: string
             regex: ^["'`](?i:false|0|no|off|disabled|)["'`]$
-          - kind: 'false'
+          - &id003
+            kind: 'false'
     - kind: object_assignment_pattern
       all:
       - has:
@@ -1295,7 +1296,7 @@ rule:
           any:
           - kind: string
             regex: ^["'`](?i:false|0|no|off|disabled|)["'`]$
-          - kind: 'false'
+          - *id003
       inside:
         kind: object_pattern
         inside:
@@ -1321,7 +1322,7 @@ rule:
             any:
             - kind: string
               regex: ^["'`](?i:false|0|no|off|disabled|)["'`]$
-            - kind: 'false'
+            - *id003
       inside:
         kind: object_pattern
         inside:
@@ -1543,6 +1544,8 @@ rule:
           any:
           - kind: string
             regex: ^["'`](?i:true|1|yes|on|enabled)["'`]$
+          - &id004
+            kind: 'true'
     - kind: object_assignment_pattern
       all:
       - has:
@@ -1554,6 +1557,7 @@ rule:
           any:
           - kind: string
             regex: ^["'`](?i:true|1|yes|on|enabled)["'`]$
+          - *id004
       inside:
         kind: object_pattern
         inside:
@@ -1579,6 +1583,7 @@ rule:
             any:
             - kind: string
               regex: ^["'`](?i:true|1|yes|on|enabled)["'`]$
+            - *id004
       inside:
         kind: object_pattern
         inside:
@@ -1845,7 +1850,7 @@ rule:
             kind: member_expression
             regex: ^process\s*\??\.\s*env$
   - any:
-    - any: &id003
+    - any: &id005
       - kind: member_expression
         regex: ^process\s*\??\.\s*env\s*\??\.\s*(?i:(AUTH|AUTHENTICATION|SECURITY)_(ENABLED|REQUIRED|ON)|(ENABLE|REQUIRE)_AUTH(ENTICATION)?)$
       - kind: subscript_expression
@@ -2053,11 +2058,11 @@ rule:
         kind: parenthesized_expression
         inside:
           kind: if_statement
-    - any: *id003
+    - any: *id005
       inside:
         kind: ternary_expression
         field: condition
-    - any: *id003
+    - any: *id005
       inside:
         kind: arguments
         inside:
@@ -2066,14 +2071,14 @@ rule:
             field: function
             kind: identifier
             regex: ^Boolean$
-    - any: *id003
+    - any: *id005
       inside:
         kind: unary_expression
         regex: ^!
         inside:
           kind: unary_expression
           regex: ^!!
-    - any: *id003
+    - any: *id005
       inside:
         kind: binary_expression
         field: left

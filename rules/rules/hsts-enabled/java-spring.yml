@@ -2,8 +2,9 @@
 # never this file. The practice function reads the pieces by name: header-<form> and redirect-<form> (NAMING.md).
 
 # redirect-spring: requiresChannel(c -> c.anyRequest().requiresSecure()) in a @Bean method returning
-# SecurityFilterChain with no securityMatcher, in a file with no requiresInsecure and no anyChannel. Evidence: the
-# redirect piece, when filter-chain matches exactly once.
+# SecurityFilterChain with no call scoping the chain (securityMatcher, antMatcher, requestMatchers() on the chain and
+# the like), in a file with no requiresInsecure and no anyChannel. Evidence: the redirect piece, when filter-chain
+# matches exactly once.
 id: hsts-enabled.java-spring.redirect-spring
 practice_id: hsts-enabled
 language: java
@@ -37,11 +38,27 @@ rule:
       not:
         has:
           stopBy: end
-          kind: method_invocation
-          has:
-            field: name
-            kind: identifier
-            regex: ^securityMatchers?$
+          any:
+          - kind: method_invocation
+            has:
+              field: name
+              kind: identifier
+              regex: ^(securityMatchers?|antMatcher|mvcMatcher|regexMatcher|requestMatcher)$
+          - kind: method_invocation
+            all:
+            - has:
+                field: name
+                kind: identifier
+                regex: ^requestMatchers$
+            - has:
+                field: arguments
+                kind: argument_list
+                any:
+                - kind: argument_list
+                  regex: ^\(\s*\)$
+                - kind: argument_list
+                  has:
+                    kind: lambda_expression
   - not:
       inside:
         stopBy: end

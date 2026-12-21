@@ -6,6 +6,7 @@ language: json
 frameworks:
 - generic
 kind: evidence
+path_regex: (^|/)package\.json$
 rule:
   kind: pair
   all:
@@ -26,4 +27,4 @@ rule:
             kind: object
             inside:
               kind: document
-min_engine: 0.39.0
+min_engine: 0.45.3

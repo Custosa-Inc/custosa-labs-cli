@@ -140,13 +140,18 @@ test("inspect --document with the fixed budget still prints a valid document", a
 });
 
 test("inspect --document exits once it has printed, though a terminated rule worker is still inside a native call", async () => {
-  // 100,000 nested brackets: the native parse runs well past the 5 s per-file limit, so the file is time_limit and its
+  // 300,000 nested brackets: the native parse runs well past the 5 s per-file limit, so the file is time_limit and its
   // worker is terminated while still inside that call. Node waits for every worker thread before the process exits
-  // (process.exit() included), so before T29 C1086 the command stayed alive until the parse returned (about 25 s after
-  // printing on P3). Now the document is built in a child process that the command ends once its output is flushed.
+  // (process.exit() included), so before T29 C1086 the command stayed alive until the parse returned (38 s after
+  // printing on P5's Mac). 100,000 was too close to the limit on a fast machine (C201 low 1), and 1,000,000 makes the
+  // file too_large. Now, once stdout and stderr are flushed, the command exits through WASI proc_exit, which does not
+  // wait for the stuck thread (rules.mjs exitPastStuckWorkers). No child process is started.
+  // The brackets are wrapped at 4,000 characters a line (A1F10): one 600,000-character line would make the file
+  // minified (minifiedBundle) and never parsed, so nothing would be left running and the premise below would not hold.
   const root = temp("c1086-doc-");
   mkdirSync(join(root, "src"));
-  writeFileSync(join(root, "src/a.js"), `const x = ${"[".repeat(100_000)}${"]".repeat(100_000)};\nconsole.log(x.patient);\n`);
+  const wrap = (s) => s.match(/.{1,4000}/g).join("\n");
+  writeFileSync(join(root, "src/a.js"), `const x = ${wrap("[".repeat(300_000))}\n${wrap("]".repeat(300_000))};\nconsole.log(x.patient);\n`);
   // And enough small files that the document is far over one pipe buffer (64 KB): read below through a paused pipe,
   // it must still arrive whole, so the exit waits for the write to finish (an async pipe on macOS; C196 condition 1).
   for (let i = 0; i < 300; i++) writeFileSync(join(root, `src/f${i}.js`), CLIENT_FN(i));
@@ -165,6 +170,9 @@ test("inspect --document exits once it has printed, though a terminated rule wor
   const { document } = JSON.parse(out.stdout);
   assert.equal(validateFactDocument(document), null);
   // The premise: the slow file's worker was terminated at its limit (else nothing was left running).
-  assert.deepEqual(document.files.not_analyzed.filter((e) => e.path === "src/a.js").map((e) => e.reason), ["time_limit"]);
+  // On a failure it prints where src/a.js went (C200): its not_analyzed entries, the analyzed count, and the rules entry.
+  const aEntries = document.files.not_analyzed.filter((e) => e.path === "src/a.js");
+  assert.deepEqual(aEntries.map((e) => e.reason), ["time_limit"], `src/a.js: ${JSON.stringify({ not_analyzed: aEntries,
+    analyzed: document.files.analyzed, rules: document.collection.find((c) => c.collector === "rules") ?? null })}`);
   assert.ok(out.after !== null && out.after < 3000, `the process exited ${out.after} ms after printing the document`);
 });

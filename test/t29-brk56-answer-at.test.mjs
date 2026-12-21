@@ -10,7 +10,7 @@ import { INPUT_SCHEMA } from "../lib/inspector/tool.mjs";
 
 const answers = INPUT_SCHEMA.properties.answers;
 const at = answers.items.properties.at;
-const core = JSON.parse(readFileSync(new URL("./fixtures/contracts/fact_document.schema.9ad88182.json", import.meta.url), "utf8"));
+const core = JSON.parse(readFileSync(new URL("./fixtures/contracts/fact_document.schema.74c2f99d.json", import.meta.url), "utf8"));
 
 test("brk56: answers.at takes core's location form, and only that", () => {
   const loc = core.$defs.location;
