@@ -39,7 +39,9 @@ test("RS29 (C853): a data type is sent as it is, built-in or user-defined, as ta
 const LOGGING = { log_connections: "on", log_disconnections: "on", log_statement: "none", log_parameter_max_length: 0,
   log_min_duration_statement: -1, role_statement_logging: 0, role_duration_logging: 0, role_parameter_logging: 0,
   sampled_logging: false, transaction_logging: false, role_sample_logging: 0, role_transaction_logging: 0,
-  auto_explain_on: [], auto_explain_unseen: [], from_database: [], own_role_settings: false };
+  auto_explain_on: [], auto_explain_unseen: [], from_database: [], own_role_settings: false,
+  statement_logging_roles: [], duration_logging_roles: [], parameter_logging_roles: [], sample_logging_roles: [],
+  transaction_logging_roles: [] };
 
 test("RS29: log_connections and log_disconnections keep to their own allow-lists", () => {
   for (const [k, v] of [["log_disconnections", "off"], ["log_disconnections", "ON"], ["log_connections", ""],
