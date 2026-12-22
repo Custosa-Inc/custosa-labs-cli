@@ -84,7 +84,8 @@ async function run(handler, { budgetMs, pace = undefined } = {}) {
   let evaluated = false;
   const s = await stub((call, n) => { if (!call.body?.select) evaluated = true; return handler(call, n); });
   writeToken(TOKEN, { configDir, host: new URL(s.url).origin });
-  const runCheck = makeRunCheck({ configDir, localOnly: false, now: Date.now, callBudgetMs: budgetMs,
+  // stateEnv {}: CI runners set CI, and in CI no report is written
+  const runCheck = makeRunCheck({ configDir, localOnly: false, stateEnv: {}, now: Date.now, callBudgetMs: budgetMs,
     ...(pace ? { rangePace: pace } : {}),
     evaluatorUrl: () => ({ url: s.url, origin: new URL(s.url).origin }),
     clientOptions: { sleep: async () => {}, now: () => Date.now() - (evaluated ? 0 : 1_000_000) },
