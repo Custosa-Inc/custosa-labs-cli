@@ -68,7 +68,6 @@ const SAME = {
   "no config: @/ is the root or src/": [{ "src/lib/admin.ts": ADMIN, "src/app/route.ts": use("@/lib/admin") }, row("src/app/route.ts", "src/lib/admin.ts")],
   "a config with no paths": [{ "tsconfig.json": conf({ strict: true }), "lib/admin.ts": ADMIN, "app/route.ts": use("@/lib/admin") }, row("app/route.ts", "lib/admin.ts")],
   "a package": [{ "tsconfig.json": conf({ baseUrl: ".", paths: { "@lib/*": ["./server/*"] } }), "server/admin.ts": ADMIN, "app/route.ts": use("@acme/admin") }, { rows: [], complete: true }],
-  "a target outside the root": [{ "tsconfig.json": conf({ paths: { "@lib/*": ["../../server/*"] } }), "server/admin.ts": ADMIN, "app/route.ts": use("@lib/admin") }, { rows: [], complete: true }],
 };
 for (const [what, [files, want]] of Object.entries(SAME)) {
   test(`unchanged: ${what}`, async () => { assert.deepEqual(await elevated(files), want); });
@@ -150,4 +149,42 @@ test("a guard with no control behind an alias still fails", { skip: !engineAvail
 });
 test("a guard from a package is not followed", { skip: !engineAvailable() }, async () => {
   assert.deepEqual(await follow({ "tsconfig.json": PATHS, "app/api/route.ts": guarded("@acme/guard") }), { control: false, held: false });
+});
+
+/* T29-P5-C348 low 2: the first target that exists wins, so past a target outside the project nothing is known. */
+for (const [what, targets] of Object.entries({
+  "above the root": ["../../server/*"],
+  "above the root, then a walked one": ["../shared/*", "./server/*"],
+  "an absolute path": ["/server/*"],
+  "more targets than are looked up, the walked one last": [...Array.from({ length: 20 }, (_, i) => `./none${i}/*`), "./server/*"],
+})) {
+  const files = { "tsconfig.json": conf({ paths: { "@lib/*": targets } }) };
+  test(`a target not known to be absent leaves the list incomplete: ${what}`, async () => {
+    assert.deepEqual(await elevated({ ...files, "server/admin.ts": ADMIN, "app/route.ts": use("@lib/admin") }), { rows: [], complete: false });
+  });
+  test(`and its guard is held: ${what}`, { skip: !engineAvailable() }, async () => {
+    assert.deepEqual(await follow({ ...files, "server/guard.ts": GUARD, "app/api/route.ts": guarded("@lib/guard") }), { control: false, held: true });
+  });
+}
+test("the last target looked up still counts", async () => {
+  const targets = [...Array.from({ length: 19 }, (_, i) => `./none${i}/*`), "./server/*"];
+  assert.deepEqual(await elevated({ "tsconfig.json": conf({ paths: { "@lib/*": targets } }), "server/admin.ts": ADMIN, "app/route.ts": use("@lib/admin") }),
+    row("app/route.ts", "server/admin.ts"));
+});
+
+/* T29-P5-C348 low 1: a declared package is no alias of a config that can't be read. */
+test("where the config can't be read, a declared package's guard is dropped and an undeclared one's is held", { skip: !engineAvailable() }, async () => {
+  for (const [what, config] of [["a missing base", conf({}, { extends: "../../tsconfig.base.json" })], ["not parsed", '{ "compilerOptions": { ']]) {
+    const files = { "tsconfig.json": config, "app/api/route.ts": guarded("@clerk/nextjs/server") };
+    assert.deepEqual(await follow({ ...files, "package.json": JSON.stringify({ dependencies: { "@clerk/nextjs": "6.0.0" } }) }), { control: false, held: false }, what);
+    assert.deepEqual(await follow(files), { control: false, held: true }, what);
+  }
+});
+
+/* T29-P5-C348 med 2: the bound on extends. */
+test("a wide, deep extends stops, and its config is unread", async () => {
+  const wide = (d) => Array.from({ length: 12 }, (_, i) => `./c${d}-${i}.json`);
+  const files = { "tsconfig.json": conf({}, { extends: wide(0) }), "server/admin.ts": ADMIN, "app/route.ts": use("@lib/admin") };
+  for (let d = 0; d < 9; d += 1) for (let i = 0; i < 12; i += 1) files[`c${d}-${i}.json`] = conf({}, { extends: d < 8 ? wide(d + 1) : [] });
+  assert.deepEqual(await elevated(files), { rows: [], complete: false });
 });
