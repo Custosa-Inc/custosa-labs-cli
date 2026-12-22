@@ -6954,11 +6954,15 @@ rule:
                                                   all:
                                                   - has:
                                                       kind: import_statement
-                                                      regex: from\s*['"]next/server['"]
-                                                      has:
-                                                        stopBy: end
-                                                        kind: import_specifier
-                                                        regex: ^NextResponse$
+                                                      all:
+                                                      - has:
+                                                          field: source
+                                                          kind: string
+                                                          regex: ^['"]next/server['"]$
+                                                      - has:
+                                                          stopBy: end
+                                                          kind: import_specifier
+                                                          regex: ^NextResponse$
                                                   - not:
                                                       has:
                                                         stopBy: end
@@ -6977,15 +6981,84 @@ rule:
                                                                   stopBy:
                                                                     kind: import_statement
                                                                   kind: import_statement
-                                                                  regex: from\s*['"]next/server['"]
+                                                                  has:
+                                                                    field: source
+                                                                    kind: string
+                                                                    regex: ^['"]next/server['"]$
                                                         - kind: shorthand_property_identifier_pattern
                                                           regex: ^NextResponse$
                                                         - kind: class_declaration
-                                                          regex: ^class\s+NextResponse\b
+                                                          has:
+                                                            field: name
+                                                            kind: type_identifier
+                                                            regex: ^NextResponse$
                                                         - kind: abstract_class_declaration
-                                                          regex: ^abstract\s+class\s+NextResponse\b
+                                                          has:
+                                                            field: name
+                                                            kind: type_identifier
+                                                            regex: ^NextResponse$
                                                         - kind: assignment_expression
-                                                          regex: ^NextResponse\.json\s*=
+                                                          has: &assigns_NextResponse
+                                                            field: left
+                                                            has:
+                                                              stopBy: end
+                                                              any: &names_NextResponse
+                                                              - kind: identifier
+                                                                regex: ^NextResponse$
+                                                              - kind: property_identifier
+                                                                regex: ^NextResponse$
+                                                              - kind: shorthand_property_identifier_pattern
+                                                                regex: ^NextResponse$
+                                                              - kind: string
+                                                                regex: ^['"]NextResponse['"]$
+                                                              - kind: template_string
+                                                                regex: ^`NextResponse`$
+                                                        - kind: augmented_assignment_expression
+                                                          has: *assigns_NextResponse
+                                                        - kind: call_expression
+                                                          all:
+                                                          - has:
+                                                              field: function
+                                                              kind: member_expression
+                                                              regex: \b(Object|Reflect)\s*(\?\.|\.)\s*(assign|defineProperty|defineProperties|set)$
+                                                          - has:
+                                                              field: arguments
+                                                              has:
+                                                                any:
+                                                                - kind: string
+                                                                  regex: ^['"]NextResponse['"]$
+                                                                - kind: template_string
+                                                                  regex: ^`NextResponse`$
+                                                                - any:
+                                                                  - kind: member_expression
+                                                                  - kind: subscript_expression
+                                                                  - kind: parenthesized_expression
+                                                                  - kind: as_expression
+                                                                  - kind: satisfies_expression
+                                                                  - kind: non_null_expression
+                                                                  has:
+                                                                    stopBy: end
+                                                                    any: *names_NextResponse
+                                                                - kind: object
+                                                                  has:
+                                                                    any:
+                                                                    - kind: shorthand_property_identifier
+                                                                      regex: ^NextResponse$
+                                                                    - kind: pair
+                                                                      has:
+                                                                        field: key
+                                                                        any:
+                                                                        - kind: property_identifier
+                                                                          regex: ^NextResponse$
+                                                                        - kind: string
+                                                                          regex: ^['"]NextResponse['"]$
+                                                                        - kind: computed_property_name
+                                                                          regex: ^\[\s*['"`]NextResponse['"`]\s*\]$
+                                                                    - kind: method_definition
+                                                                      has:
+                                                                        field: name
+                                                                        kind: property_identifier
+                                                                        regex: ^NextResponse$
                                               - kind: member_expression
                                                 regex: ^Response\.json$
                                                 inside:
@@ -7007,11 +7080,77 @@ rule:
                                                         - kind: shorthand_property_identifier_pattern
                                                           regex: ^Response$
                                                         - kind: class_declaration
-                                                          regex: ^class\s+Response\b
+                                                          has:
+                                                            field: name
+                                                            kind: type_identifier
+                                                            regex: ^Response$
                                                         - kind: abstract_class_declaration
-                                                          regex: ^abstract\s+class\s+Response\b
+                                                          has:
+                                                            field: name
+                                                            kind: type_identifier
+                                                            regex: ^Response$
                                                         - kind: assignment_expression
-                                                          regex: ^Response\.json\s*=
+                                                          has: &assigns_Response
+                                                            field: left
+                                                            has:
+                                                              stopBy: end
+                                                              any: &names_Response
+                                                              - kind: identifier
+                                                                regex: ^Response$
+                                                              - kind: property_identifier
+                                                                regex: ^Response$
+                                                              - kind: shorthand_property_identifier_pattern
+                                                                regex: ^Response$
+                                                              - kind: string
+                                                                regex: ^['"]Response['"]$
+                                                              - kind: template_string
+                                                                regex: ^`Response`$
+                                                        - kind: augmented_assignment_expression
+                                                          has: *assigns_Response
+                                                        - kind: call_expression
+                                                          all:
+                                                          - has:
+                                                              field: function
+                                                              kind: member_expression
+                                                              regex: \b(Object|Reflect)\s*(\?\.|\.)\s*(assign|defineProperty|defineProperties|set)$
+                                                          - has:
+                                                              field: arguments
+                                                              has:
+                                                                any:
+                                                                - kind: string
+                                                                  regex: ^['"]Response['"]$
+                                                                - kind: template_string
+                                                                  regex: ^`Response`$
+                                                                - any:
+                                                                  - kind: member_expression
+                                                                  - kind: subscript_expression
+                                                                  - kind: parenthesized_expression
+                                                                  - kind: as_expression
+                                                                  - kind: satisfies_expression
+                                                                  - kind: non_null_expression
+                                                                  has:
+                                                                    stopBy: end
+                                                                    any: *names_Response
+                                                                - kind: object
+                                                                  has:
+                                                                    any:
+                                                                    - kind: shorthand_property_identifier
+                                                                      regex: ^Response$
+                                                                    - kind: pair
+                                                                      has:
+                                                                        field: key
+                                                                        any:
+                                                                        - kind: property_identifier
+                                                                          regex: ^Response$
+                                                                        - kind: string
+                                                                          regex: ^['"]Response['"]$
+                                                                        - kind: computed_property_name
+                                                                          regex: ^\[\s*['"`]Response['"`]\s*\]$
+                                                                    - kind: method_definition
+                                                                      has:
+                                                                        field: name
+                                                                        kind: property_identifier
+                                                                        regex: ^Response$
                                       - inside:
                                           kind: lexical_declaration
                                           inside:
