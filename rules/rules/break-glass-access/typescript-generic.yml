@@ -6905,6 +6905,167 @@ rule:
                                             - kind: this
                                             - kind: member_expression
                                               regex: ^(ctx|context|this|this\.ctx)\.response$|^this\.ctx$
+                              not: &id010
+                                kind: lexical_declaration
+                                regex: ^const\b
+                                not:
+                                  has:
+                                    kind: variable_declarator
+                                    not:
+                                      all:
+                                      - has:
+                                          field: name
+                                          kind: identifier
+                                          pattern:
+                                            context: $RESP.x;
+                                            selector: identifier
+                                      - has:
+                                          field: value
+                                          kind: call_expression
+                                          all:
+                                          - has:
+                                              field: arguments
+                                              kind: arguments
+                                              not:
+                                                has:
+                                                  stopBy: end
+                                                  any:
+                                                  - kind: assignment_expression
+                                                  - kind: call_expression
+                                                    has:
+                                                      field: function
+                                                      any:
+                                                      - kind: member_expression
+                                                        has:
+                                                          field: property
+                                                          kind: property_identifier
+                                                          regex: ^(json|jsonp|send|end|write|render|pipe|pipeline)$
+                                                      - kind: subscript_expression
+                                                      - kind: identifier
+                                                        regex: ^pipeline$
+                                          - has:
+                                              field: function
+                                              any:
+                                              - kind: member_expression
+                                                regex: ^NextResponse\.json$
+                                                inside:
+                                                  stopBy: end
+                                                  kind: program
+                                                  all:
+                                                  - has:
+                                                      kind: import_statement
+                                                      regex: from\s*['"]next/server['"]
+                                                      has:
+                                                        stopBy: end
+                                                        kind: import_specifier
+                                                        regex: ^NextResponse$
+                                                  - not:
+                                                      has:
+                                                        stopBy: end
+                                                        any:
+                                                        - kind: identifier
+                                                          regex: ^NextResponse$
+                                                          not:
+                                                            inside:
+                                                              any:
+                                                              - kind: member_expression
+                                                              - kind: new_expression
+                                                              - kind: binary_expression
+                                                              - kind: import_specifier
+                                                                regex: ^NextResponse$
+                                                                inside:
+                                                                  stopBy:
+                                                                    kind: import_statement
+                                                                  kind: import_statement
+                                                                  regex: from\s*['"]next/server['"]
+                                                        - kind: shorthand_property_identifier_pattern
+                                                          regex: ^NextResponse$
+                                                        - kind: class_declaration
+                                                          regex: ^class\s+NextResponse\b
+                                                        - kind: abstract_class_declaration
+                                                          regex: ^abstract\s+class\s+NextResponse\b
+                                                        - kind: assignment_expression
+                                                          regex: ^NextResponse\.json\s*=
+                                              - kind: member_expression
+                                                regex: ^Response\.json$
+                                                inside:
+                                                  stopBy: end
+                                                  kind: program
+                                                  all:
+                                                  - not:
+                                                      has:
+                                                        stopBy: end
+                                                        any:
+                                                        - kind: identifier
+                                                          regex: ^Response$
+                                                          not:
+                                                            inside:
+                                                              any:
+                                                              - kind: member_expression
+                                                              - kind: new_expression
+                                                              - kind: binary_expression
+                                                        - kind: shorthand_property_identifier_pattern
+                                                          regex: ^Response$
+                                                        - kind: class_declaration
+                                                          regex: ^class\s+Response\b
+                                                        - kind: abstract_class_declaration
+                                                          regex: ^abstract\s+class\s+Response\b
+                                                        - kind: assignment_expression
+                                                          regex: ^Response\.json\s*=
+                                      - inside:
+                                          kind: lexical_declaration
+                                          inside:
+                                            kind: statement_block
+                                            not:
+                                              has:
+                                                stopBy: end
+                                                all:
+                                                - any:
+                                                  - kind: identifier
+                                                    pattern:
+                                                      context: $RESP.x;
+                                                      selector: identifier
+                                                  - kind: shorthand_property_identifier
+                                                    pattern:
+                                                      context: x = {$RESP}
+                                                      selector: shorthand_property_identifier
+                                                - not:
+                                                    inside:
+                                                      kind: variable_declarator
+                                                      has:
+                                                        field: name
+                                                        kind: identifier
+                                                        pattern:
+                                                          context: $RESP.x;
+                                                          selector: identifier
+                                                - not:
+                                                    inside:
+                                                      kind: return_statement
+                                                      inside:
+                                                        kind: statement_block
+                                                        has:
+                                                          kind: lexical_declaration
+                                                          has:
+                                                            kind: variable_declarator
+                                                            has:
+                                                              field: name
+                                                              kind: identifier
+                                                              pattern:
+                                                                context: $RESP.x;
+                                                                selector: identifier
+                                                - not:
+                                                    inside:
+                                                      kind: member_expression
+                                                      has:
+                                                        field: property
+                                                        kind: property_identifier
+                                                        regex: ^(headers|cookies)$
+                                                      inside:
+                                                        kind: member_expression
+                                                        has:
+                                                          field: property
+                                                          kind: property_identifier
+                                                          regex: ^(set|append|delete)$
                             - has:
                                 stopBy:
                                   any:
@@ -6961,6 +7122,7 @@ rule:
                                             - kind: this
                                             - kind: member_expression
                                               regex: ^(ctx|context|this|this\.ctx)\.response$|^this\.ctx$
+                              not: *id010
                           - follows:
                               stopBy: neighbor
                               any:
