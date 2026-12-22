@@ -132,12 +132,46 @@ test("the run's ruleset, registry, date and the dated sources are in it", async 
   assert.ok(text.includes(`- Review by: ${ref.reference.review_by}`));
 });
 
-test("no report before a run is done, and none in CI; asked for, each says why", async () => {
+test("CF4: a report asked for on an unfinished run is written, says so first, and names every practice still owed", async () => {
   const page = { ...clone(FIXTURE.page), status: "in_progress" };
-  const notDone = await run(answers({ page }));
-  assert.deepEqual(listed(notDone.root), []);
-  assert.equal(notDone.calls.some((c) => c.body?.select?.list === "readiness.by_practice"), false);
-  assert.ok(notDone.out.local_notes.some((n) => n.startsWith("report_not_written:") && n.includes("not done yet")));
+  const ids = FIXTURE.reads['[{"list": "readiness.by_practice"}, "detail"]'].results.map((p) => p.practice_id);
+  page.index.practices = Object.fromEntries(ids.map((id) => [id, "passed; high; pass 1; records 0"]));
+  page.index.practices[ids[0]] = "failed; high; fail 2; records 2; question owed";
+  page.index.practices[ids[1]] = "not passed: needs review; high; records 0; row owed";
+  const { out, root } = await run(answers({ page }));
+  assert.deepEqual(listed(root), ["custosa-report-20300110T091530Z.md", "latest.md"], "no last.json: an unfinished run is no baseline");
+  const text = readFileSync(join(reportsOf(root), "latest.md"), "utf8");
+  assert.match(text, /^# PHI Schema Check report\n\n\*\*Not finished\.\*\*/);
+  const part = text.slice(text.indexOf("## Not reviewed yet"), text.indexOf("## Practices"));
+  assert.ok(part.startsWith("## Not reviewed yet"));
+  assert.ok(part.includes(`\`${ids[0]}\``) && part.includes(`\`${ids[1]}\``));
+  assert.equal(part.includes(`\`${ids[2]}\``), false, "a practice that owes nothing is not listed");
+  assert.equal(text.includes("## What changed since the last run"), false);
+  assert.ok(out.local_notes.some((n) => n.startsWith("report_written_unfinished:") && n.includes("2 practices")));
+});
+
+test("CF4: an unfinished run whose practice lines are missing says it can't tell what was reviewed", async () => {
+  const page = { ...clone(FIXTURE.page), status: "in_progress" };
+  delete page.index.practices;
+  const { root } = await run(answers({ page }));
+  const text = readFileSync(join(reportsOf(root), "latest.md"), "utf8");
+  assert.ok(text.includes("which practices were reviewed is not stated by this evaluator"));
+});
+
+test("CF4: every report lists each line still open, done or not", async () => {
+  const { root } = await run(answers());
+  const text = readFileSync(join(reportsOf(root), "latest.md"), "utf8");
+  assert.equal(text.includes("**Not finished.**"), false);
+  const part = text.slice(text.indexOf("## Still open"), text.indexOf("## Practices"));
+  const open = exportLines(READS).filter((r) => ["needs_review", "unknown", "error"].includes(r.state));
+  assert.ok(open.length > 0);
+  assert.ok(part.includes(`${open.length} result`));
+  for (const r of open) assert.ok(part.includes(`\`${r.detail.object_id ?? r.finding}\``), r.finding);
+});
+
+test("no report from a call that ended neither done nor in progress, and none in CI; asked for, each says why", async () => {
+  const odd = await run(answers({ page: { ...clone(FIXTURE.page), status: "something_new" } }));
+  assert.deepEqual(listed(odd.root), []);
   const ci = await run(answers(), { env: { CI: "true" } });
   assert.deepEqual(listed(ci.root), []);
   assert.ok(ci.out.local_notes.some((n) => n.startsWith("report_not_written:") && n.includes("never written in CI")));
