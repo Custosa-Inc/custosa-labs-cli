@@ -350,11 +350,35 @@ const LATER_CALL = {
   "on the next line": ["const k = 1; const Input =", "  make(z.object({ a: z.string() }).passthrough());"],
   "Joi": ["const k = 1; const Input = make(Joi.object({ a: Joi.string() }).unknown(true));"],
   "a zod 4 loose object": ["const k = 1; const Input = make(z.object({ a: z.looseObject({}) }));"],
+  "on the line that ends the statement before": ["const env = read(", "  1,", "); const Input = make(", "  z.object({ a: z.string() }).passthrough(),", ");"],
+  "a chain there": ["const env = read(", "  1,", "); const Input = z.object({ a: z.string() }).passthrough();"],
 };
 for (const [what, head] of Object.entries(LATER_CALL)) {
   test(`P5 C377: a loose schema built inside a call later on a line is failed: ${what}`, async () => { assert.equal(await parserCite(head, "Input"), "failed"); });
 }
+const CALL_VALUE = {
+  "opened after the call": ["const Input = createInsertSchema(notes).passthrough();"],
+  "opened after the call, over lines": ["const Input = createInsertSchema(notes, { a: z.string() })", "  .passthrough();"],
+  "a catchall stays open after .strict()": ["const Input = createInsertSchema(notes).catchall(z.any()).strict();"],
+  "a loose schema merged in": [OPEN_ONE, "const Input = createInsertSchema(notes).merge(Open);"],
+  "a loose schema passed in by name": [OPEN_ONE, "const Input = make(Open);"],
+  "built inside, over lines": ["const Input = make(", "  z.object({ a: z.string() }).passthrough(),", ");"],
+};
+for (const [what, head] of Object.entries(CALL_VALUE)) {
+  test(`A1F3: a value that starts with a call and keeps unknown keys is failed: ${what}`, async () => { assert.equal(await parserCite(head, "Input"), "failed"); });
+}
+const CALL_VALUE_CLOSED = {
+  "plain": ["const Input = createInsertSchema(notes);"],
+  "closed by its last call": ["const Input = createInsertSchema(notes).passthrough().strict();"],
+  "a loose schema merged in, then closed": [OPEN_ONE, "const Input = createInsertSchema(notes).merge(Open).strict();"],
+  "a closed schema merged in": [BASE, "const Input = createInsertSchema(notes).merge(Base);"],
+  "a wrapped handler with a loose schema in it": ["const Input = withAuth(async (r) => {", "  const b = z.object({}).passthrough().parse(r);", "  return b;", "});"],
+};
+for (const [what, head] of Object.entries(CALL_VALUE_CLOSED)) {
+  test(`A1F3: a value that starts with a call and is closed stays ok: ${what}`, async () => { assert.equal(await parserCite(head, "Input"), "ok"); });
+}
 const LATER_CALL_CLOSED = {
+  "closed by its last call": ["const k = 1; const Input = z.object({ a: z.string() }).passthrough().strict();"],
   "a closed schema in the call": ["const k = 1; const Input = make(z.object({ a: z.string() }));"],
   "the loose one belongs to the declaration before": ["const Loose = make(z.object({}).passthrough()); const Input = make(z.object({ a: z.string() }));"],
   "the loose one belongs to the declaration after": ["const k = 1; const Input = make(z.object({ a: z.string() })); const Loose = make(z.object({}).passthrough());"],
