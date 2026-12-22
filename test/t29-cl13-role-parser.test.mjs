@@ -229,3 +229,21 @@ test("C1268 low 2: a percent-encoded user key in a URL query is read as libpq de
   assert.equal(user("DATABASE_URL", "postgres://app@h/d?%75ser=a%40b"), null);
   assert.equal(user("DATABASE_URL", "postgres://app@h/d?usr=x"), "app");
 });
+
+// Tracker CL13a (T29-P3-C1275 low 1): Postgres keeps an edge space in a quoted role, so 'admin ' is not the role admin.
+test("a role with a space at its edge names nothing, never the role without the space", () => {
+  for (const value of ["host=h user='admin ' password=x", "host=h user=' admin' password=x", "host=h user=admin\\  password=x",
+    "postgres://admin%20:x@h/d", "postgres://%20admin:x@h/d", "postgres://h/d?user=admin%20", "jdbc:postgresql://h/d?user=%20admin"]) {
+    assert.equal(user("DATABASE_URL", value), null, value);
+  }
+  assert.equal(user("PGUSER", "admin "), null);
+  assert.equal(read("PGUSER='ehr_app '\n"), null); // quotes keep the space, as dotenv and the shell do
+});
+
+test("a space that is no part of the role still changes nothing", () => {
+  assert.deepEqual(read("PGUSER=ehr_app  \n"), at("ehr_app")); // an unquoted value ends before its trailing spaces
+  assert.deepEqual(read("PGUSER=ehr_app # the app\n"), at("ehr_app"));
+  assert.deepEqual(read("PGUSER=ehr_app\t\r\n"), at("ehr_app"));
+  assert.deepEqual(read(fill("DATABASE_URL=' postgres://ehr_app:{P}@{H}/{D} '\n")), at("ehr_app")); // spaces around the URL
+  assert.equal(user("DATABASE_URL", "host=h user='ehr app' password=x"), "ehr app"); // inside the name it is kept
+});
