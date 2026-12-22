@@ -44,6 +44,8 @@ const LOOSE = {
   "z.looseObject": ["const Loose = z.looseObject({ title: z.string() });"],
   "exported, over lines": ["export const Loose = z.looseObject({", "  title: z.string(),", "});"],
   "after a line ending in =": ["const Loose =", "  z.looseObject({ title: z.string() });"],
+  "an arrow and a JSON.parse inside": ["const Loose = z.looseObject({ title: z.string().transform((v) => JSON.parse(v)) });"],
+  "a typed const": ["const Loose: z.ZodTypeAny = z.looseObject({ title: z.string() });"],
   "Base.passthrough()": ["const Base = z.object({ title: z.string() });", "const Loose = Base.passthrough();"],
   "Base.catchall()": ["const Base = z.object({ title: z.string() });", "const Loose = Base.catchall(z.any());"],
   "Base.extend().loose() over lines": ["const Base = z.object({ title: z.string() });", "const Loose = Base", "  .extend({ body: z.string() })", "  .loose();"],
@@ -77,4 +79,24 @@ for (const [what, head] of Object.entries(STRICT)) {
 test("a handler that is itself a const with a loose response schema inside is not read as a loose schema", async () => {
   const head = ["const Input = z.object({ title: z.string() });", "export const GET = async () => {", "  return Out.passthrough().parse(await list());", "};"];
   assert.equal(await parserCite(head, "Input", { extra: ["  // GET lists them", "  log(GET.name);"] }), "ok");
+});
+
+test("a parse result or a wrapped handler with a loose schema in it is not a loose name", async () => {
+  // GET's own input is parsed loosely; POST's input, of the same name, is parsed by the strict schema.
+  const get = [
+    "const Input = z.object({ title: z.string() });",
+    "export async function GET(req) {",
+    "  const input = Input.passthrough().parse(await req.json());",
+    "  return list(input);",
+    "}",
+  ];
+  const cited = { citeLine: 2, token: "const Input" };
+  assert.equal(await parserCite(get, "Input", cited), "ok");
+  const wrapped = [
+    "const Input = z.object({ title: z.string() });",
+    "export const GET = withAuth(async (req) => {",
+    "  return Out.passthrough().parse(await list());",
+    "});",
+  ];
+  assert.equal(await parserCite(wrapped, "Input", { ...cited, extra: ["  log(GET.name);"] }), "ok");
 });
