@@ -180,7 +180,7 @@ for (const [what, head] of Object.entries(CLOSED_AGAIN)) {
   test(`P5 C350: a closing call closes it: ${what}`, async () => { assert.equal(await parserCite(head, "Input"), "ok"); });
 }
 
-/* P5 T29-C358 low 1: a loose schema passed into another schema's call. Checked on zod 3 and 4.6.6, Joi 18, yup 1.7 and
+/* A loose schema passed into another schema's call. Checked on zod 3 and 4.6.6, Joi 18, yup 1.7 and
  * valibot 1.6: the extra key comes through each of these. */
 const OPEN_ONE = "const Open = z.object({ body: z.string() }).passthrough();";
 const CATCHALL = "const Open = z.object({ body: z.string() }).catchall(z.any());";
@@ -209,11 +209,12 @@ const PASSED_IN = {
   "Joi concat": ["const Base = Joi.object({ a: Joi.string() });", "const Open = Joi.object({ b: Joi.string() }).unknown();", "const Input = Base.concat(Open);"],
   "Joi concat, then strict()": ["const Base = Joi.object({ a: Joi.string() });", "const Open = Joi.object({ b: Joi.string() }).unknown();", "const Input = Base.concat(Open).strict();"],
   "Joi alternatives": ["const Base = Joi.object({ a: Joi.string() });", "const Open = Joi.object({ b: Joi.string() }).unknown();", "const Input = Joi.alternatives().try(Base, Open);"],
+  "a type argument, with a loose schema parsed in a transform": [OPEN_ONE, "const Input = z.custom<Base>((v) => Open.safeParse(v).success);"],
   "yup concat": ["const Base = yup.object({ a: yup.string() }).noUnknown();", "const Open = yup.object({ b: yup.string() }).unknown();", "const Input = Base.concat(Open);"],
   "valibot intersect": ["const Base = v.object({ a: v.string() });", "const Open = v.looseObject({ b: v.string() });", "const Input = v.intersect([Base, Open]);"],
 };
 for (const [what, head] of Object.entries(PASSED_IN)) {
-  test(`P5 C358: a loose schema passed into another one is failed: ${what}`, async () => { assert.equal(await parserCite(head, "Input"), "failed"); });
+  test(`a loose schema passed into another one is failed: ${what}`, async () => { assert.equal(await parserCite(head, "Input"), "failed"); });
 }
 const PASSED_IN_CLOSED = {
   "Base.merge(Closed)": [BASE, OPEN_ONE, "const Closed = z.object({ body: z.string() });", "const Input = Base.merge(Closed);"],
@@ -230,22 +231,27 @@ const PASSED_IN_CLOSED = {
   "a check that only tests": [BASE, OPEN_ONE, "const Input = Base.refine((v) => Open.safeParse(v).success);"],
 };
 for (const [what, head] of Object.entries(PASSED_IN_CLOSED)) {
-  test(`P5 C358: a closed schema built with calls stays ok: ${what}`, async () => { assert.equal(await parserCite(head, "Input"), "ok"); });
+  test(`a closed schema built with calls stays ok: ${what}`, async () => { assert.equal(await parserCite(head, "Input"), "ok"); });
 }
-test("P5 C358: a loose schema passed in on the cited line, or in a schema named inside the handler, is failed", async () => {
+test("a loose schema passed in on the cited line, or in a schema named inside the handler, is failed", async () => {
   assert.equal(await parserCite([BASE, OPEN_ONE], "Base.merge(Open)", { token: "Base.merge" }), "failed");
   const inside = (value) => parserCite([BASE, OPEN_ONE], "Input", { citeLine: 5, token: "const Input", extra: [`  const Input = z.object({ a: z.string() })${value};`] });
   assert.equal(await inside(".merge(Open)"), "failed");
   assert.equal(await inside(".merge(Open).strict()"), "ok");
   assert.equal(await inside(".merge(Base)"), "ok");
+  // The value parsed where it is built, awaited or not.
+  const parsed = (value) => parserCite([BASE, OPEN_ONE], "Input", { citeLine: 5, token: "const body", extra: [`  const body = ${value};`] });
+  assert.equal(await parsed("z.object({ a: z.string() }).merge(Open).parse(await req.json())"), "failed");
+  assert.equal(await parsed("await z.object({ a: z.string() }).merge(Open).parseAsync(await req.json())"), "failed");
+  assert.equal(await parsed("await z.object({ a: z.string() }).merge(Open).strict().parseAsync(await req.json())"), "ok");
   // Cited where it is declared, at module level.
   assert.equal(await parserCite([OPEN_ONE, "const Input = z.object({ a: z.string() }).merge(Open);"], "Input", { citeLine: 3, token: "const Input" }), "failed");
 });
-test("P5 C358: another handler's schema of the same name does not fail one named inside this handler", async () => {
+test("another handler's schema of the same name does not fail one named inside this handler", async () => {
   const get = ["export async function GET(req) {", "  const Input = z.object({}).passthrough();", "  return list(Input.parse(await req.json()));", "}"];
   assert.equal(await parserCite(get, "Input", { citeLine: 7, token: "const Input", extra: ["  const Input = z.object({ a: z.string() });"] }), "ok");
 });
-test("P5 C358: 12,000 schemas chained through merge arguments are read in linear time", async () => {
+test("12,000 schemas chained through merge arguments are read in linear time", async () => {
   const head = [OPEN_ONE.replace("Open", "S0")];
   for (let i = 1; i <= 12_000; i += 1) head.push(`const S${i} = z.object({}).merge(S${i - 1});`);
   const t = Date.now();
