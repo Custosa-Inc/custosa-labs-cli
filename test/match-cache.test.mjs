@@ -254,3 +254,61 @@ test("the kept results stay under their bound, the longest unused go first, and 
     assert.equal((await run(files)).ran.length, 3);
   }, { cache: none });
 });
+
+const failing = (code) => async () => { throw Object.assign(new Error(code), { code }); };
+
+test("a kept file met after the workers got stuck is still answered, and one that is not kept is time_limit", async () => {
+  for (const code of ["POOL_STUCK", "THREADS_BUSY"]) {
+    await serving(async (run, pool, stand) => {
+      const kept = { path: "src/a.js", text: CLIENT };
+      const alone = await run([kept]);
+      stand(failing(code));
+      const files = [{ path: "src/new.js", text: "export const n = 1;\n" }, kept, { path: "src/newer.js", text: "export const n = 2;\n" }];
+      const { res, ran } = await run(files, { workers: 1 }, RULES, { compare: false });
+      assert.deepEqual(ran, ["src/new.js"]);
+      assert.deepEqual(res.notAnalyzed, [{ path: "src/new.js", reason: "time_limit" }, { path: "src/newer.js", reason: "time_limit" }], code);
+      assert.deepEqual(res.matches, alone.res.matches);
+      assert.deepEqual([res.status, res.reason], ["truncated", "timeout"]);
+    });
+  }
+});
+
+test("a check out of time or cancelled is cut before a kept result is looked up", () => serving(async (run) => {
+  const file = [{ path: "src/a.js", text: CLIENT }];
+  await run(file);
+  for (const opts of [{ deadline: Date.now() - 1 }, { signal: AbortSignal.abort() }]) {
+    const { res } = await run(file, opts, RULES, { compare: false });
+    assert.deepEqual([res.notAnalyzed, res.status], [[{ path: "src/a.js", reason: "time_limit" }], "truncated"]);
+  }
+}));
+
+test("a check that ran out of time starting its workers says so, also when other files were kept", () => serving(async (run, pool, stand) => {
+  const kept = { path: "src/a.js", text: CLIENT };
+  await run([kept]);
+  stand(failing("SETUP_DEADLINE"));
+  const { res } = await run([kept, { path: "src/new.js", text: "export const n = 1;\n" }], { workers: 1 }, RULES, { compare: false });
+  assert.deepEqual(res.notAnalyzed, [{ path: "src/new.js", reason: "time_limit" }]);
+  assert.equal(res.setupTimedOut, true);
+}));
+
+test("with the code rules skipped, a second check reuses the config rules' results", async () => {
+  const one = RULES.find((r) => r.id.endsWith("console-phi"));
+  const rules = [...RULES, { ...one, id: "phi-in-logs.json-generic.any-pair", language: "json", frameworks: ["generic"], rule: { kind: "pair" } }];
+  const root = repo({ "package.json": "{}\n", "src/a.js": CLIENT });
+  const configDir = temp("match-cache-cfg-"), lists = [], jobs = [];
+  await serving(async (run, pool) => {
+    const real = MatchWorker.prototype.run;
+    MatchWorker.prototype.run = function (job, ...rest) { jobs.push(job.path); return real.call(this, job, ...rest); };
+    try {
+      for (let i = 0; i < 2; i++) {
+        const out = await buildFactDocuments([root], { configDir, ruleset: { id: "2026-10-20.0123abcd", rules, queries: [] }, timeBudgetMs: 300_000, skipCodeRules: true, warm: pool,
+          collectCatalog: async () => ({ status: "not_run", count: 0, reason: "service_missing", preflight: null, queries: [] }),
+          collectPlatform: async () => ({ provider: null, status: "not_run", reason: "no_token", settings: {} }),
+          runRules: (list, ...rest) => { lists.push(list.map((r) => r.language)); return runRules(list, ...rest); } });
+        assert.equal(out.documents[0].problem, null);
+      }
+    } finally { MatchWorker.prototype.run = real; }
+  });
+  assert.deepEqual(lists, [["json"], ["json"]]);
+  assert.deepEqual(jobs, ["package.json"]);
+});
