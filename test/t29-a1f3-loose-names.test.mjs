@@ -287,3 +287,75 @@ test("a 1 MB line of slashes that never close is read in linear time", async () 
   const { user, system } = process.cpuUsage(cpu);
   assert.ok((user + system) / 1000 < 5_000, `used ${Math.round((user + system) / 1000)} ms of CPU`);
 });
+
+/* P5 T29-C368 low 2: a value chosen with ?, || or ??, or held in brackets, and a declaration that is not the first on
+ * its line, were not read, so a loose schema there read ok. */
+const CHOSEN = {
+  "the first of two": [BASE, OPEN_ONE, "const Input = flag ? Base.merge(Open) : Base;"],
+  "the second of two": [BASE, OPEN_ONE, "const Input = flag ? Base : Open;"],
+  "over lines": [BASE, OPEN_ONE, "const Input = flag", "  ? Base", "  : Base.merge(Open);"],
+  "over lines, the value after =": [BASE, OPEN_ONE, "const Input =", "  flag === 'a'", "    ? Base", "    : Open;"],
+  "a choice in a choice": [BASE, OPEN_ONE, "const Input = a ? Base : b ? Base : Open;"],
+  "a choice in the first arm": [BASE, OPEN_ONE, "const Input = a ? b ? Base : Open : Base;"],
+  "built in an arm": [BASE, "const Input = flag ? Base : z.object({ a: z.string() }).passthrough();"],
+  "built in an arm on its own line": [BASE, "const Input = flag", "  ? Base", "  : z.object({ a: z.string() }).passthrough();"],
+  "one arm closed, the other not": [BASE, OPEN_ONE, "const Input = flag ? Open : Open.strict();"],
+  "a test in brackets": [BASE, OPEN_ONE, "const Input = (a && b) ? Open : Base;"],
+  "||": [BASE, OPEN_ONE, "const Input = custom || Open;"],
+  "??": [BASE, OPEN_ONE, "const Input = custom?.schema ?? Open;"],
+  "in brackets": [BASE, OPEN_ONE, "const Input = (flag ? Base : Open).extend({ a: z.string() });"],
+  "in brackets, opened after": [BASE, "const Input = (flag ? Base : Base).passthrough();"],
+  "as a type": [OPEN_ONE, "const Input = Open as z.ZodTypeAny;"],
+};
+for (const [what, head] of Object.entries(CHOSEN)) {
+  test(`P5 C368: a value that may be a loose schema is failed: ${what}`, async () => { assert.equal(await parserCite(head, "Input"), "failed"); });
+}
+const CHOSEN_CLOSED = {
+  "two closed schemas": [BASE, OPEN_ONE, "const Input = flag ? Base : Base.extend({ a: z.string() });"],
+  "both arms closed": [BASE, OPEN_ONE, "const Input = flag ? Open.strict() : Base.merge(Open).strict();"],
+  "closed after the brackets": [BASE, OPEN_ONE, "const Input = (flag ? Base : Open).strict();"],
+  "a loose schema only tests": [BASE, OPEN_ONE, "const Input = Open.safeParse(env).success ? Base : Base;"],
+  "a string that holds the name": [BASE, OPEN_ONE, "const Input = kind === '? Open : Open' ? Base : Base;"],
+  "a loose schema in the next statement": [BASE, "const Input = flag ? Base : Base; const Loose = Base.passthrough();"],
+};
+for (const [what, head] of Object.entries(CHOSEN_CLOSED)) {
+  test(`P5 C368: a value that is closed either way stays ok: ${what}`, async () => { assert.equal(await parserCite(head, "Input"), "ok"); });
+}
+const ONE_LINE = {
+  "after another const": [BASE, OPEN_ONE, "const k = 4 / 2; const Input = Base.merge(Open);"],
+  "after a comma": [BASE, OPEN_ONE, "const k = f(1, 2), Input = Base.merge(Open);"],
+  "after a string with a semicolon": [BASE, OPEN_ONE, "const k = 'a;b, c'; const Input = Open;"],
+  "over lines": [BASE, OPEN_ONE, "const k = 1; const Input = Base", "  .merge(Open);"],
+  "built there": ["const k = 1; const Input = z.object({ a: z.string() }).passthrough();"],
+  "before a closing call": [BASE, OPEN_ONE, "const Input = Open; const Other = Base.strict();"],
+  "before a parse": [BASE, OPEN_ONE, "const Input = Open; const env = Base.parse(process.env);"],
+  "the value uses the name before": [BASE, OPEN_ONE, "const k = map.Input; const Input = Open;"],
+};
+for (const [what, head] of Object.entries(ONE_LINE)) {
+  test(`P5 C368: a loose schema on a line of two statements is failed: ${what}`, async () => { assert.equal(await parserCite(head, "Input"), "failed"); });
+}
+const ONE_LINE_CLOSED = {
+  "closed": [BASE, OPEN_ONE, "const k = 4 / 2; const Input = Base.merge(Open).strict();"],
+  "a loose schema before it": [BASE, "const Loose = Base.passthrough(); const Input = Base;"],
+  "a default in a function's arguments": [BASE, OPEN_ONE, "const Input = Base; const f = (a, Input = Open) => a;"],
+};
+for (const [what, head] of Object.entries(ONE_LINE_CLOSED)) {
+  test(`P5 C368: a closed schema on a line of two statements stays ok: ${what}`, async () => { assert.equal(await parserCite(head, "Input"), "ok"); });
+}
+test("P5 C368: a handler's choice between parsed values, and a type chosen by a type, are not schemas", async () => {
+  const get = [BASE, OPEN_ONE, "export async function GET(req) {", "  const input = flag ? Open.parse(await req.json()) : null;", "  return list(input);", "}"];
+  assert.equal(await parserCite(get, "Base", { citeLine: 2, token: "const Base" }), "ok");
+  assert.equal(await parserCite([BASE, OPEN_ONE, "type Kind = X extends Y ? Open : Base;"], "Base", { extra: ["  let k: Kind;"], citeLine: 2, token: "const Base" }), "ok");
+});
+test("P5 C368: a second schema built later on a line, also used by the handler, fails the cite of the first", async () => {
+  const head = ["const Input = z.object({ a: z.string() });", "const k = 1; const Other = z.object({ b: z.string() });"];
+  assert.equal(await parserCite(head, "Other", { citeLine: 2, token: "const Input", extra: ["  Input.safeParse({});"] }), "failed");
+});
+test("P5 C368: 40,000 chained declarations on one line are read in linear time", async () => {
+  let line = OPEN_ONE.replace("Open", "S0");
+  for (let i = 1; i <= 40_000; i += 1) line += ` const S${i} = q ? S${i - 1} : B;`;
+  const cpu = process.cpuUsage();
+  assert.equal(await parserCite([line], "S40000"), "failed");
+  const { user, system } = process.cpuUsage(cpu);
+  assert.ok((user + system) / 1000 < 10_000, `used ${Math.round((user + system) / 1000)} ms of CPU`);
+});
