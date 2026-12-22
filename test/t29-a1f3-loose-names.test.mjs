@@ -258,3 +258,32 @@ test("12,000 schemas chained through merge arguments are read in linear time", a
   assert.equal(await parserCite(head, "S12000"), "failed");
   assert.ok(Date.now() - t < 20_000, `${Date.now() - t} ms`);
 });
+
+// A // inside a regex is not a comment (P5 T29-C368 low 1): it hid the rest of its line, a loose call with it.
+const URL_RE = String.raw`z.string().regex(/^https?:\/\//)`;
+const AFTER_REGEX = {
+  "a merge": [BASE, OPEN_ONE, `const Input = Base.extend({ u: ${URL_RE} }).merge(Open);`],
+  "passthrough": [`const Input = z.object({ u: ${URL_RE} }).passthrough();`],
+  "a slash in a class": [String.raw`const Input = z.object({ u: z.string().regex(/[/]//* c */) }).passthrough();`],
+  "a quote in the regex": [String.raw`const Input = z.object({ u: z.string().regex(/["']\//) }).passthrough();`],
+  "a regex held by name": [BASE, OPEN_ONE, String.raw`const Input = z.object({ u: z.string().refine((v) => { return /\/\//.test(v); }) }).merge(Open);`],
+  "a slash with no end": ["const Input = z.object({ u: tag(/[ //) }).passthrough();"],
+};
+for (const [what, head] of Object.entries(AFTER_REGEX)) {
+  test(`a loose call after a regex with slashes is failed: ${what}`, async () => { assert.equal(await parserCite(head, "Input"), "failed"); });
+}
+const COMMENT_STAYS = {
+  "after a regex": [`const Input = z.object({ u: ${URL_RE} }); // not .passthrough()`],
+  "after a regex with a quote": [String.raw`const Input = z.object({ u: z.string().regex(/"/) }); // not .passthrough()`],
+  "after a division": ["const Input = z.object({ n: z.number().max(total / 2) }); // a / b, not .passthrough()"],
+  "after a string with slashes": ["const Input = z.object({ u: z.string().startsWith('https://') }); // not .passthrough()"],
+};
+for (const [what, head] of Object.entries(COMMENT_STAYS)) {
+  test(`a comment is still dropped: ${what}`, async () => { assert.equal(await parserCite(head, "Input"), "ok"); });
+}
+test("a 1 MB line of slashes that never close is read in linear time", async () => {
+  const cpu = process.cpuUsage();
+  await parserCite([`const Input = z.object({ a: [${"(/[".repeat(300_000)} })`, OPEN_ONE], "Input");
+  const { user, system } = process.cpuUsage(cpu);
+  assert.ok((user + system) / 1000 < 5_000, `used ${Math.round((user + system) / 1000)} ms of CPU`);
+});
