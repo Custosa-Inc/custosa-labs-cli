@@ -3,7 +3,7 @@
  * Med 1: a file under .custosa/local that git tracks (a team that committed them, or a cloned repo) is the project's,
  *   not ours: never moved, deleted or read as Custosa's local state. In CI nothing is moved at all.
  * Low 1: an old withheld.jsonl that can't be deleted is merged once, not once per evaluation, and the merge keeps the
- *   200-entry cap and the 30-day cutoff.
+ *   30-day cutoff and every newer note (no count limit since T29 CL12).
  * Low 2: writeState's .custosa/.gitignore no longer names local/, which nothing writes now.
  * Low 3: report_written shows the home folder as ~.
  * Nit: report sent to get_result or schema_guidance points to check_schema (TU1), and record still takes it.

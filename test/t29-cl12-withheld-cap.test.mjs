@@ -63,7 +63,7 @@ test("a move from the old folder that would pass the read limit keeps the newest
   mkdirSync(old, { recursive: true });
   writeFileSync(join(old, "withheld.jsonl"), [0, 1, 2].map(line).join(""));
   keepWithheld(root, [3, 4, 5].map((i) => entry(i, `${i}${"x".repeat(999_000)}`)), { now: NOW });
-  await clearOldLocal(root);
+  assert.equal(await clearOldLocal(root, { env: {} }), true); // never in CI mode, which moves nothing
   assert.equal(moveOldWithheld(root, { now: NOW }), true);
   assert.ok(sizeOf(root) <= READ_LIMIT);
   assert.deepEqual(readWithheld(root).map((e) => e.note[0]), ["2", "3", "4", "5"]);
