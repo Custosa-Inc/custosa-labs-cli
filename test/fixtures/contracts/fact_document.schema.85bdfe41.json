@@ -7042,6 +7042,46 @@
         },
         "own_role_settings": {
           "type": "boolean"
+        },
+        "statement_logging_roles": {
+          "description": "Optional (T29 MS3). The login roles, by name and sorted, with their own log_statement of mod or all for this database or every database: the roles role_statement_logging counts settings of. Names only, never a value. At most 1,000 names, so a list of 1,000 may be cut. Absent from an older inspector: the role names are not read.",
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "$ref": "#/$defs/pg_name"
+          }
+        },
+        "duration_logging_roles": {
+          "description": "Optional (T29 MS3). The login roles, by name and sorted, with their own log_min_duration_statement other than -1 for this database or every database: the roles role_duration_logging counts settings of. Names only, never a value. At most 1,000 names, so a list of 1,000 may be cut. Absent from an older inspector: the role names are not read.",
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "$ref": "#/$defs/pg_name"
+          }
+        },
+        "parameter_logging_roles": {
+          "description": "Optional (T29 MS3). The login roles, by name and sorted, with their own log_parameter_max_length other than 0 for this database or every database: the roles role_parameter_logging counts settings of. Names only, never a value. At most 1,000 names, so a list of 1,000 may be cut. Absent from an older inspector: the role names are not read.",
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "$ref": "#/$defs/pg_name"
+          }
+        },
+        "sample_logging_roles": {
+          "description": "Optional (T29 MS3). The login roles, by name and sorted, with their own log_min_duration_sample other than -1 or log_statement_sample_rate above 0 for this database or every database: the roles role_sample_logging counts settings of. Names only, never a value. At most 1,000 names, so a list of 1,000 may be cut. Absent from an older inspector: the role names are not read.",
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "$ref": "#/$defs/pg_name"
+          }
+        },
+        "transaction_logging_roles": {
+          "description": "Optional (T29 MS3). The login roles, by name and sorted, with their own log_transaction_sample_rate above 0 for this database or every database: the roles role_transaction_logging counts settings of. Names only, never a value. At most 1,000 names, so a list of 1,000 may be cut. Absent from an older inspector: the role names are not read.",
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "$ref": "#/$defs/pg_name"
+          }
         }
       }
     },
