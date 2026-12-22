@@ -205,7 +205,7 @@ A whole check can take a few minutes (Claude Code allows more, below): up to abo
 - Claude Code: a tool call may stay silent for 30 minutes by default, so a check there gets 590 seconds in all, and up
   to 420 of them for collecting. Most checks need far less. A lower `MCP_TOOL_TIMEOUT` or
   `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT` (milliseconds) shortens the check to fit; a longer one adds nothing. A value that
-  isn't a whole number, or is under 90000, leaves the times above. The inspector can't see a `timeout` set on its own
+  isn't a whole number, or is under 90000, counts as 300000. The inspector can't see a `timeout` set on its own
   server entry: with one under 600000, give `MCP_TOOL_TIMEOUT` the same value in that entry's `env`.
 - Claude Desktop isn't set up by this tool. If you add the inspector to `claude_desktop_config.json` by hand, use the
   same `command` and `args` as above; that file has no timeout setting.
