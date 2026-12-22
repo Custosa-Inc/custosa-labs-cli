@@ -265,3 +265,12 @@ test("a delete called by bracket name is write work on a db receiver or in a dri
   assert.deepEqual(w('cache["delete"](k); this.cache?.["delete"](k); this.mydb["delete"](k);'), []);
   assert.deepEqual(w('db["deleted"](t); db[deleteKey](t);'), []);
 });
+
+test("A1F8: an edge function's entry file is no helper in any case or with any script extension", async () => {
+  const write = 'export async function save(x) { await db.from("notes").insert(x); }\n';
+  const out = await scan({
+    "supabase/Functions/a/Index.ts": write, "supabase/functions/b/index.mts": write, "supabase/functions/c/index.cts": write,
+    "supabase/functions/d/index.mjs": write, "supabase/functions/e/index.cjs": write, "supabase/functions/e/lib.ts": write,
+  });
+  assert.deepEqual(out.helpers.map((h) => h.path), ["supabase/functions/e/lib.ts"]);
+});
