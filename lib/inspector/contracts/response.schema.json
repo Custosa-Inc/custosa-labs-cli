@@ -6210,7 +6210,7 @@
       "description": "T29 findings DB: the server's ledger over the call's records. problems counts answered problems and every unanswered fail; open counts unanswered open items, which stay open; done is true only when every record has an answer."
     },
     "findings_overview": {
-      "description": "T29 findings DB: on every check, verify and fix answer. Every fail and open item is a record, id practice@place; this is the ledger, the records by state and by practice, and how to read and answer them. A check or verify is in_progress while any record has no answer.",
+      "description": "T29 findings DB: on every check, verify and fix answer. Every fail and open item is a record, id practice@place, and so is an engine pass on rls-policies-scoped, views-respect-rls or auth-users-not-exposed until a second look confirms it; this is the ledger, the records by state and by practice, and how to read and answer them. A check or verify is in_progress while any record has no answer.",
       "type": "object",
       "additionalProperties": false,
       "required": [

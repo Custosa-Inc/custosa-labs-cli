@@ -1,5 +1,5 @@
 {
-  "ruleset_id": "2026-12-21.c5c9c9eb",
+  "ruleset_id": "2026-12-22.49f5971d",
   "min_engine": "0.45.3",
   "files": [
     {
@@ -32,7 +32,7 @@
     },
     {
       "path": "queries/logging.sql",
-      "sha256": "7b24bd3e8c26ce1872aef6d4631404006acb7b0e55c5b6335fdf00d9e7b25062"
+      "sha256": "a61e98934fe3097a4bc2c96182dcf80776eebddbb6063f7ce158c5147b77b870"
     },
     {
       "path": "queries/preflight.sql",
@@ -1650,7 +1650,7 @@
     },
     {
       "path": "contracts/fact_document.schema.json",
-      "sha256": "49de72d05caa066f71a10a2bdb25caa98e3a1ae02dc9f5f238ffb15e06acea44"
+      "sha256": "02d31b0cec23075888e6e61dbcd23d72f3d7f7e057fed514a916ef003e379a28"
     },
     {
       "path": "contracts/fact_schema.json",
@@ -1662,7 +1662,7 @@
     },
     {
       "path": "contracts/response.schema.json",
-      "sha256": "b2fdcc02fbeb950df1bdbb04cf9d9572a8c91dd0651bf7dbda37694e7a54306f"
+      "sha256": "ec8d4bd693abc89a5cf74cb3759bdcb30fdb636d456b5947a60360756981258a"
     },
     {
       "path": "contracts/safe_words.txt",

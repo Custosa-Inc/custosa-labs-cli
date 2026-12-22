@@ -7,14 +7,26 @@ SELECT current_setting('log_connections') AS log_connections,
    AS sampled_logging, coalesce((SELECT setting::float8 > 0 FROM pg_settings WHERE name = 'log_transaction_sample_rate'), false) AS transaction_logging,
  x.role_sample_logging, x.role_transaction_logging, a.auto_explain_on, a.auto_explain_unseen,
  coalesce((SELECT array_agg(name ORDER BY name) FROM pg_settings WHERE name IN ('log_statement')
-   AND source IN ('database', 'global')), '{}') AS from_database, x.own_role_settings
+   AND source IN ('database', 'global')), '{}') AS from_database, x.own_role_settings,
+ x.statement_logging_roles, x.duration_logging_roles, x.parameter_logging_roles, x.sample_logging_roles,
+ x.transaction_logging_roles
  FROM (SELECT (count(*) FILTER (WHERE c.s ~* '^(log_statement)=(mod|all)(?!.)'))::int AS role_statement_logging,
    (count(*) FILTER (WHERE c.s ~* '^(log_min_duration_statement)=(?!-1(?!.))'))::int AS role_duration_logging,
    (count(*) FILTER (WHERE c.s ~* '^(log_parameter_max_length)=(?!0(?!.))'))::int AS role_parameter_logging,
    (count(*) FILTER (WHERE c.s ~* '^(log_min_duration_sample)=(?!-1(?!.))'
      OR c.s ~* '^(log_statement_sample_rate)=(?!0+([.]0*)?(?!.))'))::int AS role_sample_logging,
    (count(*) FILTER (WHERE c.s ~* '^(log_transaction_sample_rate)=(?!0+([.]0*)?(?!.))'))::int AS role_transaction_logging,
-   coalesce(bool_or(d.setrole = (SELECT oid FROM pg_roles WHERE rolname = session_user) AND c.s ~* '^(log_(statement|min_duration_statement|parameter_max_length|min_duration_sample|statement_sample_rate|transaction_sample_rate)|(session|local)_preload_libraries)='), false) AS own_role_settings
+   coalesce(bool_or(d.setrole = (SELECT oid FROM pg_roles WHERE rolname = session_user) AND c.s ~* '^(log_(statement|min_duration_statement|parameter_max_length|min_duration_sample|statement_sample_rate|transaction_sample_rate)|(session|local)_preload_libraries)='), false) AS own_role_settings,
+   coalesce((array_agg(DISTINCT pg_get_userbyid(d.setrole)::text ORDER BY pg_get_userbyid(d.setrole)::text)
+     FILTER (WHERE c.s ~* '^(log_statement)=(mod|all)(?!.)'))[1:1000], '{}') AS statement_logging_roles,
+   coalesce((array_agg(DISTINCT pg_get_userbyid(d.setrole)::text ORDER BY pg_get_userbyid(d.setrole)::text)
+     FILTER (WHERE c.s ~* '^(log_min_duration_statement)=(?!-1(?!.))'))[1:1000], '{}') AS duration_logging_roles,
+   coalesce((array_agg(DISTINCT pg_get_userbyid(d.setrole)::text ORDER BY pg_get_userbyid(d.setrole)::text)
+     FILTER (WHERE c.s ~* '^(log_parameter_max_length)=(?!0(?!.))'))[1:1000], '{}') AS parameter_logging_roles,
+   coalesce((array_agg(DISTINCT pg_get_userbyid(d.setrole)::text ORDER BY pg_get_userbyid(d.setrole)::text)
+     FILTER (WHERE c.s ~* '^(log_min_duration_sample)=(?!-1(?!.))' OR c.s ~* '^(log_statement_sample_rate)=(?!0+([.]0*)?(?!.))'))[1:1000], '{}') AS sample_logging_roles,
+   coalesce((array_agg(DISTINCT pg_get_userbyid(d.setrole)::text ORDER BY pg_get_userbyid(d.setrole)::text)
+     FILTER (WHERE c.s ~* '^(log_transaction_sample_rate)=(?!0+([.]0*)?(?!.))'))[1:1000], '{}') AS transaction_logging_roles
    FROM pg_db_role_setting d CROSS JOIN LATERAL unnest(d.setconfig) AS c(s) WHERE d.setdatabase IN (0, (SELECT datid FROM pg_stat_activity WHERE pid = pg_backend_pid()))
    AND d.setrole IN (SELECT oid FROM pg_roles WHERE rolcanlogin)) x
  CROSS JOIN LATERAL (SELECT coalesce(array_agg(e.n ORDER BY e.n) FILTER (WHERE e.v), '{}') AS auto_explain_on,

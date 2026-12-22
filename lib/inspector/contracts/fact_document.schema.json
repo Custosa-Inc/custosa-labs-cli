@@ -828,7 +828,7 @@
           }
         },
         "data_files": {
-          "description": "Data-shaped files (database dumps, CSV, Parquet, JSON lines, archives) by name and size only; never opened. The kind comes from the inspector's name rules (rule_bundle.md section 8). tracked: whether git tracks it; not_checked when the tracked set couldn't be read (never read as no). Over 1,000: the list stops and the files collector is truncated with item_limit.",
+          "description": "Data-shaped files (database dumps, CSV, Parquet, JSON lines, archives) by name and size only; never opened. The kind comes from the inspector's name rules (rule_bundle.md section 8). tracked: whether git tracks it; not_checked when the tracked set couldn't be read (never read as no); history when the file is not in the tree but a version of it is in committed history (T29 NE4: found by name in git history, files.data_files_history). Over 1,000: the list stops and the files collector is truncated with item_limit.",
           "type": "array",
           "maxItems": 1000,
           "items": {
@@ -868,11 +868,21 @@
                 "enum": [
                   "yes",
                   "no",
-                  "not_checked"
+                  "not_checked",
+                  "history"
                 ]
               }
             }
           }
+        },
+        "data_files_history": {
+          "description": "Optional (T29 NE4). Whether the inspector checked every file name in committed git history (every version reachable from a ref) against the data-file name rules: read when the whole history was walked, so a data file not in data_files is in no commit; cut when the walk stopped early (a shallow clone, alternates, a limit, an object it couldn't read), so the history entries it sent are real but absence isn't shown; not_read when no history walk ran. Absent reads as not_read.",
+          "type": "string",
+          "enum": [
+            "read",
+            "cut",
+            "not_read"
+          ]
         }
       }
     },
@@ -2695,7 +2705,7 @@
       }
     },
     "answers": {
-      "description": "The assistant's answers to the evaluator's questions, relayed by the inspector. Graded E4, or E3 when the answer is here and location_kind is the kind the question expected. location and location_kind are set only for answers that carry a location, and location is null when location_kind is not_found or not_checked (an unconfirmed path is never forwarded). object_id must be one the evaluator issued in a question this session. answer is an enum per question_id (the table in evaluator_api.md section 1.5, enums.ANSWERS). Contract 2.2 (T23 B49): a here answer may also carry code (one of the practice's codes) and at (the located spans: one location or a list of them, each checked like location); both are accepted and not yet graded.",
+      "description": "The assistant's answers to the evaluator's questions, relayed by the inspector. Graded E4, or E3 when the answer is here and location_kind is the kind the question expected. location and location_kind are set only for answers that carry a location, and location is null when location_kind is not_found or not_checked (an unconfirmed path is never forwarded). object_id must be one the evaluator issued in a question this session. answer is an enum per question_id (the table in evaluator_api.md section 1.5, enums.ANSWERS). Contract 2.2 (T23 B49): a here answer may also carry code (one of the practice's codes) and at (the located spans: one location or a list of them, each checked like location); both are accepted and not yet graded. A no_subject answer may carry at (the places it read). T29 MS3 (a): a not_present answer may carry at too, where the missing control should be (one location or a list); it only places the fail the answer already makes, never another state.",
       "type": "array",
       "maxItems": 1000,
       "items": {
@@ -2955,7 +2965,10 @@
               "if": {
                 "properties": {
                   "answer": {
-                    "const": "no_subject"
+                    "enum": [
+                      "no_subject",
+                      "not_present"
+                    ]
                   }
                 }
               },
@@ -7042,6 +7055,46 @@
         },
         "own_role_settings": {
           "type": "boolean"
+        },
+        "statement_logging_roles": {
+          "description": "Optional (T29 MS3). The login roles, by name and sorted, with their own log_statement of mod or all for this database or every database: the roles role_statement_logging counts settings of. Names only, never a value. At most 1,000 names, so a list of 1,000 may be cut. Absent from an older inspector: the role names are not read.",
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "$ref": "#/$defs/pg_name"
+          }
+        },
+        "duration_logging_roles": {
+          "description": "Optional (T29 MS3). The login roles, by name and sorted, with their own log_min_duration_statement other than -1 for this database or every database: the roles role_duration_logging counts settings of. Names only, never a value. At most 1,000 names, so a list of 1,000 may be cut. Absent from an older inspector: the role names are not read.",
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "$ref": "#/$defs/pg_name"
+          }
+        },
+        "parameter_logging_roles": {
+          "description": "Optional (T29 MS3). The login roles, by name and sorted, with their own log_parameter_max_length other than 0 for this database or every database: the roles role_parameter_logging counts settings of. Names only, never a value. At most 1,000 names, so a list of 1,000 may be cut. Absent from an older inspector: the role names are not read.",
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "$ref": "#/$defs/pg_name"
+          }
+        },
+        "sample_logging_roles": {
+          "description": "Optional (T29 MS3). The login roles, by name and sorted, with their own log_min_duration_sample other than -1 or log_statement_sample_rate above 0 for this database or every database: the roles role_sample_logging counts settings of. Names only, never a value. At most 1,000 names, so a list of 1,000 may be cut. Absent from an older inspector: the role names are not read.",
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "$ref": "#/$defs/pg_name"
+          }
+        },
+        "transaction_logging_roles": {
+          "description": "Optional (T29 MS3). The login roles, by name and sorted, with their own log_transaction_sample_rate above 0 for this database or every database: the roles role_transaction_logging counts settings of. Names only, never a value. At most 1,000 names, so a list of 1,000 may be cut. Absent from an older inspector: the role names are not read.",
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "$ref": "#/$defs/pg_name"
+          }
         }
       }
     },
