@@ -137,3 +137,40 @@ test("a guard with no control in the repo's own package still fails", { skip: !e
 test("a guard from an npm package is not followed", { skip: !engineAvailable() }, async () => {
   assert.deepEqual(await follow({ ...PACKAGE, "apps/web/app/api/route.ts": guarded("@other/auth") }), { control: false, held: false });
 });
+
+/* P5 T29-C352 low 3: a copy of an npm package in the repo is not what runs. A guard in it passed the handler. */
+const COPY = { "server/index.ts": "export async function requireAuth() {\n  return await auth();\n}\n" };
+const copyAt = (dir, name = "@clerk/nextjs") => ({ [`${dir}/package.json`]: pkg(name, { exports: { "./server": "./server/index.ts" } }), [`${dir}/server/index.ts`]: COPY["server/index.ts"] });
+const ROUTE = { "app/api/route.ts": guarded("@clerk/nextjs/server") };
+const deps = (spec, more = {}) => ({ "package.json": pkg("web", { dependencies: { "@clerk/nextjs": spec }, ...more }) });
+const NOT_OWN = {
+  "in vendor/": copyAt("vendor/clerk"),
+  "in third_party/": copyAt("libs/third_party/clerk"),
+  "in examples/": copyAt("examples/clerk"),
+  "declared from the registry": { ...copyAt("copies/clerk"), ...deps("^6.0.0") },
+  "declared from the registry, the workspaces list elsewhere": { ...copyAt("copies/clerk"), ...deps("^6.0.0", { workspaces: ["packages/*"] }) },
+  "taken out of the workspaces list": { ...copyAt("packages/clerk"), ...deps("^6.0.0", { workspaces: ["packages/*", "!packages/clerk"] }) },
+  "one folder too deep for the list": { ...copyAt("packages/a/clerk"), ...deps("^6.0.0", { workspaces: ["packages/*"] }) },
+};
+for (const [what, files] of Object.entries(NOT_OWN)) {
+  test(`a guard in a copy of an npm package is not followed: ${what}`, { skip: !engineAvailable() }, async () => {
+    assert.deepEqual(await follow({ ...files, ...ROUTE }), { control: false, held: false });
+  });
+}
+const OWN = {
+  "npm workspaces, declared by a plain version": { ...copyAt("packages/clerk"), ...deps("6.0.0", { workspaces: ["packages/*"] }) },
+  "yarn's workspaces object": { ...copyAt("packages/clerk"), ...deps("6.0.0", { workspaces: { packages: ["./packages/*"] } }) },
+  "a workspaces list that names vendor/": { ...copyAt("vendor/clerk"), ...deps("6.0.0", { workspaces: ["vendor/clerk/"] }) },
+  "** over folders": { ...copyAt("packages/a/b/clerk"), ...deps("6.0.0", { workspaces: ["packages/**"] }) },
+  "a * inside a name": { ...copyAt("packages/my-clerk-fork"), ...deps("6.0.0", { workspaces: ["packages/my-*-fork"] }) },
+  "pnpm-workspace.yaml": { ...copyAt("packages/clerk"), ...deps("6.0.0"), "pnpm-workspace.yaml": "packages:\n  - 'packages/*'\n" },
+  "lerna.json": { ...copyAt("packages/clerk"), ...deps("6.0.0"), "lerna.json": JSON.stringify({ packages: ["packages/*"] }) },
+  "a list in a folder of its own": { ...copyAt("js/packages/clerk"), ...deps("6.0.0"), "js/package.json": pkg("js", { workspaces: ["packages/*"] }) },
+  "declared as workspace:": { ...copyAt("copies/clerk"), ...deps("workspace:*") },
+  "declared as file:, in vendor/": { ...copyAt("vendor/clerk"), ...deps("file:./vendor/clerk") },
+};
+for (const [what, files] of Object.entries(OWN)) {
+  test(`a guard in the repo's own package is followed: ${what}`, { skip: !engineAvailable() }, async () => {
+    assert.deepEqual(await follow({ ...files, ...ROUTE }), { control: true, held: false });
+  });
+}
