@@ -12,7 +12,20 @@ language: yaml
 frameworks:
 - spring
 kind: evidence
-path_regex: (^|/)((\.(gitlab-ci|travis|drone|woodpecker|appveyor)|appveyor|bitbucket-pipelines|codemagic|bitrise)|(azure-pipelines?|cloudbuild|buildspec)([._-][^/]*)?)\.ya?ml$
+path_regex: (^|/)(\.gitlab-ci|\.travis|\.drone|\.woodpecker|\.cirrus|\.vsts-ci|\.scrutinizer|azure-pipeline|bitbucket-pipelines|buildkite|cloudbuild|buildspec|\.?appveyor|codemagic|bitrise|codefresh)[^/]*\.ya?ml$
+rule:
+  kind: document
+min_engine: 0.45.3
+---
+# ci-file-2: a CI service's own file, by its name, whatever it holds (one match on the file): never a piece. With no
+# ci-file and no bot-file match in a whole reading the practice fails (T29 RS28).
+id: dependency-scanning-ci.yaml-spring.ci-file-2
+practice_id: dependency-scanning-ci
+language: yaml
+frameworks:
+- spring
+kind: evidence
+path_regex: (^|/)(wercker|screwdriver|[Jj]enkinsfile)[^/]*\.ya?ml$
 rule:
   kind: document
 min_engine: 0.45.3
@@ -25,20 +38,33 @@ language: yaml
 frameworks:
 - spring
 kind: evidence
-path_regex: (^|/)\.(circleci|woodpecker|buildkite|semaphore|azure-pipelines?|pipelines)/([^/]+/)*[^/]+\.ya?ml$
+path_regex: (^|/)(\.github/workflows|\.gitea/workflows|\.forgejo/workflows|\.circleci|\.woodpecker|\.buildkite|\.semaphore|\.azure-pipelines?|\.azuredevops|\.pipelines|\.gitlab|\.tekton)/([^/]+/)*[^/]+\.ya?ml$
 rule:
   kind: document
 min_engine: 0.45.3
 ---
-# ci-file-workflow: a CI service's own file, by its name, whatever it holds (one match on the file): never a piece.
+# ci-file-in-folder-2: a CI service's own file, by its name, whatever it holds (one match on the file): never a piece.
 # With no ci-file and no bot-file match in a whole reading the practice fails (T29 RS28).
-id: dependency-scanning-ci.yaml-spring.ci-file-workflow
+id: dependency-scanning-ci.yaml-spring.ci-file-in-folder-2
 practice_id: dependency-scanning-ci
 language: yaml
 frameworks:
 - spring
 kind: evidence
-path_regex: (^|/)\.github/workflows/[^/]+\.ya?ml$
+path_regex: (^|/)(\.harness|\.teamcity)/([^/]+/)*[^/]+\.ya?ml$
+rule:
+  kind: document
+min_engine: 0.45.3
+---
+# bot-file: a Dependabot or Renovate config, by its name or package.json's renovate key, whatever it holds: never a
+# piece. With no ci-file and no bot-file match in a whole reading the practice fails (T29 RS28).
+id: dependency-scanning-ci.yaml-spring.bot-file
+practice_id: dependency-scanning-ci
+language: yaml
+frameworks:
+- spring
+kind: evidence
+path_regex: (^|/)(dependabot|\.?renovate)[^/]*\.ya?ml$
 rule:
   kind: document
 min_engine: 0.45.3

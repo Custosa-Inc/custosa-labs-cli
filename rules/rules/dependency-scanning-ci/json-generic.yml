@@ -202,11 +202,72 @@ language: json
 frameworks:
 - generic
 kind: evidence
-path_regex: (^|/)(cloudbuild|buildspec)([._-][^/]*)?\.json$
+path_regex: (^|/)(\.gitlab-ci|\.travis|\.drone|\.woodpecker|\.cirrus|\.vsts-ci|\.scrutinizer|azure-pipeline|bitbucket-pipelines|buildkite|cloudbuild|buildspec|\.?appveyor|codemagic|bitrise|codefresh)[^/]*\.json$
 rule:
-  kind: object
-  inside:
-    kind: document
+  any:
+  - kind: object
+    inside:
+      kind: document
+  - kind: array
+    inside:
+      kind: document
+min_engine: 0.45.3
+---
+# ci-file-2: a CI service's own file, by its name, whatever it holds (one match on the file): never a piece. With no
+# ci-file and no bot-file match in a whole reading the practice fails (T29 RS28).
+id: dependency-scanning-ci.json-generic.ci-file-2
+practice_id: dependency-scanning-ci
+language: json
+frameworks:
+- generic
+kind: evidence
+path_regex: (^|/)(wercker|screwdriver|[Jj]enkinsfile)[^/]*\.json$
+rule:
+  any:
+  - kind: object
+    inside:
+      kind: document
+  - kind: array
+    inside:
+      kind: document
+min_engine: 0.45.3
+---
+# ci-file-in-folder: a CI service's own file, by its name, whatever it holds (one match on the file): never a piece.
+# With no ci-file and no bot-file match in a whole reading the practice fails (T29 RS28).
+id: dependency-scanning-ci.json-generic.ci-file-in-folder
+practice_id: dependency-scanning-ci
+language: json
+frameworks:
+- generic
+kind: evidence
+path_regex: (^|/)(\.github/workflows|\.gitea/workflows|\.forgejo/workflows|\.circleci|\.woodpecker|\.buildkite|\.semaphore|\.azure-pipelines?|\.azuredevops|\.pipelines|\.gitlab|\.tekton)/([^/]+/)*[^/]+\.json$
+rule:
+  any:
+  - kind: object
+    inside:
+      kind: document
+  - kind: array
+    inside:
+      kind: document
+min_engine: 0.45.3
+---
+# ci-file-in-folder-2: a CI service's own file, by its name, whatever it holds (one match on the file): never a piece.
+# With no ci-file and no bot-file match in a whole reading the practice fails (T29 RS28).
+id: dependency-scanning-ci.json-generic.ci-file-in-folder-2
+practice_id: dependency-scanning-ci
+language: json
+frameworks:
+- generic
+kind: evidence
+path_regex: (^|/)(\.harness|\.teamcity)/([^/]+/)*[^/]+\.json$
+rule:
+  any:
+  - kind: object
+    inside:
+      kind: document
+  - kind: array
+    inside:
+      kind: document
 min_engine: 0.45.3
 ---
 # bot-file: a Dependabot or Renovate config, by its name or package.json's renovate key, whatever it holds: never a
@@ -217,11 +278,15 @@ language: json
 frameworks:
 - generic
 kind: evidence
-path_regex: (^|/)(renovate|\.renovaterc)\.json$
+path_regex: (^|/)(dependabot|\.?renovate)[^/]*\.json$
 rule:
-  kind: object
-  inside:
-    kind: document
+  any:
+  - kind: object
+    inside:
+      kind: document
+  - kind: array
+    inside:
+      kind: document
 min_engine: 0.45.3
 ---
 # bot-file-package-key: a Dependabot or Renovate config, by its name or package.json's renovate key, whatever it
