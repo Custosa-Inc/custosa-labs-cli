@@ -245,3 +245,108 @@ test("P3 C2032: yup's awaited validate() in a file with Joi too stays ok, since 
   assert.equal((await cites([...BOTH, "const Last = Other.required();"], "await Other.validate(body)")).parse, "ok");
   assert.equal((await cites([...BOTH, "const Last = Other.required();"], "await Last.validate(body)")).parse, "ok");
 });
+
+/* P3 T29-C2048. Each shape was run on Joi 18.3.2 or yup 1.7.1 and keeps an unknown key. */
+const JOI_A = "const Input = Joi.object({ a: Joi.string() });";
+const CHANGES = {
+  "a computed key": ['opts["allowUnknown"] = true;'],
+  "Object.assign": ["Object.assign(opts, { allowUnknown: true });"],
+  "a logical assignment": ["opts.allowUnknown ||= true;"],
+  "a destructuring assignment": ["({ on: opts.allowUnknown } = flags);"],
+  "an array destructuring assignment": ["[opts.allowUnknown] = [true];"],
+  "Reflect.set": ['Reflect.set(opts, "allowUnknown", true);'],
+  "Object.defineProperty": ['Object.defineProperty(opts, "allowUnknown", { value: true, enumerable: true });'],
+  "an alias": ["const same = opts;", 'same["allowUnknown"] = true;'],
+  "an alias in an object": ["const all = { opts };", 'all.opts["allowUnknown"] = true;'],
+  "a loop over keys": ["for (const k of names) opts[k] = true;"],
+  "a loop that sets it": ["for (opts.allowUnknown of [true]);"],
+  "a block": ["if (flag) {", "  opts[key] = true;", "}"],
+  "a function called at the top": ["function loosen() {", '  opts["allowUnknown"] = true;', "}", "loosen();"],
+  "a function it is passed to": ["loosen(opts);"],
+  "a template string": ["log(`${Object.assign(opts, more)}`);"],
+  "a new value that is not first on its line": ["if (flag) opts = more;"],
+  "another file's changes spread first": ["Object.assign(opts, more);", "const last = { ...opts };"],
+};
+for (const [what, change] of Object.entries(CHANGES)) {
+  test(`P3 C2048: Joi options changed at the top of the file fail the cite: ${what}`, async () => {
+    const options = what.includes("spread first") ? "last" : "opts";
+    assert.deepEqual(await cites([JOI, "let opts = {};", ...change, JOI_A], `await Input.validateAsync(body, ${options})`), both("failed"));
+  });
+  test(`P3 C2048: Joi options changed at the top of the file fail the cite through .prefs(): ${what}`, async () => {
+    const options = what.includes("spread first") ? "last" : "opts";
+    assert.deepEqual(await cites([JOI, "let opts = {};", ...change, `const Input = Joi.object({ a: Joi.string() }).prefs(${options});`], ASYNC), both("failed"));
+  });
+}
+const OTHER_WAYS = {
+  "options with a computed key": [[JOI, "const opts = { [key]: true };", JOI_A], "await Input.validateAsync(body, opts)"],
+  "options from another file in .options()": [[JOI, 'import { opts } from "./opts";', "const Input = Joi.object({ a: Joi.string() }).options(opts);"], ASYNC],
+  "changed options in Joi.defaults": [[JOI, "const opts = {};", "Object.assign(opts, more);", "const J = Joi.defaults((s) => s.options(opts));", "const Input = J.object({ a: J.string() });"], ASYNC],
+  "changed options, validateAsync by a quoted name": [[JOI, "const opts = {};", "Object.assign(opts, more);", JOI_A], 'await Input["validateAsync"](body, opts)'],
+  "changed options, validateAsync.call": [[JOI, "const opts = {};", "Object.assign(opts, more);", JOI_A], "await Input.validateAsync.call(Input, body, opts)"],
+  "yup, changed options spread in before stripUnknown: true": [[YUP, "const opts = {};", "tune(opts);", `${YUP_INPUT};`], "await Input.validate(body, { ...opts, stripUnknown: true })"],
+  "yup, options changed by a computed key": [[YUP, "const opts = {};", 'opts["strict"] = true;', `${YUP_INPUT}.stripUnknown();`], "await Input.validate(body, opts)"],
+};
+for (const [what, args] of Object.entries(OTHER_WAYS)) {
+  test(`P3 C2048: options that may keep unknown keys fail the cite: ${what}`, async () => { assert.equal((await cites(...args)).parse, "failed"); });
+}
+const SPEC_CHANGES = {
+  "Object.assign": ["Object.assign(Input.spec, cfg);"],
+  "a function called at the top": ["function setup() { Object.assign(Input.spec, cfg); }", "setup();"],
+  "a function called in a declaration": ["function setup() {", "  Object.assign(Input.spec, cfg);", "}", "const done = setup();"],
+  "a declaration's own value": ["const done = Object.assign(Input.spec, cfg);"],
+  "an arrow function called at the top": ["const setup = () => tune(Input, cfg);", "setup();"],
+  "a call after a function on its line": ["function setup() { tune(Input, cfg); } setup();"],
+  "a call after a declaration on its line": ["const n = 1; tune(Input, cfg);"],
+  "an async function called where it is made": ["const done = (async () => { tune(Input, cfg); })();"],
+  "a block": ["if (flag) {", "  tune(Input, cfg);", "}"],
+  "a loop": ["for (const k of keys) tune(Input, cfg);"],
+};
+for (const [what, change] of Object.entries(SPEC_CHANGES)) {
+  test(`P3 C2048: strict put on a yup schema at the top of the file fails the cite: ${what}`, async () => {
+    assert.deepEqual(await cites([YUP, "const cfg = { strict: true };", `${YUP_INPUT}.stripUnknown();`, ...change]), both("failed"));
+  });
+}
+test("P3 C2048: a yup schema's spec changed by a computed key fails the cite", async () => {
+  assert.deepEqual(await cites([YUP, `${YUP_INPUT}.stripUnknown();`, 'Input.spec["strict"] = true;']), both("failed"));
+});
+const UNREAD_CALLS = {
+  "validate?.()": [JOI_INPUT, "Input.validate?.(body).value"],
+  "validate.call()": [JOI_INPUT, "Input.validate.call(Input, body).value"],
+  "validate.apply()": [JOI_INPUT, "Input.validate.apply(Input, [body]).value"],
+  "a quoted validate": [JOI_INPUT, "Input['validate'](body).value"],
+  "a quoted validate after ?.": [JOI_INPUT, 'Input?.["validate"](body).value'],
+  "validate.bind()": [JOI_INPUT, "Input.validate.bind(Input)(body).value"],
+  "validate kept in a name": [JOI_INPUT, "check.call(Input, body).value", ["  const check = Input.validate;"]],
+  "validate taken out by name": [JOI_INPUT, "validate.call(Input, body).value", ["  const { validate } = Input;"]],
+  "error taken from the result and not used": [JOI_INPUT, "r.value", ["  const r = Input.validate(body);", "  const { error } = r;"]],
+  "an empty object of an extended Joi": [['import BaseJoi from "joi";', "const J = BaseJoi.extend(dates);", "const Input = J.object();"], ASYNC],
+  "an empty object of a Joi with defaults, twice renamed": [[JOI, "const K = Joi.defaults((s) => s.required());", "const J = K;", "const Input = J.object();"], ASYNC],
+};
+for (const [what, args] of Object.entries(UNREAD_CALLS)) {
+  test(`P3 C2048: a Joi value that may keep unknown keys fails the cite: ${what}`, async () => { assert.equal((await cites(...args)).parse, "failed"); });
+}
+const WITH_OPTS = "await Input.validateAsync(body, opts)";
+const PLAIN_OPTS = "const opts = { abortEarly: false };";
+const UNCHANGED = {
+  "options nothing changes": [[JOI, PLAIN_OPTS, JOI_A], WITH_OPTS],
+  "options with a type, exported": [[JOI, "export const opts: Joi.AsyncValidationOptions = { abortEarly: false };", JOI_A], WITH_OPTS],
+  "options exported in a list": [[JOI, PLAIN_OPTS, JOI_A, "export { opts, Input };"], WITH_OPTS],
+  "options in module.exports": [[JOI, PLAIN_OPTS, JOI_A, "module.exports = { opts, Input };"], WITH_OPTS],
+  "options used by two calls": [[JOI, PLAIN_OPTS, JOI_A, "export async function PUT(req) {", "  return save(await Input.validateAsync(req.body, opts));", "}"], WITH_OPTS],
+  "options cast to a type in the call": [[JOI, PLAIN_OPTS, JOI_A], "await Input.validateAsync(body, opts as Joi.AsyncValidationOptions)"],
+  "Joi, changed options spread in before stripUnknown: true": [[JOI, "const opts = {};", "tune(opts);", JOI_A], "await Input.validateAsync(body, { ...opts, stripUnknown: true })"],
+  "options spread into others": [[JOI, PLAIN_OPTS, "const more = { ...opts, convert: false };", JOI_A], "await Input.validateAsync(body, more)"],
+  "options named in a string and in comments": [[JOI, "/* opts are", "   opts for Joi", "*/", PLAIN_OPTS, 'const text = "bad opts";', JOI_A, "// opts"], WITH_OPTS],
+  "options one of whose settings is read": [[JOI, PLAIN_OPTS, "log(opts.abortEarly);", JOI_A], WITH_OPTS],
+  "options in .prefs()": [[JOI, PLAIN_OPTS, "const Input = Joi.object({ a: Joi.string() }).prefs(opts);"], ASYNC],
+  "a router's own options()": [[JOI, 'router.options("/notes", cors());', JOI_A], ASYNC],
+  "a key and a member of the same name": [[JOI, PLAIN_OPTS, "setup({ opts: 1 }, app.opts);", JOI_A], WITH_OPTS],
+  "validate?.() with its error read": [JOI_INPUT, "r.value", ["  const r = Input.validate?.(body);", "  if (r.error) return bad();"]],
+  "a quoted validate with its error read": [JOI_INPUT, "r.value", ["  const r = Input['validate'](body);", "  if (r.error) return bad();"]],
+  "an extended Joi's object with keys": [['import BaseJoi from "joi";', "const J = BaseJoi.extend(dates);", "const Input = J.object({ a: J.string() });"], ASYNC],
+  "yup, strict: true in a client that a top statement does not name": [[YUP, "const ai = new Client({ strict: true });", `${YUP_INPUT}.stripUnknown();`, "app.use(cors());", "export type Note = yup.InferType<typeof Input>;"]],
+  "yup, strict: true in another function and another schema": [[YUP, `${YUP_INPUT}.stripUnknown();`, "const Other = yup.object({ b: yup.string() });", "export async function GET() {", "  return ai.run({ tools: [{ strict: true }] });", "}"]],
+};
+for (const [what, args] of Object.entries(UNCHANGED)) {
+  test(`P3 C2048: a closed schema stays ok: ${what}`, async () => { assert.equal((await cites(...args)).parse, "ok"); });
+}
