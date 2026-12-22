@@ -174,6 +174,21 @@ test("another text, path, install key or pattern list is scanned again", () => {
   assert.deepEqual([later.ran, later.res.secrets[0].commit], [0, "b2".repeat(20)]);
 });
 
+test("a pattern list that can still change keeps nothing", () => {
+  const { secrets: kept } = new WarmPool();
+  const word = rand(24), blob = { path: "a.txt", text: Buffer.from(`${word}\n`) };
+  const found = (patterns) => one(kept, blob, { patterns }).res.secrets.length;
+  const added = () => ({ rule_id: "added", regex: new RegExp(word, "g") });
+  const open = [probe()];
+  assert.equal(found(open), 0);
+  open.push(added());
+  assert.equal(found(open), 1, "a rule added in place is run");
+  const entry = { ...added(), regex: /zzzz/g }, list = Object.freeze([entry]);
+  assert.equal(found(list), 0);
+  entry.regex = added().regex;
+  assert.equal(found(list), 1, "a rule changed in place is run");
+});
+
 test("a text that was not scanned in full is scanned again every time", () => {
   const { secrets: kept } = new WarmPool();
   const pem = `-----BEGIN ${"PRIVATE"} KEY-----\n${`${rand(64)}\n`.repeat(4)}`; // no END line
