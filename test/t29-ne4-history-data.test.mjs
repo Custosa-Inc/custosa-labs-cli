@@ -138,3 +138,26 @@ test("an uncommitted rename leaves history as it was", async () => {
   const d = await doc(root);
   assert.deepEqual(d.files.data_files.map((f) => [f.path, f.tracked]), [["a.csv", "history"]]);
 });
+
+// T29-P5-C333 low 1: a stash is never pushed, so a data file only in a stash is not in "every clone". The data-name
+// walk leaves refs/stash out (packed or loose); the secret scan still reads it.
+test("a data file only in a stash is not sent; one on a branch still is, and the secret scan still reads the stash", async () => {
+  const root = repo([{ "src/a.js": "export const a = 1;\n" }]);
+  g(root, "checkout", "-q", "-b", "side");
+  put(root, "old/seed.dump", "PGDMP rows\n");
+  g(root, "add", "-A");
+  g(root, "commit", "-q", "-m", "side dump");
+  g(root, "checkout", "-q", "main");
+  put(root, "exports/patients.csv", "id,name\n1,x\n");        // untracked, then stashed with -u
+  put(root, "src/a.js", "export const a = 2;\n");             // a tracked change, so the stash has an index commit
+  put(root, "backups/stash.dump", "PGDMP stash rows\n");
+  g(root, "stash", "push", "-q", "-u");
+  const seen = [];
+  const h = await readHistory(await locateGitdir(root), { dataName, onBlob: async (b) => { seen.push(b.path); } });
+  assert.equal(h.namesComplete, true);
+  assert.deepEqual([...h.dataPaths.keys()].sort(), ["old/seed.dump"]);
+  assert.ok(seen.includes("exports/patients.csv") && seen.includes("backups/stash.dump"), seen.join(","));
+  g(root, "pack-refs", "--all");                               // refs/stash packed: still left out
+  const packed = await readHistory(await locateGitdir(root), { dataName });
+  assert.deepEqual([...packed.dataPaths.keys()].sort(), ["old/seed.dump"]);
+});
