@@ -123,7 +123,7 @@ async function follow(files) {
   const item = out.matches.find((m) => m.rule_id === ITEMS);
   return { control: item.has_control, held: out.matches.some((m) => m.kind === "evidence") };
 }
-const PACKAGE = { "packages/auth/package.json": pkg("@acme/auth"), "apps/web/app/api/route.ts": guarded("@acme/auth") };
+const PACKAGE = { "package.json": pkg("root", { workspaces: ["packages/*"] }), "packages/auth/package.json": pkg("@acme/auth"), "apps/web/app/api/route.ts": guarded("@acme/auth") };
 test("a guard in the repo's own package is followed", { skip: !engineAvailable() }, async () => {
   assert.deepEqual(await follow({ ...PACKAGE, "packages/auth/src/index.ts": GUARD }), { control: true, held: false });
 });
@@ -147,7 +147,6 @@ const NOT_OWN = {
   "in vendor/": copyAt("vendor/clerk"),
   "in third_party/": copyAt("libs/third_party/clerk"),
   "in examples/": copyAt("examples/clerk"),
-  "declared from the registry": { ...copyAt("copies/clerk"), ...deps("^6.0.0") },
   "declared from the registry, the workspaces list elsewhere": { ...copyAt("copies/clerk"), ...deps("^6.0.0", { workspaces: ["packages/*"] }) },
   "taken out of the workspaces list": { ...copyAt("packages/clerk"), ...deps("^6.0.0", { workspaces: ["packages/*", "!packages/clerk"] }) },
   "one folder too deep for the list": { ...copyAt("packages/a/clerk"), ...deps("^6.0.0", { workspaces: ["packages/*"] }) },
@@ -174,3 +173,51 @@ for (const [what, files] of Object.entries(OWN)) {
     assert.deepEqual(await follow({ ...files, ...ROUTE }), { control: true, held: false });
   });
 }
+
+/* P5 T29-C357 lows 1 and 2: a walked package that no workspaces list holds and no manifest declares local. A list may sit
+ * above the checked folder, so a name a manifest declares by version may still be this package: the list of elevated
+ * imports is incomplete and a guard is held. One no manifest names can't be reached by Node, so its guard is held too. */
+const DB = { "libs/db/package.json": pkg("@acme/db"), "libs/db/index.ts": ADMIN, "web/app/route.ts": use("@acme/db") };
+const web = (spec) => ({ "web/package.json": pkg("web", { dependencies: { "@acme/db": spec } }) });
+const UNLISTED = {
+  "by an exact version": { ...DB, ...web("1.0.0") },
+  "by *": { ...DB, ...web("*") },
+  "a list in another folder": { ...DB, ...web("1.0.0"), "js/package.json": pkg("js", { workspaces: ["packages/*"] }) },
+  "a list that can't be read": { ...DB, ...web("1.0.0"), "pnpm-workspace.yaml": "packages: [" },
+  "a list too long to read whole": { ...DB, ...web("1.0.0"), "package.json": pkg("root", { workspaces: [...Array(100).fill("a/*"), "libs/*"] }) },
+  "through a module of the app": { ...DB, ...web("1.0.0"), "web/app/route.ts": use("../lib/db"), "web/lib/db.ts": 'export { admin } from "@acme/db";\n' },
+  "through a star export": { ...DB, ...web("1.0.0"), "web/app/route.ts": use("../lib/db"), "web/lib/db.ts": 'export * from "@acme/db";\n' },
+};
+for (const [what, files] of Object.entries(UNLISTED)) {
+  test(`a walked package declared by version with no list over it leaves the list incomplete: ${what}`, async () => {
+    assert.deepEqual(await elevated(files), { rows: [], complete: false });
+  });
+}
+test("a walked package the list over it leaves out is read as npm, as before", async () => {
+  const files = { ...DB, ...web("1.0.0"), "package.json": pkg("root", { workspaces: ["packages/*"] }) };
+  assert.deepEqual(await elevated(files), { rows: [], complete: true });
+});
+test("a declared npm package beside a walked package of another name is read as before", async () => {
+  assert.deepEqual(await elevated({ ...DB, ...web("1.0.0"), "libs/db/package.json": pkg("@acme/other") }), { rows: [], complete: true });
+});
+const HELD = {
+  "declared by version": { ...copyAt("copies/clerk"), ...deps("^6.0.0"), ...ROUTE },
+  "declared by version, in vendor/": { ...copyAt("vendor/clerk"), ...deps("^6.0.0"), ...ROUTE },
+  "declared nowhere": { ...copyAt("lib/clerk"), ...ROUTE },
+  "declared nowhere, the workspaces list elsewhere": { ...copyAt("lib/clerk"), "package.json": pkg("web", { workspaces: ["packages/*"] }), ...ROUTE },
+  "declared nowhere, a scope of the repo's own": { ...copyAt("lib/auth", "@acme/auth"), "app/api/route.ts": guarded("@acme/auth/server") },
+  "declared nowhere, through a barrel": { ...copyAt("lib/clerk"), "app/guard.ts": 'export * from "@clerk/nextjs/server";\n', "app/api/route.ts": guarded("../guard") },
+};
+for (const [what, files] of Object.entries(HELD)) {
+  test(`a guard in a walked package no list holds is held, never followed: ${what}`, { skip: !engineAvailable() }, async () => {
+    assert.deepEqual(await follow(files), { control: false, held: true });
+  });
+}
+test("a guard in a listed package is followed though a copy of that name sits elsewhere", { skip: !engineAvailable() }, async () => {
+  const files = { ...copyAt("packages/clerk"), ...copyAt("lib/clerk"), ...deps("6.0.0", { workspaces: ["packages/*"] }), ...ROUTE };
+  assert.deepEqual(await follow(files), { control: true, held: false });
+});
+test("a guard a paths alias names is followed though its package is in no list", { skip: !engineAvailable() }, async () => {
+  const files = { ...copyAt("lib/clerk"), "tsconfig.json": JSON.stringify({ compilerOptions: { paths: { "@clerk/nextjs/*": ["./lib/clerk/*"] } } }), ...ROUTE };
+  assert.deepEqual(await follow(files), { control: true, held: false });
+});
