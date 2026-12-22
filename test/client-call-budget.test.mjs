@@ -87,6 +87,10 @@ test("a value that is no number of milliseconds, or too short for any split, lea
   }
   assert.deepEqual(budgetFor("claude-code", { [TOOL_VAR]: "0" }), TODAY, "documented as one second");
   assert.deepEqual(budgetFor("claude-code", { [TOOL_VAR]: "junk", [IDLE_VAR]: "400000" }), TODAY);
+  for (const junk of ["junk", "1000"]) for (const [bad, good] of [[TOOL_VAR, IDLE_VAR], [IDLE_VAR, TOOL_VAR]]) {
+    assert.deepEqual(budgetFor("claude-code", { [bad]: junk, [good]: "100000" }), budgetFor("claude-code", { [good]: "100000" }),
+      `${bad}=${junk}: the other limit is still kept to`);
+  }
 });
 
 test("a call uses its client's budget: the build's collecting time and the evaluation's deadline", async () => {
@@ -172,16 +176,19 @@ test("a cancel after sending keeps the request under the longer budget: the repe
   assert.equal(keys[0], keys[1]);
 });
 
-test("a cancel during the secret scan stops the scan at its next file, not at the end of the budget", async () => {
+test("a cancel during the secret scan stops the scan at its next file, not at the end of the budget", async (t) => {
   const root = temp("cl-budget-secrets-");
   for (let i = 0; i < 400; i += 1) writeFileSync(join(root, `f${i}.txt`), `${i}\n`);
   const c = new AbortController();
   let scans = 0;
+  const said = [];
+  t.mock.method(process.stderr, "write", (text) => { said.push(String(text)); return true; });
   await assert.rejects(buildFactDocuments([root], { configDir: temp("cl-budget-cfg-"), ruleset: RULESET, signal: c.signal,
     collectCatalog: async () => ({ status: "not_run", count: 0, reason: "service_missing", preflight: null, queries: [] }),
     collectPlatform: async () => ({ provider: null, status: "not_run", reason: "no_token", settings: {} }),
     scanSecrets: () => { scans += 1; c.abort(); return { secrets: [], truncated: [] }; } }), { name: "AbortError" });
   assert.equal(scans, 1);
+  assert.deepEqual(said.filter((l) => l.includes("collector failed")), [], "a cancel is not a collector that failed");
 });
 
 test("a file not read in time still reads time_limit and its collector truncated, under any budget", async () => {
