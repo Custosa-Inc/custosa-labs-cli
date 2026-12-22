@@ -1,4 +1,4 @@
-/* T29 CL4, first slice: the rule matches a server keeps between its checks (rules.mjs MatchCache). A second check in the
+/* The rule matches a server keeps between its checks (rules.mjs MatchCache). A second check in the
  * same process runs the rules only on files it has no complete result for; the result is the same, byte for byte, as a
  * run without the cache. Work is counted by the files handed to a rule worker, never by time. Made-up names only. */
 import { test } from "node:test";
