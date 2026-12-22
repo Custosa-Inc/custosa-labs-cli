@@ -465,3 +465,107 @@ path_regex: (^|/)pnpm-lock\.yaml$
 rule:
   kind: document
 min_engine: 0.45.3
+---
+# ci-file: a CI service's own file, by its name, whatever it holds (one match on the file): never a piece. With no
+# ci-file and no bot-file match in a whole reading the practice fails (T29 RS28).
+id: dependency-scanning-ci.yaml-generic.ci-file
+practice_id: dependency-scanning-ci
+language: yaml
+frameworks:
+- generic
+kind: evidence
+path_regex: ^\.github/workflows/[^/]+\.ya?ml$
+rule:
+  kind: document
+min_engine: 0.45.3
+---
+# ci-file-under-deploy: a CI service's own file, by its name, whatever it holds (one match on the file): never a
+# piece. With no ci-file and no bot-file match in a whole reading the practice fails (T29 RS28).
+id: dependency-scanning-ci.yaml-generic.ci-file-under-deploy
+practice_id: dependency-scanning-ci
+language: yaml
+frameworks:
+- generic
+kind: evidence
+path_regex: (^|/)(k8s|kube(rnetes)?|manifests?|deploy(ments?)?|helm|charts?)/([^/]+/)*(\.(gitlab-ci|travis|drone|woodpecker|appveyor)|appveyor|bitbucket-pipelines|codemagic|bitrise)\.ya?ml$
+rule:
+  kind: document
+min_engine: 0.45.3
+---
+# ci-file-variant-under-deploy: a CI service's own file, by its name, whatever it holds (one match on the file): never
+# a piece. With no ci-file and no bot-file match in a whole reading the practice fails (T29 RS28).
+id: dependency-scanning-ci.yaml-generic.ci-file-variant-under-deploy
+practice_id: dependency-scanning-ci
+language: yaml
+frameworks:
+- generic
+kind: evidence
+path_regex: (^|/)(k8s|kube(rnetes)?|manifests?|deploy(ments?)?|helm|charts?)/([^/]+/)*(azure-pipelines?|cloudbuild|buildspec)([._-][^/]*)?\.ya?ml$
+rule:
+  kind: document
+min_engine: 0.45.3
+---
+# ci-file-folder-under-deploy: a CI service's own file, by its name, whatever it holds (one match on the file): never
+# a piece. With no ci-file and no bot-file match in a whole reading the practice fails (T29 RS28).
+id: dependency-scanning-ci.yaml-generic.ci-file-folder-under-deploy
+practice_id: dependency-scanning-ci
+language: yaml
+frameworks:
+- generic
+kind: evidence
+path_regex: (^|/)(k8s|kube(rnetes)?|manifests?|deploy(ments?)?|helm|charts?)/([^/]+/)*\.(circleci|woodpecker|buildkite|semaphore|azure-pipelines?|pipelines)/([^/]+/)*[^/]+\.ya?ml$
+rule:
+  kind: document
+min_engine: 0.45.3
+---
+# ci-file-deploy-folder: a CI service's own file, by its name, whatever it holds (one match on the file): never a
+# piece. With no ci-file and no bot-file match in a whole reading the practice fails (T29 RS28).
+id: dependency-scanning-ci.yaml-generic.ci-file-deploy-folder
+practice_id: dependency-scanning-ci
+language: yaml
+frameworks:
+- generic
+kind: evidence
+path_regex: (^|/)\.(circleci|woodpecker|buildkite|semaphore|azure-pipelines?|pipelines)/([^/]+/)*(k8s|kube(rnetes)?|manifests?|deploy(ments?)?|helm|charts?)/([^/]+/)*[^/]+\.ya?ml$
+rule:
+  kind: document
+min_engine: 0.45.3
+---
+# ci-file-deploy: a CI service's own file, by its name, whatever it holds (one match on the file): never a piece. With
+# no ci-file and no bot-file match in a whole reading the practice fails (T29 RS28).
+id: dependency-scanning-ci.yaml-generic.ci-file-deploy
+practice_id: dependency-scanning-ci
+language: yaml
+frameworks:
+- generic
+kind: evidence
+path_regex: (^|/)\.(circleci|woodpecker|buildkite|semaphore|azure-pipelines?|pipelines)/([^/]+/)*((docker-)?compose|values|[^/]*(deployment|statefulset|daemonset|cronjob|configmap|k8s))[^/]*\.ya?ml$
+rule:
+  kind: document
+min_engine: 0.45.3
+---
+# ci-file-deploy-name: a CI service's own file, by its name, whatever it holds (one match on the file): never a piece.
+# With no ci-file and no bot-file match in a whole reading the practice fails (T29 RS28).
+id: dependency-scanning-ci.yaml-generic.ci-file-deploy-name
+practice_id: dependency-scanning-ci
+language: yaml
+frameworks:
+- generic
+kind: evidence
+path_regex: (^|/)(azure-pipelines?|cloudbuild|buildspec)[._-][^/]*(deployment|statefulset|daemonset|cronjob|configmap|k8s)[^/]*\.ya?ml$
+rule:
+  kind: document
+min_engine: 0.45.3
+---
+# bot-file: a Dependabot or Renovate config, by its name or package.json's renovate key, whatever it holds: never a
+# piece. With no ci-file and no bot-file match in a whole reading the practice fails (T29 RS28).
+id: dependency-scanning-ci.yaml-generic.bot-file
+practice_id: dependency-scanning-ci
+language: yaml
+frameworks:
+- generic
+kind: evidence
+path_regex: ^\.github/dependabot\.ya?ml$
+rule:
+  kind: document
+min_engine: 0.45.3

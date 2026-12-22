@@ -1,5 +1,5 @@
 {
-  "ruleset_id": "2026-12-22.0d7e8224",
+  "ruleset_id": "2026-12-22.4619af05",
   "min_engine": "0.45.3",
   "files": [
     {
@@ -468,7 +468,7 @@
     },
     {
       "path": "rules/break-glass-access/javascript-generic.yml",
-      "sha256": "7d2d7690a9611ff6a22d492aa1acac291d0fd8ff2760876e613382ed2f2ecd61"
+      "sha256": "5cacf0de20703e92a6645cd10adba37ed83232e8412975f4ebf68751a5bb4eae"
     },
     {
       "path": "rules/break-glass-access/php-generic.yml",
@@ -480,11 +480,11 @@
     },
     {
       "path": "rules/break-glass-access/tsx-generic.yml",
-      "sha256": "ddb765d1f2963cfee2bc2cc0d3baba0094db306a47b7893b3759ce2b95be1e76"
+      "sha256": "c612e9a378b335e457f68ce43d4a8fe46418cfbc40d7f1978ba79df955e300d8"
     },
     {
       "path": "rules/break-glass-access/typescript-generic.yml",
-      "sha256": "24851d58d42fbefe72a23150c405500715f06dd42bff52e64996d81ec7f7dde8"
+      "sha256": "ca883002ed77c0631efdc17684e63542556a52723059dfaf1be8a76d64e4cc2e"
     },
     {
       "path": "rules/clinical-record-integrity/java-spring.yml",
@@ -576,15 +576,19 @@
     },
     {
       "path": "rules/dependency-scanning-ci/json-generic.yml",
-      "sha256": "988070f11875b8d4a7fd21b9f70426fe22742107f0b277200f6a7fe0d5f40432"
+      "sha256": "a3144332774f1f1954fa5d39da08d9e8ce1c6e33044d4a1cc1e9ba39e22634cd"
     },
     {
       "path": "rules/dependency-scanning-ci/yaml-generic.yml",
-      "sha256": "e64b70f97ee8404e0080abd4ccaeb1fea93ab21a425ba70b43fc292f286d1298"
+      "sha256": "7f5d3618b17f2a776ea0eaab20ba0c3e9810411cd9da2dc942df1cc6f744d6c2"
     },
     {
       "path": "rules/dependency-scanning-ci/yaml-github_actions.yml",
       "sha256": "bffad8de1654833708f988c9e943634ee40acaecab7bf28456fc0c7b2dbc5658"
+    },
+    {
+      "path": "rules/dependency-scanning-ci/yaml-spring.yml",
+      "sha256": "0646546642217c2c67d88a21969b6dede88de622a88e65e6fbae92d6c6b89c50"
     },
     {
       "path": "rules/edge-function-auth/javascript-supabase.yml",
