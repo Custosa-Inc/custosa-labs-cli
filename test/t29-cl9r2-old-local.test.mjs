@@ -156,7 +156,7 @@ test("Low 1: an old withheld.jsonl that can't be deleted is merged once over 3 e
   assert.equal(readWithheld(root).filter((e) => e.note === "PLANTED-WITHHELD").length, 1, "one copy read back");
 });
 
-test("Low 1: the merge keeps the 200-entry cap and the 30-day cutoff", async () => {
+test("Low 1: the merge keeps the 30-day cutoff, and every newer entry (T29 CL12: no count limit)", async () => {
   const root = project();
   const now = Date.now();
   const line = (at, note) => `${JSON.stringify({ at: new Date(at).toISOString(), session: null, field: "f", rules: ["r1"], note })}\n`;
@@ -168,10 +168,10 @@ test("Low 1: the merge keeps the 200-entry cap and the 30-day cutoff", async () 
   writeFileSync(join(localOf(root), "withheld.jsonl"), line(now - 60_000, "in the state folder"));
   await check(root);
   const kept = readFileSync(join(localOf(root), "withheld.jsonl"), "utf8").trimEnd().split("\n").map((l) => JSON.parse(l).note);
-  assert.equal(kept.length, 200);
+  assert.equal(kept.length, 211);
   assert.ok(!kept.includes("too old"));
   assert.equal(kept.at(-1), "in the state folder");
-  assert.equal(kept[0], "n11");
+  assert.equal(kept[0], "n0");
 });
 
 test("Low 2: writeState's .custosa/.gitignore names only the temp files, not local/", () => {
