@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { INPUT_SCHEMA } from "../lib/inspector/tool.mjs";
 
-const core = JSON.parse(readFileSync(new URL("./fixtures/contracts/fact_document.schema.0c5fc821.json", import.meta.url), "utf8"));
+const core = JSON.parse(readFileSync(new URL("./fixtures/contracts/fact_document.schema.293d2635.json", import.meta.url), "utf8"));
 
 test("MS3 (a): the tool's input takes at on a not_present answer, never code or a location", async () => {
   const { default: AjvModule } = await import("ajv");
