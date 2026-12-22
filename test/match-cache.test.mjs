@@ -130,6 +130,7 @@ test("another install key, local path, language or engine form runs the file aga
   assert.equal(await again(file), 0);
   assert.equal(await again(file, { key: Buffer.alloc(32, 5) }), 1, "another install key");
   assert.equal(await again({ ...file, local: "src/other.js" }), 1, "another local path");
+  assert.equal(await again({ path: "src/sent.js", local: "src/a.js", text }), 1, "another sent path for the same local file");
   assert.equal(await again(file, { factor: false }), 1, "rules run as written, not factored");
   // one rule id given for two languages: only the language tells the two results apart
   const one = RULES.find((r) => r.id.endsWith("console-phi"));
