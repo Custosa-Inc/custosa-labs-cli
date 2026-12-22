@@ -47,8 +47,8 @@ test("any case of the functions folder, in a package, keeps the real case of fol
   ]);
 });
 
-test("a name declared in the config isn't listed again from a Functions/ folder", async () => {
+test("a name declared in the config isn't listed again from a Functions/ folder, and names the file there (T29 A1F8)", async () => {
   const edge = await collect(["supabase/Functions/x/index.ts"], "[functions.x]\nverify_jwt = false\n");
   assert.equal(edge.status, "ok");
-  assert.deepEqual(edge.items, [{ name: "x", entrypoint: "supabase/functions/x/index.ts", verify_jwt: false }]);
+  assert.deepEqual(edge.items, [{ name: "x", entrypoint: "supabase/Functions/x/index.ts", verify_jwt: false }]);
 });
