@@ -16,7 +16,8 @@ function tree(files) {
     mkdirSync(join(root, dirname(path)), { recursive: true });
     writeFileSync(join(root, path), text);
     const ext = path.split(".").pop();
-    list.push({ disk: path, path, lang: { ts: "typescript", tsx: "tsx", js: "javascript", py: "python" }[ext] ?? null });
+    list.push({ disk: path, path, lang: { ts: "typescript", mts: "typescript", cts: "typescript", tsx: "tsx",
+      js: "javascript", mjs: "javascript", cjs: "javascript", py: "python" }[ext] ?? null });
   }
   return { root, list };
 }
@@ -273,4 +274,10 @@ test("A1F8: an edge function's entry file is no helper in any case or with any s
     "supabase/functions/d/index.mjs": write, "supabase/functions/e/index.cjs": write, "supabase/functions/e/lib.ts": write,
   });
   assert.deepEqual(out.helpers.map((h) => h.path), ["supabase/functions/e/lib.ts"]);
+});
+test("A1F8: supabase/functions/_shared/ is no function, so its index file is a helper (P3 C2024 low 3)", async () => {
+  const write = 'export async function save(x) { await db.from("notes").insert(x); }\n';
+  const paths = ["supabase/functions/_shared/index.mjs", "supabase/functions/_shared/index.ts"];
+  const out = await scan(Object.fromEntries(paths.map((p) => [p, write])));
+  assert.deepEqual(out.helpers.map((h) => h.path).sort(), paths);
 });
