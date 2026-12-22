@@ -89,6 +89,9 @@ test("hostaddr, extra connection string parts and bad ports are refused", async 
     [["--dbname", "a"], { PGPORT: "70000" }],
     [["--dbname", "a\nb"]],
     [["--dbname", "a "]],
+    // the certificate path is written into the entry, so a line break in it would add a line of its own
+    [["--dbname", "a"], { PGSSLMODE: "require", PGSSLROOTCERT: "/ca\nhostaddr=10.0.0.5" }],
+    [["--dbname", "a"], { PGSSLMODE: "require", PGSSLROOTCERT: "/ca.pem " }],
     [[]],
   ]) {
     const pc = computer({ env, files });
@@ -118,7 +121,7 @@ test("the local targets it takes, by option, connection string, service entry an
 });
 
 test("without a person at a terminal it refuses, changes nothing and exits 1", async () => {
-  for (const pc of [computer({ interactive: false }), computer({ env: { CLAUDECODE: "1" } }), computer({ env: { GEMINI_CLI: "1" } })]) {
+  for (const pc of [computer({ interactive: false }), computer({ env: { CLAUDECODE: "1" } }), computer({ env: { GEMINI_CLI: "1" } }), computer({ env: { AI_AGENT: "x" } })]) {
     assert.equal(await start(["--dbname", "a"], pc.ctx), 1);
     assert.match(pc.output(), /needs a person's yes/);
     unchanged(pc);
@@ -127,7 +130,7 @@ test("without a person at a terminal it refuses, changes nothing and exits 1", a
   assert.equal(await start(["--dbname", "a", "--yes"], pc.ctx), 2);
   unchanged(pc);
   // the real command, its output in a pipe
-  const { CLAUDECODE, ...env } = process.env;
+  const { CLAUDECODE, AI_AGENT, ...env } = process.env;
   const r = spawnSync(process.execPath, [BIN, "database", "--dbname", "a"], { cwd: pc.cwd, env: { ...env, HOME: pc.home }, encoding: "utf8" });
   assert.equal(r.status, 1, r.stdout + r.stderr);
   assert.match(r.stdout, /isn't a terminal with a person at it/);
