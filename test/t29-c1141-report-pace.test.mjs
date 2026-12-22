@@ -37,6 +37,7 @@ function big(copies, per) {
     for (const r of base) {
       const c = clone(r);
       c.detail.object_id = copyId(r.detail.object_id, k);
+      c.finding = copyId(r.finding, k);   // each copy is its own finding, as core's records are (C1934 low 1)
       if (c.detail.decision?.object_id) c.detail.decision.object_id = copyId(r.detail.decision.object_id, k);
       lines.push(c);
     }
