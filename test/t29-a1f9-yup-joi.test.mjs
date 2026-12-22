@@ -350,3 +350,102 @@ const UNCHANGED = {
 for (const [what, args] of Object.entries(UNCHANGED)) {
   test(`P3 C2048: a closed schema stays ok: ${what}`, async () => { assert.equal((await cites(...args)).parse, "ok"); });
 }
+
+/* P3 T29-C2059 low 1: only a yup or Joi schema's own options(), validate() and the like leave the options they take as
+ * they are. A helper's may change them. Each was run on Joi 18.3.2 and keeps an unknown key. */
+const HELPER = 'const helper = { options(x) { x["allowUnknown"] = true; } };';
+const HELPERS = {
+  "options()": [HELPER, "helper.options(opts);"],
+  "options?.()": [HELPER, "helper.options?.(opts);"],
+  "a quoted options": [HELPER, 'helper["options"](opts);'],
+  "validate()": ["const helper = { validate(x) { Object.assign(x, more); } };", "helper.validate(opts);"],
+  "prefs()": ['const helper = { prefs(x) { Reflect.set(x, "allowUnknown", true); } };', "helper.prefs(opts);"],
+  "a second argument": ["const helper = { validate(a, x) { Object.assign(x, more); } };", "helper.validate(1, opts);"],
+  "another file's": ['import { helper } from "./helper";', "helper.options(opts);"],
+  "a member": [`const lib = { helper: { options(x) { x["allowUnknown"] = true; } } };`, "lib.helper.options(opts);"],
+  "what a call gives": ["const make = () => ({ options(x) { Object.assign(x, more); } });", "make().options(opts);"],
+  "a class": ["class Helper { options(x) { Object.assign(x, more); } }", "new Helper().options(opts);"],
+  "in brackets": [HELPER, "(helper).options(opts);"],
+  "a choice that starts with Joi": [HELPER, "const either = Joi && helper;", "either.options(opts);"],
+  "a parameter named as a schema": [HELPER, "const Same = Joi.object({ a: Joi.string() });", "const tune = (Same) => Same.options(opts);", "tune(helper);"],
+  "a typed parameter named as a schema": [HELPER, "const Same = Joi.object({ a: Joi.string() });", "function tune(Same: Tuner): void { Same.options(opts); }", "tune(helper);"],
+  "a taken out parameter named as a schema": [HELPER, "const Same = Joi.object({ a: Joi.string() });", "const tune = ({ Same }) => { Same.options(opts); };", "tune({ Same: helper });"],
+  "a name that is a schema at first": [HELPER, "let same = Joi.object({ a: Joi.string() });", "if (flag) same = helper;", "same.options(opts);"],
+  "a schema whose options() is replaced": ["const Same = Joi.object({ a: Joi.string() });", "Same.options = (x) => Object.assign(x, more);", "Same.options(opts);"],
+  "a schema a helper is assigned to": [HELPER, "const Same = Joi.object({ a: Joi.string() });", "Object.assign(Same, helper);", "Same.options(opts);"],
+  "what Joi.attempt gives back": [HELPER, "Joi.attempt(helper, Joi.any()).options(opts);"],
+};
+for (const [what, change] of Object.entries(HELPERS)) {
+  test(`P3 C2059: Joi options a helper may change fail the cite: ${what}`, async () => {
+    const head = [JOI, "const more = { [key]: true };", "const opts = {};", ...change];
+    assert.deepEqual(await cites([...head, JOI_A], WITH_OPTS), both("failed"));
+    assert.deepEqual(await cites([...head, "const Input = Joi.object({ a: Joi.string() }).prefs(opts);"], ASYNC), both("failed"));
+  });
+}
+const RECEIVERS = {
+  "Joi by its own name": ["Joi.object({ a: Joi.string() }).prefs(opts);"],
+  "a schema of this file": ["const Other = Joi.object({ b: Joi.string() });", "Other.options(opts);"],
+  "a longer chain over lines": ["const Other = Joi", "  .object<Note>({ b: Joi.string() })", "  .required()", "  .prefs(opts);"],
+  "through names": ["const Base = Joi.object({ b: Joi.string() }) as Joi.ObjectSchema<Note>;", "const Other = Base.keys({ c: Joi.string() });", "Other.concat(Base).validate(1, opts);"],
+  "Joi.attempt": ["Joi.attempt(1, Joi.number(), opts);"],
+  "an optional call": ["const Other = Joi.object({ b: Joi.string() });", "Other?.options?.(opts);"],
+  "a type of the same name": ["const Other = Joi.object({ b: Joi.string() });", "type Other = Joi.extractType<typeof Other>;", "Other.validate(1, opts);"],
+  "in a condition": ["const Other = Joi.object({ b: Joi.string() });", "if (Other.validate(1, opts).error) {", "  stop();", "}"],
+  "spread": ["const Other = Joi.object({ b: Joi.string() });", "const all = { ...Other.validate(1, opts) };"],
+  "a renamed Joi": ["const J = Joi.extend(dates);", "J.object({ b: J.string() }).options(opts);"],
+  "a required Joi": ['const Hapi = require("@hapi/joi");', "Hapi.object({ b: Hapi.string() }).options(opts);"],
+};
+for (const [what, more] of Object.entries(RECEIVERS)) {
+  test(`P3 C2059: options that only Joi schemas take stay ok: ${what}`, async () => {
+    assert.deepEqual(await cites([JOI, PLAIN_OPTS, ...more, JOI_A], WITH_OPTS), both("ok"));
+  });
+}
+test("P3 C2059: options that yup's object() by name takes stay ok, a helper's fail", async () => {
+  const head = ['import { object, string } from "yup";', PLAIN_OPTS, "const Input = object({ a: string() }).noUnknown();"];
+  assert.equal((await cites([...head, "object({ b: string() }).validate(1, opts);"], "await Input.validate(body, opts)")).parse, "ok");
+  assert.equal((await cites([...head, "helper.validate(1, opts);"], "await Input.validate(body, opts)")).parse, "failed");
+});
+
+/* P3 T29-C2059 low 2: a name or a key written with an escape is not read, so it fails. Each keeps an unknown key. */
+const ESCAPED = {
+  "\\u in a string key": ['const opts = { "allow\\u0055nknown": true };'],
+  "\\u{} in a string key": ["const opts = { 'allow\\u{55}nknown': true };"],
+  "\\u{} with zeros": ["const opts = { 'allow\\u{00055}nknown': true };"],
+  "\\x in a string key": ['const opts = { "allow\\x55nknown": true };'],
+  "a letter escaped as itself": ['const opts = { "allow\\Unknown": true };'],
+  "an octal escape": ['const opts = { "allow\\125nknown": true };'],
+  "a string over lines": ['const opts = { "allow\\', 'Unknown": true };'],
+  "\\u in a key": ["const opts = { allow\\u0055nknown: true };"],
+  "\\u{} in a key": ["const opts = { \\u{61}llowUnknown: true };"],
+  "\\u in a member": ["const opts = {};", "opts.allow\\u0055nknown = true;"],
+  "in a template string's code": ["const opts = {};", "log(`${opts.allow\\u0055nknown = true}`);"],
+};
+for (const [what, change] of Object.entries(ESCAPED)) {
+  test(`P3 C2059: an escape in a name or a key fails the cite, Joi: ${what}`, async () => {
+    assert.deepEqual(await cites([JOI, ...change, JOI_A], WITH_OPTS), both("failed"));
+  });
+}
+const ESCAPED_ELSEWHERE = {
+  "yup, a string key": [[YUP, 'const opts = { "stri\\u0063t": true };', `${YUP_INPUT}.stripUnknown();`], "await Input.validate(body, opts)"],
+  "yup, .noUnknown() undone": [[YUP, `${YUP_INPUT}.noUnknown().no\\u0055nknown(false);`]],
+  "Joi, in the call": [[JOI, JOI_A], 'await Input.validateAsync(body, { "allow\\u0055nknown": true })'],
+  "Joi's package": [['const J = require("jo\\u0069");', "const Input = J.object();"], ASYNC],
+};
+for (const [what, args] of Object.entries(ESCAPED_ELSEWHERE)) {
+  test(`P3 C2059: an escape in a name or a key fails the cite: ${what}`, async () => { assert.deepEqual(await cites(...args), both("failed")); });
+}
+const HARMLESS_ESCAPES = {
+  "a message": 'const text = "Caf\\u0065 is \\u201copen\\u201d";',
+  "a word with an accent": 'const text = { "caf\\u00e9": 1 };',
+  "a line end": 'const text = ["\\n", "\\t", "a\\nb", "\\x1b[31m"];',
+  "a regex": "const ok = /^[\\u0041-\\u005a\\x61-\\x7a]+$/;",
+  "a regex a function returns": "const ok = (s) => { return /\\u0041llow/.test(s); };",
+  "a comment": "const n = 1; // allow\\u0055nknown",
+  "a comment over lines": "/* allow\\u0055nknown\n   \"allow\\u0055nknown\" */",
+};
+for (const [what, line] of Object.entries(HARMLESS_ESCAPES)) {
+  test(`P3 C2059: an escape that hides no name stays ok: ${what}`, async () => {
+    assert.deepEqual(await cites([JOI, ...line.split("\n"), JOI_A], ASYNC), both("ok"));
+    assert.deepEqual(await cites([YUP, ...line.split("\n"), `${YUP_INPUT}.noUnknown();`]), both("ok"));
+  });
+}

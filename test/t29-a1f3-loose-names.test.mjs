@@ -503,3 +503,18 @@ for (const [what, head] of Object.entries(NOT_ANY)) {
 test("P3 C2048: a cite of a line inside a block comment is failed", async () => {
   assert.equal(await parserCite([], "z.object({ a: z.string() })", { extra: ["  /* the schema", "     Input.parse strips", "  */"], citeLine: 4, token: "Input.parse" }), "failed");
 });
+
+/* P3 T29-C2059 low 2: a name written with an escape is not read, so it fails. Each keeps unknown keys on zod 4. */
+const ESCAPED = {
+  "a call": ["const Input = z.object({ a: z.string() }).pass\\u0074hrough();"],
+  "a call by a quoted name": ['const Input = z.object({ a: z.string() })["passthr\\x6fugh"]();'],
+  "z.looseObject": ["const Input = z.loos\\u{65}Object({ a: z.string() });"],
+  "a loose schema's name": ["const Input = z.object({ a: z.string() }).merge(\\u004fpen);", OPEN_ONE],
+};
+for (const [what, head] of Object.entries(ESCAPED)) {
+  test(`P3 C2059: a name written with an escape is failed: ${what}`, async () => { assert.equal(await parserCite(head, "Input"), "failed"); });
+}
+test("P3 C2059: an escape in a message or a regex stays ok", async () => {
+  const head = ["const Input = z.object({ a: z.string().regex(/^[\\u0041-\\u005a]+$/, 'Only \\u0041 to \\u005a\\n') });"];
+  assert.equal(await parserCite(head, "Input"), "ok");
+});
