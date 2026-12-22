@@ -474,3 +474,32 @@ test("P3 C2030: a 2 MB file of calls that never close is failed in bounded time"
     assert.ok((user + system) / 1000 < 10_000, `used ${Math.round((user + system) / 1000)} ms of CPU`);
   }
 });
+
+/* P3 T29-C2048 low 5. Each was run on zod 4: these keep unknown keys. */
+const STILL_ANY = {
+  "z.json()": ["const Input = z.json();"],
+  "z.json() in a union": ["const Input = z.object({ a: z.string() }).or(z.json());"],
+  "z.any() with a transform": ["const Input = z.any().transform((v) => v);"],
+  "z.unknown() with a transform over lines": ["const Input = z.unknown()", "  .transform((v) => ({ ...v }));"],
+  "a block comment with an open brace before the union": ["const Input = z.object({ a: z.string() })", "  /* one of", "     { a", "  */", "  .or(z.any());"],
+  "a block comment after code, with an open brace, before the union": ["const Input = z.object({ a: z.string() }) /* one", "     { a", "  */ .or(z.any());"],
+  "a glob in a page's text, read as a comment": ["const el = <p>src/**</p>;", "const Input = z.object({ a: z.string() }).passthrough();", 'const end = "*/";'],
+  "a regex after a bracket, read as a comment": ["if (x) /a/*b/.test(x);", "const Input = z.object({ a: z.string() }).passthrough();", 'const end = "*/";'],
+  "a block comment with a closing brace before a field's strict()": ["const Input = z.looseObject({ a: z.object({})", "  /* was", "     } */", "  .strict() });"],
+  "a glob in a string before the loose call": ['const glob = "src/**";', "const Input = z.object({ a: z.string() })", "  .passthrough();", 'const other = "**/x";'],
+};
+for (const [what, head] of Object.entries(STILL_ANY)) {
+  test(`P3 C2048: a schema that takes any key by itself is failed: ${what}`, async () => { assert.equal(await parserCite(head, "Input"), "failed"); });
+}
+const NOT_ANY = {
+  "z.json() in a field": ["const Input = z.object({ a: z.json() });"],
+  "any transformed, then piped into a closed schema": ["const Input = z.any().transform((v) => fix(v)).pipe(z.object({ a: z.string() }));"],
+  "any transformed by a closed schema's parse": [SHUT, "const Input = z.any().transform((v) => Shut.parse(v));"],
+  "a block comment that names a loose schema": ["/* before:", "   z.looseObject({}) and Input = Open {", "*/", OPEN_ONE, "const Input = z.object({ a: z.string() });"],
+};
+for (const [what, head] of Object.entries(NOT_ANY)) {
+  test(`P3 C2048: a closed schema stays ok: ${what}`, async () => { assert.equal(await parserCite(head, "Input"), "ok"); });
+}
+test("P3 C2048: a cite of a line inside a block comment is failed", async () => {
+  assert.equal(await parserCite([], "z.object({ a: z.string() })", { extra: ["  /* the schema", "     Input.parse strips", "  */"], citeLine: 4, token: "Input.parse" }), "failed");
+});
