@@ -2,7 +2,7 @@
  * was 2,238 lines in about 540 ranges, and the report read the ranges one at a time: at a mean 751 ms a read, 1,399
  * lines were in when CALL_BUDGET_MS (290 s) ran out, so no report was written.
  * The report now reads a list's ranges a few at a time (RANGE_READS_AT_ONCE), with starts spaced to stay well under
- * core's per-token limit (RANGE_READS_PER_SECOND; evaluator_api.md section 4: 16 in flight, 600 a minute), keeps
+ * core's limits (RANGE_READS_PER_SECOND; app/limits.py: 600 a minute per identity, 16 light calls at once), keeps
  * their order, and says so when the call's time runs out.
  * Stub evaluator (each range read answers late, as a real one does) and temp folders only. */
 import { test } from "node:test";
@@ -135,13 +135,16 @@ test("a record still too slow for the call is not written, and the note says the
   assert.ok(note && note.includes("ran out of this call's time"), JSON.stringify(out.local_notes));
 });
 
-test("the pace stays well inside core's per-token limit and fits invinceible's record in the call", () => {
-  // evaluator_api.md section 4: 16 calls in flight and 600 a minute per token. The report takes a quarter of each,
-  // leaving the rest to the assistant's own calls on the same token.
+test("the pace stays well inside core's limits and fits invinceible's record in the call", () => {
+  // app/limits.py: 600 requests a minute per identity, 16 light calls at once per account. Two reports at once on one
+  // token keep a fifth of the minute and most of the places for the assistant's own calls (T29-P2-C1934 low 2).
   assert.ok(RANGE_READS_AT_ONCE >= 2 && RANGE_READS_AT_ONCE <= 16 / 4);
-  assert.ok(RANGE_READS_PER_SECOND * 60 <= 600 / 2);
-  // invinceible (C381): about 540 range reads at a mean 751 ms, after an evaluation that took about 40 s.
-  const reads = 540, meanMs = 751;
-  const paced = Math.max((reads / RANGE_READS_PER_SECOND) * 1000, (reads * meanMs) / RANGE_READS_AT_ONCE);
-  assert.ok(40_000 + paced < CALL_BUDGET_MS - 30_000, `${paced} ms`);
+  assert.ok(2 * RANGE_READS_PER_SECOND * 60 <= 600 * 0.8);
+  // invinceible (C381): about 540 range reads, after an evaluation that took about 40 s. T29-P2-C1934 med 1: reads in
+  // flight at once run about one after another in core, so no share of a read's time is counted off for the pool.
+  // The pace alone must fit, and so must a mean read of up to 300 ms run strictly one after another: core builds only
+  // a range's own lines now, which P2 timed at 31 to 40 ms a read at 2,238 lines; the rest is the round trip.
+  const reads = 540, budget = CALL_BUDGET_MS - 30_000 - 40_000;
+  assert.ok((reads / RANGE_READS_PER_SECOND) * 1000 < budget, `${reads / RANGE_READS_PER_SECOND} s`);
+  assert.ok(reads * 300 < budget, `${reads * 300} ms`);
 });
