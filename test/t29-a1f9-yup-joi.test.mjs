@@ -106,3 +106,27 @@ test("stripUnknown on one of a handler's two yup calls does not cover the other"
   const head = [YUP, "const Input = yup.object({ a: yup.string() });", "const Other = yup.object({ b: yup.string() });"];
   assert.equal((await cites(head, "await Input.validate(body)", ["  await Other.validate(body, { stripUnknown: true });"])).parse, "failed");
 });
+
+/* Joi's validate() throws nothing: it gives {value, error}, and value still holds the unknown keys it refused. Run on
+ * Joi 18.3.2. */
+const JOI_INPUT = [JOI, "const Input = Joi.object({ a: Joi.string() });"];
+for (const [what, call, before = []] of [
+  [".value", "Input.validate(body).value"],
+  ["a second call checks its own error", "Input.validate(body).value", ["  if (Input.validate(body.other).error) return bad();"]],
+  ["the word only in a comment", "Input.validate(body).value; // error"],
+  ["abortEarly", "Input.validate(body, { abortEarly: false }).value"],
+]) {
+  test(`a Joi validate() whose error nobody reads fails the cite: ${what}`, async () => { assert.deepEqual(await cites(JOI_INPUT, call, before), both("failed")); });
+}
+test("a Joi validate() whose value is taken by name with no error fails the cite", async () => {
+  assert.deepEqual(await cites(JOI_INPUT, "value", ["  const { value } = Input.validate(body);"]), both("failed"));
+});
+for (const [what, call, before = []] of [
+  ["error taken by name", "value", ["  const { error, value } = Input.validate(body);", "  if (error) return bad();"]],
+  ["error under another name", "value", ["  const { error: bad, value } = Input.validate(body);", "  if (bad) return no();"]],
+  ["the result's error", "checked.value", ["  const checked = Input.validate(body);", "  if (checked.error) return bad();"]],
+  ["stripUnknown", "Input.validate(body, { stripUnknown: true }).value"],
+  ["Joi.attempt throws", "Joi.attempt(body, Input)"],
+]) {
+  test(`a Joi validate() whose error is read stays ok: ${what}`, async () => { assert.equal((await cites(JOI_INPUT, call, before)).schema, "ok"); });
+}
