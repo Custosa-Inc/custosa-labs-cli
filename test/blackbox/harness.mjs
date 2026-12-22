@@ -151,7 +151,7 @@ export function inspectStdio(cwd, { home, calls = [{ goal: 'check' }], timeoutMs
   const nodeArgs = ['--import', GUARD, BIN, 'inspect', '--stdio'];
   const cmd = timeBin ?? process.execPath;
   const cmdArgs = timeBin ? [...timeFlags, process.execPath, ...nodeArgs] : nodeArgs;
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const started = Date.now();
     const child = spawn(cmd, cmdArgs, { cwd, env: baseEnv(home, { PHISC_BB_LOG: logPath, ...env }), stdio: ['pipe', 'pipe', 'pipe'], detached: true });
     let buf = ''; const responses = {}; const err = [];
@@ -190,9 +190,14 @@ export function inspectStdio(cwd, { home, calls = [{ goal: 'check' }], timeoutMs
       const stderrAll = Buffer.concat(err).toString('utf8');
       const events = readEvents(logPath);
       const evaluate = events.filter((e) => e.kind === 'http' && /\/v1\/evaluate$/.test(e.url)).map((e) => {
-        let body = null; try { body = JSON.parse(e.body); } catch { /* raw */ }
+        let body = null; try { body = JSON.parse(e.body); } catch { /* unread */ }
         return { raw: e.body, body };
       });
+      // A body nobody could read would pass every scan for a planted value without being scanned (T29 SV6).
+      if (evaluate.some((e) => e.body === null)) {
+        reject(new Error('guard.mjs logged an evaluator request whose body is not readable JSON'));
+        return;
+      }
       const results = calls.map((_, k) => responses[100 + k] ?? null);
       resolve({ code, signal, timedOut, ms: Date.now() - started, rss: parseRss(stderrAll), stderr: stderrAll, responses, results, events, evaluate });
     });

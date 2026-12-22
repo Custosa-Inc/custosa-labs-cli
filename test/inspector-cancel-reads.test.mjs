@@ -13,7 +13,7 @@ import { makeRunCheck } from "../lib/inspector/tool.mjs";
 import { writeToken } from "../lib/inspector/auth.mjs";
 import { readState } from "../lib/inspector/state.mjs";
 import { readTexts } from "../lib/inspector/concerns.mjs";
-import { EVALUATE_OK } from "./stub-evaluator.mjs";
+import { EVALUATE_OK, sentText } from "./stub-evaluator.mjs";
 
 const TOKEN = `phisc_${"t".repeat(43)}`;
 const SESSION = EVALUATE_OK.session;
@@ -32,9 +32,9 @@ const read = (body, results) => ({ goal: body.goal, session: SESSION, select: bo
 async function server(answer, delayMs = 200) {
   const calls = [];
   const srv = createServer((req, res) => {
-    let raw = ""; req.on("data", (d) => { raw += d; });
+    const chunks = []; req.on("data", (d) => { chunks.push(d); });
     req.on("end", () => {
-      const body = JSON.parse(raw);
+      const body = JSON.parse(sentText(req.headers, chunks));
       calls.push(body);
       const send = () => { res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify(answer(body))); };
       if (body.select) send(); else setTimeout(send, delayMs);
