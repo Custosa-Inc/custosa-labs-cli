@@ -13,12 +13,12 @@ rule:
           field: key
           any:
           - kind: property_identifier
-            regex: (?i)^['\"]?(password|passwd|api_?key|secret|client_?secret|secret_?key|token|access_?token|refresh_?token|reset_?token|auth_?token|private_?key|otp|otp_?code|(password_?reset|reset_?password|verification|verify|email_?verification|invite|invitation|confirm|confirmation|activation|magic_?link|login|two_?factor(_?auth)?|2fa|mfa)_?token|(verification|verify|reset|password_?reset|reset_?password|two_?factor(_?auth)?|2fa|mfa|login)_?code)['\"]?$
+            regex: (?i)^['\"]?(password|passwd|api_?key|secret|client_?secret|secret_?key|token|access_?token|refresh_?token|reset_?token|auth_?token|private_?key|otp|otp_?code|(password_?reset|reset_?password|verification|verify|email_?verification|invite|invitation|confirm|confirmation|activation|magic_?link|login|two_?factor(_?auth)?|2fa|mfa)_?token|(reset|password_?reset|reset_?password|two_?factor(_?auth)?|2fa|mfa|login)_?code)['\"]?$
           - kind: string
-            regex: (?i)^['\"]?(password|passwd|api_?key|secret|client_?secret|secret_?key|token|access_?token|refresh_?token|reset_?token|auth_?token|private_?key|otp|otp_?code|(password_?reset|reset_?password|verification|verify|email_?verification|invite|invitation|confirm|confirmation|activation|magic_?link|login|two_?factor(_?auth)?|2fa|mfa)_?token|(verification|verify|reset|password_?reset|reset_?password|two_?factor(_?auth)?|2fa|mfa|login)_?code)['\"]?$
+            regex: (?i)^['\"]?(password|passwd|api_?key|secret|client_?secret|secret_?key|token|access_?token|refresh_?token|reset_?token|auth_?token|private_?key|otp|otp_?code|(password_?reset|reset_?password|verification|verify|email_?verification|invite|invitation|confirm|confirmation|activation|magic_?link|login|two_?factor(_?auth)?|2fa|mfa)_?token|(reset|password_?reset|reset_?password|two_?factor(_?auth)?|2fa|mfa|login)_?code)['\"]?$
     # T29 RS26 slice 1 (T29-P1-C1157): a shorthand key, as in { email, token, expires }, writes the variable as it is
     - kind: shorthand_property_identifier
-      regex: (?i)^(password|passwd|api_?key|secret|client_?secret|secret_?key|token|access_?token|refresh_?token|reset_?token|auth_?token|private_?key|otp|otp_?code|(password_?reset|reset_?password|verification|verify|email_?verification|invite|invitation|confirm|confirmation|activation|magic_?link|login|two_?factor(_?auth)?|2fa|mfa)_?token|(verification|verify|reset|password_?reset|reset_?password|two_?factor(_?auth)?|2fa|mfa|login)_?code)$
+      regex: (?i)^(password|passwd|api_?key|secret|client_?secret|secret_?key|token|access_?token|refresh_?token|reset_?token|auth_?token|private_?key|otp|otp_?code|(password_?reset|reset_?password|verification|verify|email_?verification|invite|invitation|confirm|confirmation|activation|magic_?link|login|two_?factor(_?auth)?|2fa|mfa)_?token|(reset|password_?reset|reset_?password|two_?factor(_?auth)?|2fa|mfa|login)_?code)$
   - inside:
       stopBy: end
       kind: call_expression
@@ -34,6 +34,9 @@ control:
           regex: (?i)(hash|bcrypt|argon|scrypt|pbkdf|encrypt|digest|createHmac|seal|kms|make_password|password_hash|Hash::make|cipher)
         - kind: identifier
           regex: (?i)(hash|digest|encrypted|cipher)
+        # T29 RS26 slice 1: a write that clears the column (null or undefined) stores no secret
+        - kind: 'null'
+        - kind: undefined
         # T29-P1-C405 item 2: a string literal that is itself a whole bcrypt or argon2 (PHC) output, and nothing more
         # (T29-P2-C456: a literal that only starts like one, "$argon2id$hunter2", is still plain)
         - kind: string
@@ -52,7 +55,7 @@ control:
           - has:
               field: name
               kind: identifier
-              regex: (?i)^(password|passwd|api_?key|secret|client_?secret|secret_?key|token|access_?token|refresh_?token|reset_?token|auth_?token|private_?key|otp|otp_?code|(password_?reset|reset_?password|verification|verify|email_?verification|invite|invitation|confirm|confirmation|activation|magic_?link|login|two_?factor(_?auth)?|2fa|mfa)_?token|(verification|verify|reset|password_?reset|reset_?password|two_?factor(_?auth)?|2fa|mfa|login)_?code)$
+              regex: (?i)^(password|passwd|api_?key|secret|client_?secret|secret_?key|token|access_?token|refresh_?token|reset_?token|auth_?token|private_?key|otp|otp_?code|(password_?reset|reset_?password|verification|verify|email_?verification|invite|invitation|confirm|confirmation|activation|magic_?link|login|two_?factor(_?auth)?|2fa|mfa)_?token|(reset|password_?reset|reset_?password|two_?factor(_?auth)?|2fa|mfa|login)_?code)$
           - has:
               field: value
               any:
@@ -65,7 +68,7 @@ control:
           - has:
               field: left
               kind: identifier
-              regex: (?i)^(password|passwd|api_?key|secret|client_?secret|secret_?key|token|access_?token|refresh_?token|reset_?token|auth_?token|private_?key|otp|otp_?code|(password_?reset|reset_?password|verification|verify|email_?verification|invite|invitation|confirm|confirmation|activation|magic_?link|login|two_?factor(_?auth)?|2fa|mfa)_?token|(verification|verify|reset|password_?reset|reset_?password|two_?factor(_?auth)?|2fa|mfa|login)_?code)$
+              regex: (?i)^(password|passwd|api_?key|secret|client_?secret|secret_?key|token|access_?token|refresh_?token|reset_?token|auth_?token|private_?key|otp|otp_?code|(password_?reset|reset_?password|verification|verify|email_?verification|invite|invitation|confirm|confirmation|activation|magic_?link|login|two_?factor(_?auth)?|2fa|mfa)_?token|(reset|password_?reset|reset_?password|two_?factor(_?auth)?|2fa|mfa|login)_?code)$
           - has:
               field: right
               any:
