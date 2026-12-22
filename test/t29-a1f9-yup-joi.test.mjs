@@ -114,6 +114,7 @@ for (const [what, call, before = []] of [
   [".value", "Input.validate(body).value"],
   ["a second call checks its own error", "Input.validate(body).value", ["  if (Input.validate(body.other).error) return bad();"]],
   ["the word only in a comment", "Input.validate(body).value; // error"],
+  ["another result's error", "checked.value", ["  const checked = Input.validate(body);", "  const other = Input.validate(query);", "  if (other.error) return bad(checked, error);"]],
   ["abortEarly", "Input.validate(body, { abortEarly: false }).value"],
 ]) {
   test(`a Joi validate() whose error nobody reads fails the cite: ${what}`, async () => { assert.deepEqual(await cites(JOI_INPUT, call, before), both("failed")); });
@@ -123,6 +124,8 @@ test("a Joi validate() whose value is taken by name with no error fails the cite
 });
 for (const [what, call, before = []] of [
   ["error taken by name", "value", ["  const { error, value } = Input.validate(body);", "  if (error) return bad();"]],
+  ["the result's error, taken by name later", "checked.value", ["  const checked = Input.validate(body);", "  const { error } = checked;", "  if (error) return bad();"]],
+  ["the result's error, after ?.", "checked.value", ["  const checked = Input.validate(body);", "  if (checked?.error) return bad();"]],
   ["error under another name", "value", ["  const { error: bad, value } = Input.validate(body);", "  if (bad) return no();"]],
   ["the result's error", "checked.value", ["  const checked = Input.validate(body);", "  if (checked.error) return bad();"]],
   ["stripUnknown", "Input.validate(body, { stripUnknown: true }).value"],
