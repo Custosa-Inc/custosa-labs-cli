@@ -337,6 +337,7 @@ for (const [what, head] of Object.entries(ONE_LINE)) {
 const ONE_LINE_CLOSED = {
   "closed": [BASE, OPEN_ONE, "const k = 4 / 2; const Input = Base.merge(Open).strict();"],
   "a loose schema before it": [BASE, "const Loose = Base.passthrough(); const Input = Base;"],
+  "a closed schema before a loose one": ["const Base = z.object({ a: z.string() }); const Loose = z.object({}).passthrough();", "const Input = Base.extend({ b: z.string() });"],
   "a default in a function's arguments": [BASE, OPEN_ONE, "const Input = Base; const f = (a, Input = Open) => a;"],
 };
 for (const [what, head] of Object.entries(ONE_LINE_CLOSED)) {
