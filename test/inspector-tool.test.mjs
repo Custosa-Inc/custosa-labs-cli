@@ -819,6 +819,22 @@ test("T29 H2: a no_subject answer's spans are confirmed and hashed like a here a
   } finally { await s.close(); }
 });
 
+test("T29 MS3 (a): a not_present answer's at is confirmed like a no_subject's; one that can't be sends the answer without at", async () => {
+  const root = repo({ "src/b.ts": "one\ntwo\nthree\n" });
+  const { s, runCheck } = await setup();
+  try {
+    await runCheck({ goal: "check", session: "ps_abcdefghijklmnopqrstuv", answers: [
+      { object_id: "a-b@one", question_id: "location", answer: "not_present", location: null, at: ["src/b.ts:2-3", "src/b.ts:2-3"] },
+      { object_id: "a-b@two", question_id: "location", answer: "not_present", location: null, at: ["src/b.ts:1", "src/missing.ts:1"] },
+      { object_id: "a-b@three", question_id: "location", answer: "not_present", location: null },
+    ] }, { roots: [root] });
+    const doc = s.calls[0].body.fact_document;
+    const sent = (object_id, more = {}) => ({ object_id, question_id: "location", answer: "not_present", location: null, location_kind: null, ...more });
+    assert.deepEqual(doc.answers, [sent("a-b@one", { at: ["src/b.ts:2-3"] }), sent("a-b@two"), sent("a-b@three")]);
+    assert.equal(validateFactDocument(doc), null);
+  } finally { await s.close(); }
+});
+
 test("a question's expects list is kept, and a location answer gets the first listed kind seen there", async () => {
   const root = repo({ "app/api/x/route.ts": "export async function POST(req) {\n  return Response.json({});\n}\n" });
   const q = (object_id, expects) => ({ question_id: "location", object_id, practice_id: "a-b", ask: "Where is it?", answers: ["here", "not_found", "not_present"], expects });
