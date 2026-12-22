@@ -52,3 +52,8 @@ test("a name declared in the config isn't listed again from a Functions/ folder,
   assert.equal(edge.status, "ok");
   assert.deepEqual(edge.items, [{ name: "x", entrypoint: "supabase/Functions/x/index.ts", verify_jwt: false }]);
 });
+
+test("a declared function's file in another tree, supabase/ beside Supabase/, isn't taken for its entrypoint (P5 C379 low 1)", async () => {
+  const edge = await collect(["Supabase/functions/x/index.ts"], "[functions.x]\nverify_jwt = true\n");
+  assert.deepEqual(edge.items.filter((i) => i.name === "x" && i.verify_jwt === true).map((i) => i.entrypoint), ["supabase/functions/x/index.ts"]);
+});
