@@ -6279,11 +6279,22 @@ rule:
                                                     kind: call_expression
                                                     has:
                                                       field: function
-                                                      kind: member_expression
-                                                      has:
-                                                        field: property
-                                                        kind: property_identifier
-                                                        regex: ^(json|send|end|write|render)$
+                                                      any:
+                                                      - kind: member_expression
+                                                        has:
+                                                          field: property
+                                                          kind: property_identifier
+                                                          regex: ^(json|jsonp|send|end|write|render|pipe|pipeline)$
+                                                      - kind: subscript_expression
+                                                        has:
+                                                          field: index
+                                                          any:
+                                                          - kind: string
+                                                            regex: ^['"](json|jsonp|send|end|write|render|pipe|pipeline)['"]$
+                                                          - kind: template_string
+                                                            regex: ^`(json|jsonp|send|end|write|render|pipe|pipeline)`$
+                                                      - kind: identifier
+                                                        regex: ^pipeline$
                                                 - inside:
                                                     stopBy:
                                                       kind: expression_statement
@@ -6696,11 +6707,22 @@ rule:
                                           kind: call_expression
                                           has:
                                             field: function
-                                            kind: member_expression
-                                            has:
-                                              field: property
-                                              kind: property_identifier
-                                              regex: ^(json|send|end|write|render)$
+                                            any:
+                                            - kind: member_expression
+                                              has:
+                                                field: property
+                                                kind: property_identifier
+                                                regex: ^(json|jsonp|send|end|write|render|pipe|pipeline)$
+                                            - kind: subscript_expression
+                                              has:
+                                                field: index
+                                                any:
+                                                - kind: string
+                                                  regex: ^['"](json|jsonp|send|end|write|render|pipe|pipeline)['"]$
+                                                - kind: template_string
+                                                  regex: ^`(json|jsonp|send|end|write|render|pipe|pipeline)`$
+                                            - kind: identifier
+                                              regex: ^pipeline$
                                       - inside:
                                           stopBy:
                                             kind: expression_statement
@@ -6847,11 +6869,22 @@ rule:
                                       kind: call_expression
                                       has:
                                         field: function
-                                        kind: member_expression
-                                        has:
-                                          field: property
-                                          kind: property_identifier
-                                          regex: ^(json|send|end|write|render)$
+                                        any:
+                                        - kind: member_expression
+                                          has:
+                                            field: property
+                                            kind: property_identifier
+                                            regex: ^(json|jsonp|send|end|write|render|pipe|pipeline)$
+                                        - kind: subscript_expression
+                                          has:
+                                            field: index
+                                            any:
+                                            - kind: string
+                                              regex: ^['"](json|jsonp|send|end|write|render|pipe|pipeline)['"]$
+                                            - kind: template_string
+                                              regex: ^`(json|jsonp|send|end|write|render|pipe|pipeline)`$
+                                        - kind: identifier
+                                          regex: ^pipeline$
                                   - inside:
                                       stopBy:
                                         kind: expression_statement
@@ -6892,11 +6925,22 @@ rule:
                                       kind: call_expression
                                       has:
                                         field: function
-                                        kind: member_expression
-                                        has:
-                                          field: property
-                                          kind: property_identifier
-                                          regex: ^(json|send|end|write|render)$
+                                        any:
+                                        - kind: member_expression
+                                          has:
+                                            field: property
+                                            kind: property_identifier
+                                            regex: ^(json|jsonp|send|end|write|render|pipe|pipeline)$
+                                        - kind: subscript_expression
+                                          has:
+                                            field: index
+                                            any:
+                                            - kind: string
+                                              regex: ^['"](json|jsonp|send|end|write|render|pipe|pipeline)['"]$
+                                            - kind: template_string
+                                              regex: ^`(json|jsonp|send|end|write|render|pipe|pipeline)`$
+                                        - kind: identifier
+                                          regex: ^pipeline$
                                   - inside:
                                       stopBy:
                                         kind: expression_statement
@@ -7632,11 +7676,22 @@ rule:
                           kind: call_expression
                           has:
                             field: function
-                            kind: member_expression
-                            has:
-                              field: property
-                              kind: property_identifier
-                              regex: ^(json|send|end|write|render)$
+                            any:
+                            - kind: member_expression
+                              has:
+                                field: property
+                                kind: property_identifier
+                                regex: ^(json|jsonp|send|end|write|render|pipe|pipeline)$
+                            - kind: subscript_expression
+                              has:
+                                field: index
+                                any:
+                                - kind: string
+                                  regex: ^['"](json|jsonp|send|end|write|render|pipe|pipeline)['"]$
+                                - kind: template_string
+                                  regex: ^`(json|jsonp|send|end|write|render|pipe|pipeline)`$
+                            - kind: identifier
+                              regex: ^pipeline$
                       - inside:
                           stopBy:
                             kind: expression_statement
@@ -7677,11 +7732,22 @@ rule:
                           kind: call_expression
                           has:
                             field: function
-                            kind: member_expression
-                            has:
-                              field: property
-                              kind: property_identifier
-                              regex: ^(json|send|end|write|render)$
+                            any:
+                            - kind: member_expression
+                              has:
+                                field: property
+                                kind: property_identifier
+                                regex: ^(json|jsonp|send|end|write|render|pipe|pipeline)$
+                            - kind: subscript_expression
+                              has:
+                                field: index
+                                any:
+                                - kind: string
+                                  regex: ^['"](json|jsonp|send|end|write|render|pipe|pipeline)['"]$
+                                - kind: template_string
+                                  regex: ^`(json|jsonp|send|end|write|render|pipe|pipeline)`$
+                            - kind: identifier
+                              regex: ^pipeline$
                       - inside:
                           stopBy:
                             kind: expression_statement
