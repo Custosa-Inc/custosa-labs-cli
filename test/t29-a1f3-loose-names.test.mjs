@@ -127,6 +127,7 @@ const PY_LOOSE = {
   "a second base": [...OPEN, "class NoteIn(Stamped, Open):", "    title: str"],
   "a header over lines": [...OPEN, "class NoteIn(", "    Open,", "):", "    title: str"],
   "a v1 class Config": ["class Open(BaseModel):", "    class Config:", "        extra = Extra.allow", "", "class NoteIn(Open):", "    title: str"],
+  "its own extra=allow, with a .strip() in a method": ["class NoteIn(BaseModel):", "    model_config = ConfigDict(extra='allow')", "    title: str", "    def clean(self):", "        return self.title.strip()"],
   "a config that sets something else": [...OPEN, "class NoteIn(Open):", "    model_config = ConfigDict(frozen=True)", "    title: str"],
 };
 for (const [what, model] of Object.entries(PY_LOOSE)) {
@@ -149,3 +150,32 @@ test("P5 C347 low 2: a schema whose last call is .strict() or .strip() is closed
   assert.equal(await parserCite([open, "const Input = Open.extend({ a: z.object({}).strict() });"], "Input"), "failed");
   assert.equal(await parserCite([open, "const Input = Open.extend({ a: z.object({}).passthrough() }).strict();"], "Input"), "failed");
 });
+
+/* P5 T29-C350: zod 3's .strict() and .strip() change only unknownKeys and keep a catchall; Joi's .strict() stops type
+ * conversion only. So neither closes these, in one value or through a name. */
+const BASE = "const Base = z.object({ title: z.string() });";
+const STILL_OPEN = {
+  "a catchall, then .strict()": [BASE, "const Input = Base.catchall(z.any()).strict();"],
+  "a catchall, then .strip()": [BASE, "const Input = Base.catchall(z.any()).strip();"],
+  "a catchall over lines, then .strict()": [BASE, "const Input = Base", "  .catchall(z.any())", "  .strict();"],
+  "a catchall on z.object, then .strict()": ["const Input = z.object({ title: z.string() }).catchall(z.any()).strict();"],
+  "a catchall through a name": [BASE, "const Open = Base.catchall(z.any());", "const Input = Open.strict();"],
+  "a catchall through two names": [BASE, "const Open = Base.catchall(z.any());", "const Mid = Open.extend({ b: z.string() });", "const Input = Mid.strip();"],
+  "a catchall built by z.object, through a name": ["const Open = z.object({ title: z.string() }).catchall(z.any());", "const Input = Open.strict();"],
+  "a catchall closed twice": [BASE, "const Open = Base.catchall(z.any()).strict();", "const Input = Open.strip();"],
+  "a loose schema nested, through a name": ["const Open = z.looseObject({ a: z.looseObject({}) });", "const Input = Open.strict();"],
+  "Joi unknown(true), then strict()": ["const Base = Joi.object({ title: Joi.string() });", "const Input = Base.unknown(true).strict();"],
+  "Joi unknown() through a name": ["const Open = Joi.object({ title: Joi.string() }).unknown();", "const Input = Open.strict();"],
+};
+for (const [what, head] of Object.entries(STILL_OPEN)) {
+  test(`P5 C350: a closing call does not close it: ${what}`, async () => { assert.equal(await parserCite(head, "Input"), "failed"); });
+}
+const CLOSED_AGAIN = {
+  "Joi unknown(false), then strict()": ["const Base = Joi.object({ title: Joi.string() });", "const Input = Base.unknown(false).strict();"],
+  "passthrough, then strip": [BASE, "const Input = Base.passthrough().strip();"],
+  "a loose name extended, then strict": ["const Open = z.looseObject({ title: z.string() });", "const Input = Open.extend({ b: z.string() }).strict();"],
+  "a loose name through two names, then strict": ["const Open = z.looseObject({ title: z.string() });", "const Mid = Open.extend({ b: z.string() });", "const Input = Mid.strict();"],
+};
+for (const [what, head] of Object.entries(CLOSED_AGAIN)) {
+  test(`P5 C350: a closing call closes it: ${what}`, async () => { assert.equal(await parserCite(head, "Input"), "ok"); });
+}
