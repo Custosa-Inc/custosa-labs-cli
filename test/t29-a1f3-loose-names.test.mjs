@@ -403,3 +403,74 @@ test("P5 C368: 40,000 chained declarations on one line are read in linear time",
   const { user, system } = process.cpuUsage(cpu);
   assert.ok((user + system) / 1000 < 10_000, `used ${Math.round((user + system) / 1000)} ms of CPU`);
 });
+
+/* P3 T29-C2030: a function among a call's arguments hid the loose schema passed in beside it, or given back by it. */
+const SHUT = "const Shut = z.object({ b: z.string() });";
+const WITH_FUNCTION = {
+  "an arrow beside it": [OPEN_ONE, "const Input = make(Open, (s) => s);"],
+  "an arrow before it": [OPEN_ONE, "const Input = make((s) => s, Open);"],
+  "drizzle's refinements, then a merge": [OPEN_ONE, "const Input = createInsertSchema(notes, { title: (s) => s.min(1) }).merge(Open);"],
+  "a function with a body": [OPEN_ONE, "const Input = make(function (s) { return s; }, Open);"],
+  "over lines": [OPEN_ONE, "const Input = createInsertSchema(notes, {", "  title: (s) => s.min(1),", "}).merge(Open);"],
+  "later on the line": [OPEN_ONE, "const k = 1; const Input = make(Open, (s) => s);"],
+  "through a name": [OPEN_ONE, "const Mid = make(Open, (s) => s);", "const Input = Mid;"],
+  "built beside the arrow": ["const Input = make(z.looseObject({}), (s) => s);"],
+  "given back by the arrow": [OPEN_ONE, "const Input = lazy(() => Open);"],
+  "built in the arrow": ["const Input = lazy(() => z.looseObject({}));"],
+  "merged in the arrow": [OPEN_ONE, "const Input = make(Base2, (s) => s.merge(Open));"],
+  "given back by a body": [OPEN_ONE, "const Input = lazy(() => { return Open; });"],
+  "beside an async function": [OPEN_ONE, "const Input = make(Open, async (s) => { return s; });"],
+  "beside an async function with a type": [OPEN_ONE, "const Input = make(async function check(s: Note): Promise<void> { await s; }, Open);"],
+};
+for (const [what, head] of Object.entries(WITH_FUNCTION)) {
+  test(`P3 C2030: a loose schema in a call that also holds a function is failed: ${what}`, async () => { assert.equal(await parserCite(head, "Input"), "failed"); });
+}
+const WITH_FUNCTION_CLOSED = {
+  "refinements alone": ["const Input = createInsertSchema(notes, { title: (s) => s.min(1) });"],
+  "a closed schema merged in": [SHUT, "const Input = createInsertSchema(notes, { title: (s) => s.min(1) }).merge(Shut);"],
+  "a closed schema beside an arrow": [SHUT, OPEN_ONE, "const Input = make(Shut, (s) => s);"],
+  "a loose schema merged in, then closed": [OPEN_ONE, "const Input = createInsertSchema(notes, { title: (s) => s.min(1) }).merge(Open).strict();"],
+  "a closed schema given back": [SHUT, "const Input = lazy(() => Shut);"],
+  "a wrapped handler that names a loose schema": [OPEN_ONE, "const Input = withAuth(async (r) => {", "  return Open.parse(await list(r));", "});"],
+  "a wrapped async function": [OPEN_ONE, "const Input = withAuth(async function get(r) {", "  return Open.parse(await list(r));", "});"],
+};
+for (const [what, head] of Object.entries(WITH_FUNCTION_CLOSED)) {
+  test(`P3 C2030: a closed schema in a call that also holds a function stays ok: ${what}`, async () => { assert.equal(await parserCite(head, "Input"), "ok"); });
+}
+const ANY_KEYS = {
+  "z.record": ["const Input = z.record(z.string(), z.any());"],
+  "z.record over lines": ["const Input = z", "  .record(z.string(), z.any());"],
+  "a record through a name": ["const Map = z.record(z.string(), z.any());", "const Input = Map;"],
+  "a union with a record": ["const Input = z.union([z.object({ a: z.string() }), z.record(z.string(), z.any())]);"],
+  "a union with a record's name": ["const Map = z.record(z.string(), z.any());", "const Input = z.object({ a: z.string() }).or(Map);"],
+  "a record given back by a function": ["const Input = lazy(() => { return z.record(z.string(), z.any()); });"],
+  "a record's name given back by a function": ["const Map = z.record(z.string(), z.any());", "const Input = lazy(function () { return Map; });"],
+  "z.any": ["const Input = z.any();"],
+  "z.custom": ["const Input = z.custom<Note>((v) => !!v);"],
+};
+for (const [what, head] of Object.entries(ANY_KEYS)) {
+  test(`P3 C2030: a schema that takes any key by itself is failed: ${what}`, async () => { assert.equal(await parserCite(head, "Input"), "failed"); });
+}
+test("P3 C2030: z.record(z.string(), z.any()) on the parse line is failed", async () => {
+  assert.equal(await parserCite([], "z.record(z.string(), z.any())"), "failed");
+});
+const ANY_FIELD = {
+  "a record in a field": ["const Input = z.object({ a: z.record(z.string(), z.any()) });"],
+  "a record's name in a field": ["const Map = z.record(z.string(), z.any());", "const Input = z.object({ a: Map, b: z.array(Map) });"],
+  "any in a field": ["const Json = z.any();", "const Input = z.object({ a: Json, b: z.any() });"],
+  "a record of listed keys": ["const Input = z.record(z.enum(['a', 'b']), z.string());"],
+  "any piped into a closed schema": ["const Input = z.any().pipe(z.object({ a: z.string() }));"],
+};
+for (const [what, head] of Object.entries(ANY_FIELD)) {
+  test(`P3 C2030: a closed schema with a field that takes any key stays ok: ${what}`, async () => { assert.equal(await parserCite(head, "Input"), "ok"); });
+}
+test("P3 C2030: a 2 MB file of calls that never close is failed in bounded time", async () => {
+  const line = (i, lead) => `${lead}const a${i} = make(a${i + 1}`;
+  for (const lead of ["); ", ""]) {
+    const head = [OPEN_ONE, ...Array.from({ length: 60_000 }, (_, i) => line(i, lead))];
+    const cpu = process.cpuUsage();
+    assert.equal(await parserCite(head, "a0"), "failed");
+    const { user, system } = process.cpuUsage(cpu);
+    assert.ok((user + system) / 1000 < 10_000, `used ${Math.round((user + system) / 1000)} ms of CPU`);
+  }
+});
