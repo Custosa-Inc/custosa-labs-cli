@@ -1,13 +1,13 @@
 /* Screening design §8 and §13 item 16: a note the CLI withholds on the third refusal is kept only on this
- * computer, in withheld.jsonl in the project's state folder, outside the project (T29 CL9, localstate.mjs): mode 0600, at most 200 entries and none older than 30 days (the oldest go
- * first), written whole through a temp file and a rename, never through a symlink. Temp folders only. */
+ * computer, in withheld.jsonl in the project's state folder, outside the project (T29 CL9, localstate.mjs): mode 0600, none older than 30 days and
+ * no count limit (T29 CL12: past 4 MB the oldest go first), written whole through a temp file and a rename, never through a symlink. Temp folders only. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { clearOldLocal, localDirOf } from "../lib/inspector/localstate.mjs";
-import { keepWithheld, moveOldWithheld, readWithheld, WITHHELD_FILE, MAX_WITHHELD, WITHHELD_DAYS } from "../lib/inspector/withheld.mjs";
+import { keepWithheld, moveOldWithheld, readWithheld, WITHHELD_FILE, MAX_WITHHELD_BYTES, WITHHELD_DAYS } from "../lib/inspector/withheld.mjs";
 
 const temp = () => realpathSync(mkdtempSync(join(tmpdir(), "withheld-")));
 const DAY = 86_400_000;
@@ -17,7 +17,7 @@ const entry = (i, extra = {}) => ({ session: "ps_abcdefghijklmnopqrstuv", field:
 
 test("the bounds are the design's", () => {
   assert.equal(WITHHELD_FILE, "withheld.jsonl");
-  assert.equal(MAX_WITHHELD, 200);
+  assert.equal(MAX_WITHHELD_BYTES, 4 * 1024 * 1024);
   assert.equal(WITHHELD_DAYS, 30);
 });
 
@@ -33,7 +33,7 @@ test("a withheld note is kept as one JSON line with its time, mode 0600, in the 
   assert.deepEqual(readWithheld(root).map((e) => e.note), ["note 0", "note 1"]);
 });
 
-test("past 200 entries the oldest go first, and an entry older than 30 days is dropped at the next write", () => {
+test("an entry older than 30 days is dropped at the next write, and every newer one is kept", () => {
   const root = temp();
   keepWithheld(root, [entry(0, { note: "old" })], { now: T0 - 31 * DAY });
   keepWithheld(root, [entry(1, { note: "recent" })], { now: T0 - 29 * DAY });
@@ -44,8 +44,8 @@ test("past 200 entries the oldest go first, and an entry older than 30 days is d
   assert.ok(!kept.some((e) => e.note === "old"));
   keepWithheld(root, [entry(0, { note: "newest" })], { now: T0 + 1 });
   const again = readWithheld(root);
-  assert.equal(again.length, 200);
-  assert.equal(again[0].note, "n0");
+  assert.equal(again.length, 201);
+  assert.equal(again[0].note, "recent");
   assert.equal(again.at(-1).note, "newest");
 });
 
