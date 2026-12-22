@@ -186,7 +186,7 @@ test("store modules of LangChain, LlamaIndex and Weaviate give vector_store_sdk 
 
 test("A1F8: a Supabase folder in another case says the project uses Supabase", async () => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), "custosa-imports-")));
-  const uses = async (path) => (await scanImports(root, [{ path, lang: "sql" }])).frameworks.includes("supabase");
+  const uses = async (path) => (await scanImports(root, [{ path, lang: "sql" }])).frameworks.has("supabase");
   for (const path of ["supabase/migrations/1.sql", "Supabase/Migrations/1.sql", "apps/web/supabase/Functions/x/Index.ts"]) assert.equal(await uses(path), true, path);
   for (const path of ["supabase/seed.sql", "mysupabase/migrations/1.sql"]) assert.equal(await uses(path), false, path);
 });
