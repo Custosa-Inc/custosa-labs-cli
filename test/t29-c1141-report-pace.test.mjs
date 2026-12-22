@@ -148,3 +148,19 @@ test("the pace stays well inside core's limits and fits invinceible's record in 
   assert.ok((reads / RANGE_READS_PER_SECOND) * 1000 < budget, `${reads / RANGE_READS_PER_SECOND} s`);
   assert.ok(reads * 300 < budget, `${reads * 300} ms`);
 });
+
+test("an export whose ranges answer the same line twice is not written as the record", async () => {
+  // T29-P2-C1934 low 1: only the line count was checked, so a range that answered another range's lines, same count,
+  // gave a written report with 5 lines missing and 5 doubled. A repeated finding id refuses the record.
+  const { collectRecord } = await import("../lib/inspector/report.mjs");
+  const line = (i) => ({ finding: `f${i}`, practice_id: "rls-enabled", object: `t${i}`, state: "fail", severity: "high",
+    detail: { evidence: `e${i}` } });
+  const answer = { session: "s1", index: { result_counts: { by_state: { fail: 10 } } } };
+  const read = (lines) => async (select) => (select.list === "export" ? lines : []);
+  const whole = Array.from({ length: 10 }, (_, i) => line(i));
+  const good = await collectRecord(read(whole), answer);
+  assert.equal(good.results.length, 10);
+  const doubled = [...whole.slice(0, 5), ...whole.slice(0, 5)];
+  const got = await collectRecord(read(doubled), answer);
+  assert.ok(got && typeof got.why === "string" && !got.results, JSON.stringify(got));
+});
