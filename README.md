@@ -29,7 +29,8 @@ changing anything. Then it:
    assistant's server entry sets `CUSTOSA_PG_SERVICE`; when both are set they must agree. A project that names no entry
    reads no database: there is no shared default entry;
 3. prints the SQL for the read-only `phisc_ro` role, the Postgres 14 step, the read and write checks and the connection
-   entry. Setup never runs SQL itself: you run it, once;
+   entry. Setup never runs SQL itself: you run it, once, or for a database on your own computer let
+   `custosa database` do it (see "A database on this computer" below);
 4. asks you to mark the environment this project's entry points at (development, staging, production or unknown).
    With no entry yet, setup waits in the terminal while you add the one it printed, so one run marks it. The mark is
    saved in `~/.config/custosa/environment.json`, mode 0600, keyed by a fingerprint of the entry's host, port and
@@ -105,6 +106,27 @@ custosa setup --dry-run                      # show what would change, the SQL a
 custosa remove                               # take it out again
 ```
 
+## A database on this computer
+
+`custosa database --dbname <name>`, run in your project's folder, makes the read-only `phisc_ro` role on a local
+development database and saves its connection entry. It shows the exact SQL and the lines it will add to your files,
+asks once, and does nothing until you type `yes`. Then it signs in as `phisc_ro`, runs the read and write checks, and says
+what they found. `--dry-run` prints the SQL and the file changes without connecting to anything.
+
+- **Local only.** The host must be `localhost`, a loopback address or a socket folder, also when it comes from a
+  connection string, `PGHOST` or `PGSERVICE`. A forwarded port, a pooler and a database in a container are refused,
+  since they can't be told from a remote database. A tunnel can still look local, so check the server it names.
+  A database this project marked production or staging is refused too.
+- **A person says yes.** It needs a terminal. There is no `--yes`, and an assistant can't answer for you.
+- **The password** is random, goes only into your password file (`~/.pgpass`, mode 0600, or `PGPASSFILE`) and is never
+  printed. The server gets a SCRAM verifier, so its log doesn't hold the password either.
+- **Nothing that exists is changed.** A `phisc_ro` role, an entry or a password line already there stays as it is.
+  When the role was made for another database on the same server and its saved password works, only the entry is
+  added. Rights every role has (`PUBLIC`) are yours to change: on PostgreSQL 14 and older it prints that step, and
+  says the role isn't read-only until you run it.
+
+To undo it, run `DROP ROLE phisc_ro;` and take the entry and the password line out of the two files.
+
 ## What it changes
 
 | Assistant   | How                                                                    |
@@ -131,13 +153,13 @@ prints come from `lib/shared.json`, the same file the setup page uses.
 
 ## What the inspector writes
 
-The inspector never changes your database. In your project it writes only in its own `.custosa/` folder:
+The inspector never changes your database (only `custosa database` does, when you say yes). In your project it writes only in its own `.custosa/` folder:
 
 - `.custosa/state.json`: the decisions a result asks it to keep (a person's decisions, suppressions and grant
   baselines, sealed by Custosa). Commit it, so teammates and CI read the same decisions. It is never written in CI.
 - `.custosa/.gitignore`, written only when missing, which leaves its temporary files out of git.
 
-Setup writes `.custosa/config.json` (step 3 above).
+Setup, or `custosa database`, writes `.custosa/config.json` (step 2 above).
 
 Outside the project it keeps two folders, both on this computer only:
 
@@ -224,6 +246,7 @@ A new config folder starts with no sign-in and no environment marks.
 ```bash
 custosa login      # sign in this computer (device code in your browser)
 custosa logout     # delete the sign-in here, and revoke it on the server where the evaluator offers that
+custosa database --dbname <name>   # make the read-only role on a database on this computer, after one yes
 custosa doctor     # check this computer's setup; add --offline to skip the evaluator
 custosa inspect --document <folder>   # print the fact document for a folder, built here; no sign-in, nothing sent
 ```

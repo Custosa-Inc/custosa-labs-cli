@@ -6,6 +6,7 @@
  *   CI on its own bundle. This package ships its rules without fixtures, so on ./rules it says so and exits 1.
  * custosa login / logout: the device sign-in the inspector's evaluator calls use (../lib/inspector/auth.mjs).
  * custosa doctor: checks this computer's setup, locally (../lib/doctor.mjs).
+ * custosa database: the read-only role on a database on this computer (../lib/database.mjs, through ../lib/cli.mjs).
  * Each path loads only its own modules, so the inspector never loads the setup code (which runs commands). */
 import { MIN_NODE, nodeSupported } from "../lib/version.mjs"; // uses only node:fs, so it loads on an older Node.js
 
