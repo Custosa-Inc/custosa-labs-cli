@@ -176,12 +176,15 @@ Node.js 20.3 or later. The inspector checks this when it starts and exits with a
 
 ## Timeouts
 
-A whole check can take a few minutes: up to about 140 seconds of local work (2 minutes of it collecting), then the evaluator's answer (the inspector waits up to 150 seconds for one request, matching the evaluator host's request timeout). An evaluation, or a retry of one, starts only while at least 90 seconds are left (the evaluator's own 60-second budget and a margin) of both its own 240 seconds and the call's 290; a further project folder is sent under the same rule, and the folders not sent are listed in the answer (`other_roots.not_sent_root_ids`), never dropped. A request already sent is never cut short by these limits, so one that starts near the end may finish after them (at most 150 seconds after it started).
+A whole check can take a few minutes (Claude Code allows more, below): up to about 140 seconds of local work (2 minutes of it collecting), then the evaluator's answer (the inspector waits up to 150 seconds for one request, matching the evaluator host's request timeout). An evaluation, or a retry of one, starts only while at least 90 seconds are left (the evaluator's own 60-second budget and a margin) of both its own 240 seconds and the call's 290; a further project folder is sent under the same rule, and the folders not sent are listed in the answer (`other_roots.not_sent_root_ids`), never dropped. A request already sent is never cut short by these limits, so one that starts near the end may finish after them (at most 150 seconds after it started).
 
 - Codex: setup writes `startup_timeout_sec = 60` (a cold start can pass Codex's 10-second default) and
   `tool_timeout_sec = 300` (its default is 60) on the `custosa-phi-schema-check` table.
-- Claude Code: tool calls are limited by the `MCP_TOOL_TIMEOUT` environment variable (milliseconds), which applies to
-  every server; set it to 300000 if a check is cut off. Its entry has no per-server timeout setting.
+- Claude Code: a tool call may stay silent for 30 minutes by default, so a check there gets 590 seconds in all, and up
+  to 420 of them for collecting. Most checks need far less. A lower `MCP_TOOL_TIMEOUT` or
+  `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT` (milliseconds) shortens the check to fit; a longer one adds nothing. A value that
+  isn't a whole number, or is under 90000, leaves the times above. The inspector can't see a `timeout` set on its own
+  server entry: with one under 600000, give `MCP_TOOL_TIMEOUT` the same value in that entry's `env`.
 - Claude Desktop isn't set up by this tool. If you add the inspector to `claude_desktop_config.json` by hand, use the
   same `command` and `args` as above; that file has no timeout setting.
 
