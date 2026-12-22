@@ -147,4 +147,5 @@ test("P5 C347 low 2: a schema whose last call is .strict() or .strip() is closed
   assert.equal(await parserCite([open, "const Input = Open", "  .extend({ body: z.string() })", "  .strip();"], "Input"), "ok");
   assert.equal(await parserCite([open, "const Input = Open.strict().extend({ a: z.string() }).passthrough();"], "Input"), "failed");
   assert.equal(await parserCite([open, "const Input = Open.extend({ a: z.object({}).strict() });"], "Input"), "failed");
+  assert.equal(await parserCite([open, "const Input = Open.extend({ a: z.object({}).passthrough() }).strict();"], "Input"), "failed");
 });
