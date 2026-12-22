@@ -100,3 +100,51 @@ test("a parse result or a wrapped handler with a loose schema in it is not a loo
   ];
   assert.equal(await parserCite(wrapped, "Input", { ...cited, extra: ["  log(GET.name);"] }), "ok");
 });
+
+/* P5 T29-C347 low 1: pydantic copies model_config to a subclass. A Python route file: the model lines, then the handler. */
+async function pyCite(model, name) {
+  const root = mkdtempSync(join(tmpdir(), "loose-names-"));
+  const path = `api/r${n += 1}.py`;
+  const lines = [...model, "", "@router.post('/notes')", `def create_note(body: dict, user=Depends(current_user)):`,
+    `    data = ${name}(**body)`, "    return db.add(Note(**data.dict(), owner_id=user.id))"];
+  mkdirSync(join(root, "api"), { recursive: true });
+  writeFileSync(join(root, path), `${lines.join("\n")}\n`);
+  const start = lines.length - 2;
+  const at = (line, token) => ({ file: path, line, token });
+  const rows = await citedFactRows(root, new Map([[path, { path }]]), key, [{
+    rule: "write_fields", candidate: `${path}:${start}`,
+    handler: { value: "declared", ...at(start, "def create_note") },
+    data_shape: { value: "spread_parsed", ...at(start + 2, "**data") },
+    parser: { value: "strips_unknown_keys", ...at(start + 1, `${name}(`) },
+    owner_source: { value: "session", ...at(start + 2, "**data") },
+  }]);
+  return rows.find((r) => r.field === "parser").cite;
+}
+const OPEN = ["class Open(BaseModel):", "    model_config = ConfigDict(extra='allow')", ""];
+const PY_LOOSE = {
+  "a subclass": [...OPEN, "class NoteIn(Open):", "    title: str"],
+  "a subclass of a subclass": [...OPEN, "class Mid(Open):", "    a: str", "", "class NoteIn(Mid):", "    title: str"],
+  "a second base": [...OPEN, "class NoteIn(Stamped, Open):", "    title: str"],
+  "a header over lines": [...OPEN, "class NoteIn(", "    Open,", "):", "    title: str"],
+  "a v1 class Config": ["class Open(BaseModel):", "    class Config:", "        extra = Extra.allow", "", "class NoteIn(Open):", "    title: str"],
+  "a config that sets something else": [...OPEN, "class NoteIn(Open):", "    model_config = ConfigDict(frozen=True)", "    title: str"],
+};
+for (const [what, model] of Object.entries(PY_LOOSE)) {
+  test(`a Python model that inherits extra=allow is failed: ${what}`, async () => { assert.equal(await pyCite(model, "NoteIn"), "failed"); });
+}
+const PY_CLOSED = {
+  "its own extra=forbid": [...OPEN, "class NoteIn(Open):", "    model_config = ConfigDict(extra='forbid')", "    title: str"],
+  "a closed base": [...OPEN, "class Base(BaseModel):", "    a: str", "", "class NoteIn(Base):", "    title: str"],
+  "a field typed with a loose model's name in a comment": [...OPEN, "class NoteIn(BaseModel):  # not Open", "    title: str"],
+};
+for (const [what, model] of Object.entries(PY_CLOSED)) {
+  test(`a Python model that does not keep unknown keys stays ok: ${what}`, async () => { assert.equal(await pyCite(model, "NoteIn"), "ok"); });
+}
+
+test("P5 C347 low 2: a schema whose last call is .strict() or .strip() is closed; one opened again after it is not", async () => {
+  const open = "const Open = z.looseObject({ title: z.string() });";
+  assert.equal(await parserCite([open, "const Input = Open.extend({ body: z.string() }).strict();"], "Input"), "ok");
+  assert.equal(await parserCite([open, "const Input = Open", "  .extend({ body: z.string() })", "  .strip();"], "Input"), "ok");
+  assert.equal(await parserCite([open, "const Input = Open.strict().extend({ a: z.string() }).passthrough();"], "Input"), "failed");
+  assert.equal(await parserCite([open, "const Input = Open.extend({ a: z.object({}).strict() });"], "Input"), "failed");
+});
