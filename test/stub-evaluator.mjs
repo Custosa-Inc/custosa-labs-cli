@@ -20,7 +20,7 @@ export function sentText(headers, chunks) {
   return (encoding === "gzip" ? gunzipSync(raw) : raw).toString("utf8");
 }
 
-/* A stub evaluator: `handler(req, body)` -> {status, json, headers}. Records every request. */
+/* A stub evaluator: `handler(req, body)` -> {status, json, headers}, or a Promise of it. Records every request. */
 export async function stub(handler) {
   const calls = [];
   const server = createServer((req, res) => {
@@ -30,9 +30,12 @@ export async function stub(handler) {
       const raw = sentText(req.headers, chunks);
       const call = { method: req.method, url: req.url, headers: req.headers, body: raw ? JSON.parse(raw) : null };
       calls.push(call);
-      const out = handler(call, calls.length) ?? { status: 500, json: { error: "internal_error", next_step: "x", correlation_id: "corr_12345678" } };
-      res.writeHead(out.status, { "content-type": "application/json", ...(out.headers ?? {}) });
-      res.end(out.raw ?? JSON.stringify(out.json));
+      // a handler may answer later (a Promise), as a slow evaluator does (T29-P1-C1141)
+      Promise.resolve(handler(call, calls.length)).then((given) => {
+        const out = given ?? { status: 500, json: { error: "internal_error", next_step: "x", correlation_id: "corr_12345678" } };
+        res.writeHead(out.status, { "content-type": "application/json", ...(out.headers ?? {}) });
+        res.end(out.raw ?? JSON.stringify(out.json));
+      });
     });
   });
   await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
