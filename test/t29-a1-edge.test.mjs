@@ -3,7 +3,7 @@
  * DEFAULT_ENTRY counts them, so each must be found as the entrypoint, not left null. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { collectEdgeFunctions } from "../lib/inspector/edgefunctions.mjs";
@@ -31,3 +31,27 @@ test("index.ts still wins over the new names, and a folder with no index file st
     { name: "b", entrypoint: null, verify_jwt: "not_read" },
   ]);
 });
+
+/* T29 A1F8: a function config.toml declares with no entrypoint got the lower-case default path, so one kept as
+ * Functions/x/Index.ts (a Mac's file system finds it) read as not observed. The walked file is named instead. */
+async function declaredEntry(files) {
+  const root = mkdtempSync(join(tmpdir(), "custosa-edge-"));
+  mkdirSync(join(root, "supabase"));
+  writeFileSync(join(root, "supabase/config.toml"), "[functions.notes]\nverify_jwt = true\n");
+  const walk = { files: ["supabase/config.toml", ...files].map((path) => ({ path })), notAnalyzed: [] };
+  const { edge } = await collectEdgeFunctions(root, walk, { key: KEY, filesStatus: "ok" });
+  assert.equal(edge.status, "ok");
+  assert.equal(edge.items.filter((i) => i.name === "notes" && i.verify_jwt === true).length, 1);
+  return edge.items.find((i) => i.verify_jwt === true).entrypoint;
+}
+const DEFAULT = "supabase/functions/notes/index.ts";
+for (const [what, files, want] of [
+  ["a folder and file in another case are named as they are", ["supabase/Functions/notes/Index.ts"], "supabase/Functions/notes/Index.ts"],
+  ["the default path wins when the walk holds it", ["supabase/Functions/notes/index.ts", DEFAULT], DEFAULT],
+  ["two that differ from it leave the default path", ["supabase/Functions/notes/index.ts", "supabase/functions/notes/Index.ts"], DEFAULT],
+  ["a function whose own name differs in case is another function", ["supabase/functions/Notes/index.ts"], DEFAULT],
+  ["another index file is not the default entrypoint", ["supabase/functions/notes/index.js"], DEFAULT],
+  ["no file leaves the default path", [], DEFAULT],
+]) {
+  test(`A1F8: a declared function with no entrypoint: ${what}`, async () => { assert.equal(await declaredEntry(files), want); });
+}
