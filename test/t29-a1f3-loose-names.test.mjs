@@ -343,6 +343,25 @@ const ONE_LINE_CLOSED = {
 for (const [what, head] of Object.entries(ONE_LINE_CLOSED)) {
   test(`P5 C368: a closed schema on a line of two statements stays ok: ${what}`, async () => { assert.equal(await parserCite(head, "Input"), "ok"); });
 }
+const LATER_CALL = {
+  "in a call": ["const k = 1; const Input = make(z.object({ a: z.string() }).passthrough());"],
+  "after a comma": ["const k = 1, Input = make(z.object({ a: z.string() }).passthrough());"],
+  "over lines": ["const k = 1; const Input = make(z.object({ a: z.string() })", "  .passthrough());"],
+  "on the next line": ["const k = 1; const Input =", "  make(z.object({ a: z.string() }).passthrough());"],
+  "Joi": ["const k = 1; const Input = make(Joi.object({ a: Joi.string() }).unknown(true));"],
+  "a zod 4 loose object": ["const k = 1; const Input = make(z.object({ a: z.looseObject({}) }));"],
+};
+for (const [what, head] of Object.entries(LATER_CALL)) {
+  test(`P5 C377: a loose schema built inside a call later on a line is failed: ${what}`, async () => { assert.equal(await parserCite(head, "Input"), "failed"); });
+}
+const LATER_CALL_CLOSED = {
+  "a closed schema in the call": ["const k = 1; const Input = make(z.object({ a: z.string() }));"],
+  "the loose one belongs to the declaration before": ["const Loose = make(z.object({}).passthrough()); const Input = make(z.object({ a: z.string() }));"],
+  "the loose one belongs to the declaration after": ["const k = 1; const Input = make(z.object({ a: z.string() })); const Loose = make(z.object({}).passthrough());"],
+};
+for (const [what, head] of Object.entries(LATER_CALL_CLOSED)) {
+  test(`P5 C377: a closed schema built inside a call later on a line stays ok: ${what}`, async () => { assert.equal(await parserCite(head, "Input"), "ok"); });
+}
 test("P5 C368: a handler's choice between parsed values, and a type chosen by a type, are not schemas", async () => {
   const get = [BASE, OPEN_ONE, "export async function GET(req) {", "  const input = flag ? Open.parse(await req.json()) : null;", "  return list(input);", "}"];
   assert.equal(await parserCite(get, "Base", { citeLine: 2, token: "const Base" }), "ok");
