@@ -85,6 +85,7 @@ policy called "Anyone can update") is hashed the same way. The inspector keeps t
 computer only, and the dated report and the answers shown to your assistant name each one beside its hash:
 "Anyone can update (u_<16 hex>)". A name that looks like a record value or a secret stays hashed there too.
 The inspector screens the whole fact document the way the evaluator does and never sends one it would refuse.
+A request of 16 KB or more is sent gzip-compressed (`Content-Encoding: gzip`): the same JSON, in fewer bytes.
 
 The secret scan reads the project's files and its git history: every earlier version of a file that any branch,
 tag or other ref still reaches, read from `.git` in plain JavaScript (git itself is never run). A secret committed and
