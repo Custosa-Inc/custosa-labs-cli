@@ -7,6 +7,18 @@
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
+const { gunzipSync } = require('node:zlib');
+// A request body as text, unpacked when it was sent gzipped (T29 SV6), so a scan of the log for a planted value reads
+// the words. A body that can't be read is logged as such, and harness.mjs refuses a run that has one.
+function bodyText(body, headers) {
+  if (typeof body === 'string') return body;
+  try {
+    const encoding = new Headers(headers ?? {}).get('content-encoding');
+    if (encoding !== null && encoding !== 'gzip') return '[unreadable body]';
+    const raw = Buffer.from(body);
+    return (encoding === 'gzip' ? gunzipSync(raw) : raw).toString('utf8');
+  } catch { return '[unreadable body]'; }
+}
 const LOG = process.env.PHISC_BB_LOG;
 const origAppend = fs.appendFileSync;
 function log(ev) {
@@ -111,8 +123,7 @@ const CANNED = JSON.stringify({ error: 'internal_error', next_step: 'black-box s
 const origFetch = globalThis.fetch;
 globalThis.fetch = async function guardedFetch(input, init = {}) {
   const url = typeof input === 'string' ? input : (input?.url ?? String(input));
-  let body = init.body;
-  if (body && typeof body !== 'string') { try { body = Buffer.from(body).toString('utf8'); } catch { body = '[unreadable body]'; } }
+  const body = init.body ? bodyText(init.body, init.headers) : init.body;
   log({ kind: 'http', via: 'fetch', url, method: init.method ?? 'GET', body: body ?? null });
   // The device sign-in routes (evaluator_api.md section 3) are answered per the contract, locally, so `custosa login`
   // can write a token file in its real format without any network.
@@ -152,7 +163,7 @@ for (const modName of ['node:http', 'node:https']) {
       const origEnd = req.end.bind(req);
       req.end = (...e) => {
         if (e[0] && typeof e[0] !== 'function') chunks.push(Buffer.from(e[0]));
-        log({ kind: 'http', via: modName, url, method: opts.method ?? 'GET', body: Buffer.concat(chunks).toString('utf8') });
+        log({ kind: 'http', via: modName, url, method: opts.method ?? 'GET', body: bodyText(Buffer.concat(chunks), opts.headers) });
         process.nextTick(() => req.emit('error', Object.assign(new Error('black-box guard: http refused'), { code: 'ECONNREFUSED' })));
         return origEnd();
       };

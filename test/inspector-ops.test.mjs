@@ -17,7 +17,7 @@ import { platformTokenNotes, SUPABASE_PAT_NOTE } from "../lib/inspector/platform
 import { runDoctor } from "../lib/doctor.mjs";
 import { INSPECT } from "../lib/clients.mjs";
 import { CODEX_TIMEOUTS, codexAdd, codexEnsureTimeouts, codexSetCommand, codexServer } from "../lib/toml.mjs";
-import { EVALUATE_OK, stub } from "./stub-evaluator.mjs";
+import { EVALUATE_OK, sentText, stub } from "./stub-evaluator.mjs";
 
 const TOKEN = `phisc_${"z".repeat(43)}`;
 const BIN = fileURLToPath(new URL("../bin/custosa.mjs", import.meta.url));
@@ -409,9 +409,9 @@ test("H1: a cancel after send keeps the request; a repeat always collects anew a
   const calls = [];
   let aborted = 0;
   const server = createServer((req, res) => {
-    let raw = ""; req.on("data", (d) => { raw += d; });
+    const chunks = []; req.on("data", (d) => { chunks.push(d); });
     req.on("end", () => {
-      calls.push({ body: JSON.parse(raw), key: req.headers["idempotency-key"] });
+      calls.push({ body: JSON.parse(sentText(req.headers, chunks)), key: req.headers["idempotency-key"] });
       res.on("close", () => { if (!res.writableEnded) aborted++; });
       setTimeout(() => { res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify(EVALUATE_OK)); }, 400);
     });
@@ -481,8 +481,8 @@ test("H1: concurrent cancelled calls keep their own entries; neither overwrites 
 test("M3 + M4: several roots: a cancel stops new roots; a short budget stops them too, and the roots not sent are listed", async () => {
   const calls = [];
   const server = createServer((req, res) => {
-    let raw = ""; req.on("data", (d) => { raw += d; });
-    req.on("end", () => { calls.push(JSON.parse(raw)); setTimeout(() => { res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify(EVALUATE_OK)); }, 300); });
+    const chunks = []; req.on("data", (d) => { chunks.push(d); });
+    req.on("end", () => { calls.push(JSON.parse(sentText(req.headers, chunks))); setTimeout(() => { res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify(EVALUATE_OK)); }, 300); });
   });
   await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
   const url = `http://127.0.0.1:${server.address().port}`;
