@@ -376,6 +376,10 @@ const HELPERS = {
   "a schema a helper is assigned to": [HELPER, "const Same = Joi.object({ a: Joi.string() });", "Object.assign(Same, helper);", "Same.options(opts);"],
   "a schema a helper is put behind by __proto__": [HELPER, "const Same = Joi.object({ a: Joi.string() });", "Same.__proto__ = helper;", "Same.options(opts);"],
   "a schema a helper is put behind by __proto__ in a condition": [HELPER, "const Same = Joi.object({ a: Joi.string() });", "if (flag) Same.__proto__ ??= helper;", "Same.options(opts);"],
+  "a schema a helper is put behind by a quoted __proto__": [HELPER, "const Same = Joi.object({ a: Joi.string() });", "Same['__proto__'] = helper;", "Same.options(opts);"],
+  "a schema a helper is put behind by __proto__ in double quotes and spaces": [HELPER, "const Same = Joi.object({ a: Joi.string() });", 'Same [ "__proto__" ] ??= helper;', "Same.options(opts);"],
+  "a schema a helper is put behind by __proto__ in a template string": [HELPER, "const Same = Joi.object({ a: Joi.string() });", "Same[`__proto__`] = helper;", "Same.options(opts);"],
+  "a schema whose quoted options() is replaced": ["const Same = Joi.object({ a: Joi.string() });", "Same['options'] = (x) => Object.assign(x, more);", "Same.options(opts);"],
   "what Joi.attempt gives back": [HELPER, "Joi.attempt(helper, Joi.any()).options(opts);"],
 };
 for (const [what, change] of Object.entries(HELPERS)) {
