@@ -34,11 +34,12 @@ test("index.ts still wins over the new names, and a folder with no index file st
 
 /* T29 A1F8: a function config.toml declares with no entrypoint got the lower-case default path, so one kept as
  * Functions/x/Index.ts (a Mac's file system finds it) read as not observed. The walked file is named instead. */
-async function declaredEntry(files) {
+async function declaredEntry(files, unread = []) {
   const root = mkdtempSync(join(tmpdir(), "custosa-edge-"));
   mkdirSync(join(root, "supabase"));
   writeFileSync(join(root, "supabase/config.toml"), "[functions.notes]\nverify_jwt = true\n");
-  const walk = { files: ["supabase/config.toml", ...files].map((path) => ({ path })), notAnalyzed: [] };
+  const walk = { files: ["supabase/config.toml", ...files].map((path) => ({ path })),
+    notAnalyzed: unread.map((path) => ({ path, kind: "file", reason: "too_large" })) };
   const { edge } = await collectEdgeFunctions(root, walk, { key: KEY, filesStatus: "ok" });
   assert.equal(edge.status, "ok");
   assert.equal(edge.items.filter((i) => i.name === "notes" && i.verify_jwt === true).length, 1);
@@ -55,3 +56,7 @@ for (const [what, files, want] of [
 ]) {
   test(`A1F8: a declared function with no entrypoint: ${what}`, async () => { assert.equal(await declaredEntry(files), want); });
 }
+test("A1F8: a file read in another case never stands in for an index.ts nobody read (P3 C2024 low 2)", async () => {
+  assert.equal(await declaredEntry(["supabase/Functions/notes/Index.ts"], [DEFAULT]), DEFAULT);
+  assert.equal(await declaredEntry([], ["supabase/Functions/notes/Index.ts"]), "supabase/Functions/notes/Index.ts");
+});
