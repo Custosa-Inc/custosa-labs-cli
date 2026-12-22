@@ -6,6 +6,7 @@ lib/cli.mjs
 lib/clients.mjs
 lib/doctor.mjs
 lib/files.mjs
+lib/inspector/aliases.mjs
 lib/inspector/auth.mjs
 lib/inspector/binding.mjs
 lib/inspector/captures.mjs
@@ -72,6 +73,7 @@ lib/inspector/valueshape.mjs
 lib/inspector/walk.mjs
 lib/inspector/walkread.mjs
 lib/inspector/withheld.mjs
+lib/inspector/workspaces.mjs
 lib/screen.mjs
 lib/setup.mjs
 lib/shared.json
