@@ -370,6 +370,7 @@ const HELPERS = {
   "a parameter named as a schema": [HELPER, "const Same = Joi.object({ a: Joi.string() });", "const tune = (Same) => Same.options(opts);", "tune(helper);"],
   "a typed parameter named as a schema": [HELPER, "const Same = Joi.object({ a: Joi.string() });", "function tune(Same: Tuner): void { Same.options(opts); }", "tune(helper);"],
   "a taken out parameter named as a schema": [HELPER, "const Same = Joi.object({ a: Joi.string() });", "const tune = ({ Same }) => { Same.options(opts); };", "tune({ Same: helper });"],
+  "a parameter named as a schema, in a template string": [HELPER, "const Same = Joi.object({ a: Joi.string() });", "String(`${((Same) => Same.options(opts))(helper)}`);"],
   "a name that is a schema at first": [HELPER, "let same = Joi.object({ a: Joi.string() });", "if (flag) same = helper;", "same.options(opts);"],
   "a schema whose options() is replaced": ["const Same = Joi.object({ a: Joi.string() });", "Same.options = (x) => Object.assign(x, more);", "Same.options(opts);"],
   "a schema a helper is assigned to": [HELPER, "const Same = Joi.object({ a: Joi.string() });", "Object.assign(Same, helper);", "Same.options(opts);"],
@@ -401,7 +402,7 @@ for (const [what, more] of Object.entries(RECEIVERS)) {
   });
 }
 test("P3 C2059: options that yup's object() by name takes stay ok, a helper's fail", async () => {
-  const head = ['import { object, string } from "yup";', PLAIN_OPTS, "const Input = object({ a: string() }).noUnknown();"];
+  const head = ['import { object, string } from "yup";', PLAIN_OPTS, "const Input = object({ a: string() }).stripUnknown();"];
   assert.equal((await cites([...head, "object({ b: string() }).validate(1, opts);"], "await Input.validate(body, opts)")).parse, "ok");
   assert.equal((await cites([...head, "helper.validate(1, opts);"], "await Input.validate(body, opts)")).parse, "failed");
 });
