@@ -93,7 +93,8 @@ read in full (a shallow clone, objects borrowed from another repository, a binar
 says so and the check never reads the repository as free of secrets.
 The same walk checks every file name in that history against the data file names (database dumps, CSV, Parquet,
 JSON lines, archives). A data file committed and removed later is sent by path, kind and size band only; nothing
-in it is sent. The document also says whether every name in the history was checked.
+in it is sent. A stash is left out of this check, since it is never pushed. The document also says whether every
+name in the history was checked.
 
 ```bash
 custosa setup --client cursor,claude-code   # only these
