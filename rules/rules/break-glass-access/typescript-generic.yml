@@ -6954,11 +6954,15 @@ rule:
                                                   all:
                                                   - has:
                                                       kind: import_statement
-                                                      regex: from\s*['"]next/server['"]
-                                                      has:
-                                                        stopBy: end
-                                                        kind: import_specifier
-                                                        regex: ^NextResponse$
+                                                      all:
+                                                      - has:
+                                                          field: source
+                                                          kind: string
+                                                          regex: ^['"]next/server['"]$
+                                                      - has:
+                                                          stopBy: end
+                                                          kind: import_specifier
+                                                          regex: ^NextResponse$
                                                   - not:
                                                       has:
                                                         stopBy: end
@@ -6977,15 +6981,36 @@ rule:
                                                                   stopBy:
                                                                     kind: import_statement
                                                                   kind: import_statement
-                                                                  regex: from\s*['"]next/server['"]
+                                                                  has:
+                                                                    field: source
+                                                                    kind: string
+                                                                    regex: ^['"]next/server['"]$
                                                         - kind: shorthand_property_identifier_pattern
                                                           regex: ^NextResponse$
                                                         - kind: class_declaration
-                                                          regex: ^class\s+NextResponse\b
+                                                          has:
+                                                            field: name
+                                                            kind: type_identifier
+                                                            regex: ^NextResponse$
                                                         - kind: abstract_class_declaration
-                                                          regex: ^abstract\s+class\s+NextResponse\b
+                                                          has:
+                                                            field: name
+                                                            kind: type_identifier
+                                                            regex: ^NextResponse$
                                                         - kind: assignment_expression
-                                                          regex: ^NextResponse\.json\s*=
+                                                          has: &assigns_NextResponse
+                                                            field: left
+                                                            any:
+                                                            - kind: member_expression
+                                                              regex: \bNextResponse\b
+                                                            - kind: subscript_expression
+                                                              regex: \bNextResponse\b
+                                                            - kind: array_pattern
+                                                              regex: \bNextResponse\b
+                                                            - kind: object_pattern
+                                                              regex: \bNextResponse\b
+                                                        - kind: augmented_assignment_expression
+                                                          has: *assigns_NextResponse
                                               - kind: member_expression
                                                 regex: ^Response\.json$
                                                 inside:
@@ -7007,11 +7032,29 @@ rule:
                                                         - kind: shorthand_property_identifier_pattern
                                                           regex: ^Response$
                                                         - kind: class_declaration
-                                                          regex: ^class\s+Response\b
+                                                          has:
+                                                            field: name
+                                                            kind: type_identifier
+                                                            regex: ^Response$
                                                         - kind: abstract_class_declaration
-                                                          regex: ^abstract\s+class\s+Response\b
+                                                          has:
+                                                            field: name
+                                                            kind: type_identifier
+                                                            regex: ^Response$
                                                         - kind: assignment_expression
-                                                          regex: ^Response\.json\s*=
+                                                          has: &assigns_Response
+                                                            field: left
+                                                            any:
+                                                            - kind: member_expression
+                                                              regex: \bResponse\b
+                                                            - kind: subscript_expression
+                                                              regex: \bResponse\b
+                                                            - kind: array_pattern
+                                                              regex: \bResponse\b
+                                                            - kind: object_pattern
+                                                              regex: \bResponse\b
+                                                        - kind: augmented_assignment_expression
+                                                          has: *assigns_Response
                                       - inside:
                                           kind: lexical_declaration
                                           inside:

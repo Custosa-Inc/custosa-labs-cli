@@ -1,0 +1,44 @@
+# dependency-scanning-ci (T23 B56a). Written by scripts/gen_depscan_rules.py: edit
+# that script, never this file. The practice function reads the pieces by name: lockfile-<eco>, scan-<eco> or
+# scan-all, and update-bot-<eco> or update-bot-renovate (NAMING.md).
+# The regexes are written for the inspector's Rust regex engine, where $ is the very end of the text. Don't run them in
+# JS RegExp or Python re: some don't compile in Node, and some take seconds on a long folded run there (C221).
+
+# ci-file: a CI service's own file, by its name, whatever it holds (one match on the file): never a piece. With no
+# ci-file and no bot-file match in a whole reading the practice fails (T29 RS28).
+id: dependency-scanning-ci.yaml-spring.ci-file
+practice_id: dependency-scanning-ci
+language: yaml
+frameworks:
+- spring
+kind: evidence
+path_regex: (^|/)((\.(gitlab-ci|travis|drone|woodpecker|appveyor)|appveyor|bitbucket-pipelines|codemagic|bitrise)|(azure-pipelines?|cloudbuild|buildspec)([._-][^/]*)?)\.ya?ml$
+rule:
+  kind: document
+min_engine: 0.45.3
+---
+# ci-file-in-folder: a CI service's own file, by its name, whatever it holds (one match on the file): never a piece.
+# With no ci-file and no bot-file match in a whole reading the practice fails (T29 RS28).
+id: dependency-scanning-ci.yaml-spring.ci-file-in-folder
+practice_id: dependency-scanning-ci
+language: yaml
+frameworks:
+- spring
+kind: evidence
+path_regex: (^|/)\.(circleci|woodpecker|buildkite|semaphore|azure-pipelines?|pipelines)/([^/]+/)*[^/]+\.ya?ml$
+rule:
+  kind: document
+min_engine: 0.45.3
+---
+# ci-file-workflow: a CI service's own file, by its name, whatever it holds (one match on the file): never a piece.
+# With no ci-file and no bot-file match in a whole reading the practice fails (T29 RS28).
+id: dependency-scanning-ci.yaml-spring.ci-file-workflow
+practice_id: dependency-scanning-ci
+language: yaml
+frameworks:
+- spring
+kind: evidence
+path_regex: (^|/)\.github/workflows/[^/]+\.ya?ml$
+rule:
+  kind: document
+min_engine: 0.45.3
