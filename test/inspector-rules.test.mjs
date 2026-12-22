@@ -1299,7 +1299,7 @@ test("WarmPool: a second run reuses the started workers and gives the same resul
   const opts = { key: KEY, frameworks: [], root, workers: 2 };
   const cold = await runRules(rules, files, opts);
   assert.equal(liveWorkers(), 0);
-  const warm = new WarmPool();
+  const warm = new WarmPool({ cache: null });
   try {
     const first = await runRules(rules, files, { ...opts, warm });
     assert.deepEqual(first, cold);
@@ -1348,7 +1348,7 @@ test("WarmPool: two calls with different install keys at once never hand a worke
   const ref1 = await runRules(rules, files, { ...opts, key: K1 });
   const ref2 = await runRules(rules, files, { ...opts, key: K2 });
   assert.notDeepEqual(ref1.matches, ref2.matches, "fingerprints depend on the key");
-  const warm = new WarmPool();
+  const warm = new WarmPool({ cache: null });
   try {
     // A (K1) checks out first, B (K2) switches the pool to K2 while A runs, then A checks its workers back in.
     const a = runRules(rules, files, { ...opts, key: K1, warm });
