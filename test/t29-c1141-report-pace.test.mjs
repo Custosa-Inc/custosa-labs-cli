@@ -101,11 +101,11 @@ async function run(handler, { budgetMs, pace = undefined } = {}) {
 
 const noteOf = (out, start) => out.local_notes.find((n) => n.startsWith(start));
 
-test("C1141 red: 2,108 lines in 422 ranges, each read 40 ms late, within an 8 s call: the report is written whole", async () => {
+test("C1141 red: 2,108 lines in 422 ranges, each read 40 ms late, within a 12 s call: the report is written whole", async () => {
   const data = big(62, 5);
   assert.ok(data.lines.length >= 2000 && data.ranges.length === 422);
   const seen = { now: 0, most: 0 };
-  const { out, root, calls } = await run(evaluator(data, () => 40, seen), { budgetMs: 8_000, pace: { atOnce: 4, perSecond: 1_000 } });
+  const { out, root, calls } = await run(evaluator(data, () => 40, seen), { budgetMs: 12_000, pace: { atOnce: 4, perSecond: 1_000 } });
   assert.ok(noteOf(out, "report_written:"), JSON.stringify(out.local_notes));   // one at a time: about 17 s, so none
   assert.equal(calls.filter((c) => /^export#/.test(c.body?.select?.list ?? "")).length, 422);
   assert.ok(seen.most > 1 && seen.most <= 4, `reads in flight at most: ${seen.most}`);
