@@ -740,10 +740,11 @@ test("holdsSecret: prefixes with a 16-character body, any separator; look-alike 
 
 test("the parsed rule bundle is cached per process", () => {
   const first = loadRuleset();
-  const t = performance.now();
+  const cpu = process.cpuUsage(); // CPU time: a loaded machine stretches wall time, not the parse
   const again = loadRuleset();
+  const { user, system } = process.cpuUsage(cpu);
   assert.equal(again, first);
-  assert.ok(performance.now() - t < 200, "a second load reuses the parsed bundle");
+  assert.ok((user + system) / 1000 < 200, "a second load reuses the parsed bundle");
 });
 
 test("holdsSecret: a wide-prefix body needs a digit or 24 letters and digits in a row", async () => {
