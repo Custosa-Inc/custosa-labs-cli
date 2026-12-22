@@ -113,10 +113,13 @@ test("the work: elevated clients, storage and writes; plain reads and anon clien
 // the QuerySet write test is linear. A lazy gap after each .objects. was quadratic on one long line.
 test("the QuerySet write test stays fast on a long line of .objects.", () => {
   const line = ".objects.x".repeat(20000);
-  const started = performance.now();
+  // CPU time, not wall time: the scan is synchronous, and a loaded machine stretches wall time, not the work.
+  const cpu = process.cpuUsage();
   assert.deepEqual([...workIn(line, "python").work], []);
   assert.deepEqual([...workIn(`${line}.update(1)`, "python").work], ["write"]);
-  assert.ok(performance.now() - started < 500, `took ${Math.round(performance.now() - started)} ms`);
+  const { user, system } = process.cpuUsage(cpu);
+  const ms = (user + system) / 1000;
+  assert.ok(ms < 500, `used ${Math.round(ms)} ms of CPU`);
 });
 
 test("exported functions in every form; constants and private functions are not", () => {

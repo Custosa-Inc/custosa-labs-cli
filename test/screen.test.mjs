@@ -62,9 +62,10 @@ test("a long run of one shape is scanned once: no 16,000-character note takes ov
   const slow = [];
   for (const unit of ["a", "Ab", "deadbeef", "a_", "a1", "a.b", "a/b", "A(", "a "]) {
     const text = unit.repeat(Math.ceil(16000 / unit.length)).slice(0, 16000);
-    const t = performance.now();
+    const cpu = process.cpuUsage(); // CPU time: a loaded machine stretches wall time, not the scan
     screenRaw(text, IDS, rules);
-    const ms = performance.now() - t;
+    const { user, system } = process.cpuUsage(cpu);
+    const ms = (user + system) / 1000;
     if (ms > 1000) slow.push(`${JSON.stringify(unit)} ${Math.round(ms)} ms`);
   }
   assert.deepEqual(slow, []);

@@ -184,9 +184,10 @@ test("the round 2 scan is linear: cue after cue, word runs and pair shapes", () 
   for (const unit of ["password for the a b c d ", "admin:", "-p", "PIN is "]) {
     for (const n of [2_000, 8_000]) {
       const text = unit.repeat(Math.floor(n / unit.length) + 1).slice(0, n);
-      const t0 = performance.now();
+      const cpu = process.cpuUsage(); // CPU time: a loaded machine stretches wall time, not the scan
       screenRaw(text, [], rules);
-      const took = (performance.now() - t0) / 1000;
+      const { user, system } = process.cpuUsage(cpu);
+      const took = (user + system) / 1e6;
       assert.ok(took < 2.0, `${unit} ${n}: ${took}`);
     }
   }
