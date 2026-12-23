@@ -5709,6 +5709,33 @@
                 "$ref": "#/$defs/concern"
               },
               {
+                "description": "T29 FO2: one entry of the named list look_pending: an answer the assistant gave that no second look agreed with yet. Its record is open, never a pass.",
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "practice_id",
+                  "outcome"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "practice_id": {
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "outcome": {
+                    "enum": [
+                      "ok",
+                      "not_applicable",
+                      "nothing_found"
+                    ]
+                  }
+                }
+              },
+              {
                 "description": "T29 build 3 (T29-P1-C590): one practice's line from the named list readiness.by_practice (T29-P1-C255 (a)): its state, the grade its pass or not_applicable rests on (null for any other state) and its severity, as app.core.evaluate.PracticeLine gives it.",
                 "type": "object",
                 "additionalProperties": false,
@@ -6078,6 +6105,11 @@
           "type": "integer",
           "minimum": 0
         },
+        "look_pending": {
+          "description": "T29 FO2: answers given that wait on a second look. None counts until one agrees: each is unanswered here.",
+          "type": "integer",
+          "minimum": 1
+        },
         "done": {
           "type": "boolean"
         }
@@ -6133,6 +6165,11 @@
         "open": {
           "type": "integer",
           "minimum": 0
+        },
+        "look_pending": {
+          "description": "T29 FO2: answers given that wait on a second look. None counts until one agrees: each is unanswered here.",
+          "type": "integer",
+          "minimum": 1
         },
         "done": {
           "type": "boolean"
@@ -7363,7 +7400,7 @@
                               "required": [
                                 "agree"
                               ],
-                              "description": "T29 I-2: whether a second look (a fresh Claude reading the record) agreed. Its reason text is not kept.",
+                              "description": "T29 I-2: whether a second look at the record agreed. Its reason text is not kept.",
                               "properties": {
                                 "agree": {
                                   "type": "boolean"
@@ -7446,7 +7483,6 @@
                   "not_cleared",
                   "not_at_place",
                   "detail_not_read",
-                  "second_look_needed",
                   "code_record_outcome",
                   "nothing_found_code_only",
                   "needs_code_place",
@@ -7562,10 +7598,11 @@
         },
         "slice": {
           "type": "string",
-          "pattern": "^s[0-9]{3,5}$"
+          "description": "T29 FO1 fan_out look: the slice. T29 FO2: l and digits is a look batch outside fan-out.",
+          "pattern": "^[sl][0-9]{3,5}$"
         },
         "nonce": {
-          "description": "T29 FO1 fan_out look: the slice's look nonce, for a helper that did not answer it.",
+          "description": "T29 FO1 fan_out look: the look nonce of the slice, or of the look batch, for a helper that did not answer it.",
           "type": "string",
           "pattern": "^[A-Za-z0-9_-]{24}$"
         },
