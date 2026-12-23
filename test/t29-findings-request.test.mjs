@@ -22,8 +22,6 @@ const nonce = "abcdefghijklmnopqrstuvwx";
 const SLICE = { id: "s004", nonce }, BATCH = { id: "l000", nonce };
 const A = "rls-enabled@public.a", B = "rls-enabled@public.b", CODE = "audit-log@code";
 const read = ["0-2." + "a".repeat(32)];
-const LOOK = { agree: true, reason: "The file the ref names backs the answer." };
-const SENT_LOOK = { agree: true, reason: tool.SECOND_LOOK_SENT_REASON };
 const OK = { id: A, outcome: "ok", reason_code: "control_at", refs: ["public.a"], read };
 
 /* [what it is, the tool, its arguments, the request they make past goal and session] */
@@ -44,12 +42,12 @@ const FORMS = [
     { read: { texts: { practices: ["rls-enabled"], decision_evidence: [1], hows: [2] } } }],
   ["answers", ANSWER_NAME, { answers: [OK, { id: CODE, outcome: "nothing_found" }] }, { answer: [OK, { id: CODE, outcome: "nothing_found" }] }],
   ["a group's answer", ANSWER_NAME, { answers: [{ ids: [A, B], outcome: "problem", refs: ["public.a"], note: "Both have no policy." }] },
-    { answer: [{ ids: [A, B], outcome: "problem", refs: ["public.a"], note: tool.SECOND_LOOK_SENT_REASON }] }],
+    { answer: [{ ids: [A, B], outcome: "problem", refs: ["public.a"], note: tool.NOTE_SENT }] }],
   ["a practice's answer", ANSWER_NAME, { answers: [{ practice: "rls-enabled", outcome: "problem", ids: [A] }] },
     { answer: [{ practice: "rls-enabled", outcome: "problem", ids: [A] }] }],
   ["answers in a slice", ANSWER_NAME, { answers: [OK], slice: SLICE }, { answer: [OK], slice: SLICE }],
-  ["looks in a slice", ANSWER_NAME, { answers: [{ ...OK, second_look: LOOK }], slice: SLICE }, { answer: [{ ...OK, second_look: SENT_LOOK }], slice: SLICE }],
-  ["looks in a look batch", ANSWER_NAME, { answers: [{ ...OK, second_look: LOOK }], slice: BATCH }, { answer: [{ ...OK, second_look: SENT_LOOK }], slice: BATCH }],
+  ["a look helper's own answers in a look batch", ANSWER_NAME, { answers: [OK, { id: CODE, outcome: "problem", refs: ["src/a.ts:4"], read }], slice: BATCH },
+    { answer: [OK, { id: CODE, outcome: "problem", refs: ["src/a.ts:4"], read }], slice: BATCH }],
   ["fan_out plan", ANSWER_NAME, { fan_out: "plan" }, { fan_out: "plan" }],
   ["fan_out plan's next page", ANSWER_NAME, { fan_out: "plan", offset: 20 }, { fan_out: "plan", offset: 20 }],
   ["fan_out status", ANSWER_NAME, { fan_out: "status" }, { fan_out: "status" }],

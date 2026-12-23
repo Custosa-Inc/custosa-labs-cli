@@ -39,7 +39,6 @@ test("the tool's schemas state core's severities, goals, caps and practice id pa
   assert.deepEqual(T.QUERY_INPUT_SCHEMA.properties.severity.enum, ENUMS.SEVERITIES);
   const answer = T.ANSWER_INPUT_SCHEMA.properties.answers.items.properties;
   assert.equal(answer.note.maxLength, ENUMS.MAX_CONCERN_NOTE);
-  assert.equal(answer.second_look.properties.reason.maxLength, ENUMS.MAX_CONCERN_NOTE);
 });
 
 test("report.mjs, rules.mjs and tool.mjs keep no hand copy of these values", () => {

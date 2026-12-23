@@ -54,9 +54,9 @@ test("the request carries fan_out, offset and slice as core reads them", () => {
   assert.deepEqual(tool.findingsArgs("answer_findings", { session: SID, fan_out: { look: "s001" } }),
     { goal: "check", session: SID, fan_out: { look: "s001" } });
   const sent = tool.findingsArgs("answer_findings", { session: SID, slice: SLICE,
-    answers: [{ id: "a@b", outcome: "ok", second_look: { agree: true, reason: "my own words" } }] });
+    answers: [{ id: "a@b", outcome: "ok" }] });
   assert.deepEqual(sent.slice, SLICE);
-  assert.equal(sent.answer[0].second_look.reason, tool.SECOND_LOOK_SENT_REASON, "a look's reason stays here");
+  assert.deepEqual(sent.answer, [{ id: "a@b", outcome: "ok" }]);
   assert.deepEqual(tool.findingsArgs("read_findings", { session: SID, unanswered: 5, slice: SLICE }),
     { goal: "check", session: SID, read: { unanswered: 5 }, slice: SLICE });
 });

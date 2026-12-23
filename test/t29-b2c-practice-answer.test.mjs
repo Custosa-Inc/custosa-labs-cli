@@ -110,7 +110,7 @@ const PROBES = [
   ["a reason_code with ok", { ...OK, reason_code: "control_at" }, /answers\[0\]\.reason_code: .*not_applicable/],
   ["an id of another practice", { ...PROBLEM, ids: [A, "least-grants@public.a"] }, /answers\[0\]\.ids\[1\]: .*rls-enabled/],
   ["a practice answer with read", { ...OK, read: ["0-1." + "ab".repeat(16)] }, /answers\[0\]\.read: .*practice answer/],
-  ["a practice answer with second_look", { ...OK, second_look: { agree: true, reason: "x" } }, /answers\[0\]\.second_look: .*practice answer/],
+  ["a practice answer with second_look (T29 FO2b)", { ...OK, second_look: { agree: true, reason: "x" } }, /second_look/],
   ["a practice answer with a note", { ...PROBLEM, ids: [A, B], note: "one line" }, /answers\[0\]\.note: .*practice answer/],
   ["a practice id not in form", { ...OK, practice: "Not A Practice" }, /answers(?:\[0\]|\.0)\.practice/],
   ["a practice id with a place", { ...OK, practice: A }, /answers(?:\[0\]|\.0)\.practice/],

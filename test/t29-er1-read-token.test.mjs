@@ -1,5 +1,5 @@
 /* T29 ER1 r3 (P2's VERDICT T29-P2-C1536 high 1): core counted a detail page as read when it sent it, so a reply this
- * inspector never passed on (a stream cut, a cancel, a timeout) still let an ok with second_look through. Core now
+ * inspector never passed on (a stream cut, a cancel, a timeout) still let an ok through. Core now
  * puts a read token on each record line a detail read sends (`read`), and an ok or not_applicable on a record that
  * needs a look must send every page's token back in the answer's `read` list. Here: the model sees the token, the
  * answer tool takes the list and sends it as given, and core's request schema and this tool agree on its shape. */
@@ -35,7 +35,7 @@ test("a detail reply's record line carries its read token, and the model sees it
 test("answer_findings takes a read list, entry and group, and sends it as given", () => {
   const valid = new Ajv({ strict: true }).compile(answerTool().inputSchema);
   const one = { id: "rls-enabled@public.patients", outcome: "ok", reason_code: "control_at", refs: ["public.patients"],
-    read: [TOKEN, "1-3." + "f".repeat(32)], second_look: { agree: true, reason: "RLS is on with a policy per role." } };
+    read: [TOKEN, "1-3." + "f".repeat(32)] };
   const group = { ids: ["rls-enabled@public.a", "rls-enabled@public.b"], outcome: "ok", reason_code: "control_at",
     refs: ["public.a"], read: [TOKEN] };
   for (const a of [one, group]) {

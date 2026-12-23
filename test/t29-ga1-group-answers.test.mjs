@@ -1,8 +1,8 @@
 /* T29 GA1 (T29-P1-C964): Claude may answer findings by group. answer_findings takes a group item {ids, outcome,
- * reason_code, refs, note, second_look}: one answer for listed records of one practice, each member checked by core as
+ * reason_code, refs, note}: one answer for listed records of one practice, each member checked by core as
  * if answered alone. read_findings' detail takes a list of up to 40 ids (no offset), each record served whole or listed
  * in not_read. The tool refuses here, before anything is sent, every group shape core refuses on shape alone; a
- * group's note stays on this computer, as a second look's reason does. Members count toward the 200 answers a call
+ * group's note stays on this computer, Members count toward the 200 answers a call
  * carries, as core counts them. Stub evaluator, stub runCheck and temp folders only. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -19,7 +19,7 @@ import { validateResponse } from "../lib/inspector/schema.mjs";
 import { stub } from "./stub-evaluator.mjs";
 import { coreSkip, requireCore } from "./core-checkout.mjs";
 
-const { ANSWER_NAME, READ_NAME, SECOND_LOOK_SENT_REASON, findingsArgs, makeRunCheck } = tool;
+const { ANSWER_NAME, READ_NAME, NOTE_SENT, findingsArgs, makeRunCheck } = tool;
 const Ajv = AjvModule.default ?? AjvModule;
 const Ajv2020 = Ajv2020Module.default ?? Ajv2020Module;
 const SESSION = "ps_" + "a".repeat(22);
@@ -28,7 +28,7 @@ const BASE = { goal: "check", session: SESSION, ledger: LEDGER, charged_units: 0
   correlation_id: "corr_12345678" };
 const A = "rls-enabled@public.a", B = "rls-enabled@public.b", C = "rls-enabled@public.c";
 const GROUP = { ids: [A, B], outcome: "ok", reason_code: "control_at", refs: ["public.a"],
-  second_look: { agree: true, reason: "`public.a` and `public.b` have RLS on." }, note: "Both tables share one policy file." };
+  note: "Both tables share one policy file." };
 const many = (n, pid = "rls-enabled") => Array.from({ length: n }, (_, j) => `${pid}@public.t${j}`);
 
 function serve(runCheck) {
@@ -113,13 +113,13 @@ test("GA1: each tool's text says it in one plain sentence, as core's HOW does", 
 });
 
 // --- what is sent ---------------------------------------------------------------------------------------------------
-test("GA1: a group answer is sent as core's group item; its note and second look's reason never leave this computer", () => {
+test("GA1: a group answer is sent as core's group item; its note never leaves this computer", () => {
   const sent = findingsArgs(ANSWER_NAME, { session: SESSION, answers: [GROUP, { id: C, outcome: "problem" }] });
   assert.deepEqual(sent.answer, [
     { ids: [A, B], outcome: "ok", reason_code: "control_at", refs: ["public.a"],
-      second_look: { agree: true, reason: SECOND_LOOK_SENT_REASON }, note: SECOND_LOOK_SENT_REASON },
+      note: NOTE_SENT },
     { id: C, outcome: "problem" }]);
-  assert.doesNotMatch(JSON.stringify(sent), /share one policy|have RLS on/);
+  assert.doesNotMatch(JSON.stringify(sent), /share one policy/);
   assert.deepEqual(findingsArgs(ANSWER_NAME, { session: SESSION, answers: [{ ids: [A, B], outcome: "problem" }] }).answer,
     [{ ids: [A, B], outcome: "problem" }]);
 });
@@ -153,7 +153,7 @@ const ANSWER_PROBES = [
   ["neither id nor ids", { outcome: "problem" }, /answers(?:\[0\]|\.0)/],
   ["a group's outcome not one of the four", { ...GROUP, outcome: "pass" }, /answers(?:\[0\]|\.0)\.outcome/],
   ["a group's reason code unknown", { ...GROUP, reason_code: "trust_me" }, /answers(?:\[0\]|\.0)\.reason_code/],
-  ["a group's second look without agree", { ...GROUP, second_look: { reason: "x" } }, /answers(?:\[0\]|\.0)\.second_look/],
+  ["a second_look (T29 FO2b)", { ...GROUP, second_look: { agree: true, reason: "x" } }, /second_look/],
   ["a group key core doesn't take", { ...GROUP, why: "x" }, /answers(?:\[0\]|\.0)/],
   ["a group id place shaped like a value", { ...GROUP, ids: [A, "rls-enabled@jdoe@example.com"] }, /answers(?:\[0\]|\.0)\.ids\[1\] holds/],
   ["a group ref shaped like a value", { ...GROUP, refs: ["jdoe@example.com"] }, /answers(?:\[0\]|\.0)\.refs\[0\] holds/],
@@ -204,7 +204,7 @@ test("GA1: every detail list core refuses on shape is refused here, and nothing 
 test("GA1: a good group answer and a good detail list are sent, and the reply names the members kept", async () => {
   const [answer, read] = await through([[ANSWER_NAME, { answers: [GROUP, { id: C, outcome: "problem" }] }], [READ_NAME, { detail: many(40) }]]);
   assert.deepEqual(answer.sent.answer[0].ids, [A, B]);
-  assert.equal(answer.sent.answer[0].note, SECOND_LOOK_SENT_REASON);
+  assert.equal(answer.sent.answer[0].note, NOTE_SENT);
   assert.match(answer.res.content[0].text, new RegExp(`covered: ${JSON.stringify([A, B]).replace(/[[\]]/g, "\\$&")}`));
   assert.deepEqual(read.sent.read, { detail: many(40) });
 });

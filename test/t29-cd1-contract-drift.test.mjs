@@ -50,15 +50,14 @@ test("every note and reason the assistant writes takes core's non-blank line pat
     "verdicts.note": T.INPUT_SCHEMA.properties.verdicts.items.properties.note,
     "concerns.note": T.INPUT_SCHEMA.properties.concerns.items.properties.note,
     "answers.note": answer.note,
-    "answers.second_look.reason": answer.second_look.properties.reason,
   };
   assert.deepEqual(Object.fromEntries(Object.entries(places).map(([k, v]) => [k, v.pattern])),
     Object.fromEntries(Object.keys(places).map((k) => [k, E.NON_BLANK_LINE_PATTERN])));
-  // what that changes: a reason of white space alone is refused here, as core refuses it
+  // what that changes: a note of white space alone is refused here, as core refuses it
   const ajv = new Ajv({ allErrors: false, strict: true });
   const check = ajv.compile(T.ANSWER_INPUT_SCHEMA);
-  const call = (reason) => ({ session: `ps_${"A".repeat(22)}`,
-    answers: [{ id: "audit-log@app/a.ts", outcome: "ok", reason_code: "control_at", second_look: { agree: true, reason } }] });
+  const call = (note) => ({ session: `ps_${"A".repeat(22)}`,
+    answers: [{ ids: ["audit-log@app/a.ts", "audit-log@app/b.ts"], outcome: "problem", note }] });
   assert.equal(check(call("The handler writes the audit row.")), true, ajv.errorsText(check.errors));
   for (const blank of ["\u00a0", " \u2003 ", "\u3000"]) assert.equal(check(call(blank)), false, JSON.stringify(blank));
 });
