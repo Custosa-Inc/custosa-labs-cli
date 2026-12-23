@@ -173,6 +173,29 @@ test("CF5: a run stopped with rows owed, whose index lines show no state, still 
   }
 });
 
+/* T29 CF10 (T29-P1-C1210, from the session in T29-P3-C2171): a session stopped with 68 practices owed, and its chat reply
+ * said all the code was checked, while the report file said Not finished. The note now carries the report's own sentence
+ * for the person, so both say the same. */
+const saidToPerson = (out) => out.local_notes.map((n) => n.match(/tell the person this, word for word: "([^"]+)"/)?.[1]).find(Boolean);
+test("CF10: an unfinished run's note gives the sentence for the person, the same one the report starts with", async () => {
+  const page = { ...clone(FIXTURE.page), status: "in_progress" };
+  page.index.practices = { a: "not reviewed yet; high; row owed", b: "not reviewed yet; high; question owed; row owed", c: "failed; high; fail 1; records 1; question owed" };
+  page.index.questions = [];
+  delete page.index.questions_grouped;
+  const { out, root } = await run(answers({ page }));
+  const said = saidToPerson(out);
+  assert.equal(said, "Not finished. The run stopped before it was done: 3 practices still need a review (2 with no check of the code recorded). Don't read this as a full result.");
+  const text = readFileSync(join(reportsOf(root), "latest.md"), "utf8");
+  assert.ok(text.replaceAll("**", "").includes(`\n${said}\n`), "the report says it in the same words");
+});
+
+test("CF10: with every row sent, the sentence claims no missing check, and a finished run's note has no such sentence", async () => {
+  const page = { ...clone(FIXTURE.page), status: "in_progress" };
+  page.index.practices = { a: "failed; high; fail 1; records 1; question owed" };
+  assert.match(saidToPerson((await run(answers({ page }))).out), /1 practice still needs a review(?:, and|\.)/);
+  assert.equal(saidToPerson((await run(answers())).out), undefined);
+});
+
 test("CF4: with only questions left, the report counts and names them, listed one by one or grouped", async () => {
   const one = FIXTURE.page.index.questions[0];
   const { practice_id: pid, question_id: qid } = one;
