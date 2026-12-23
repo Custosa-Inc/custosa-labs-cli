@@ -196,6 +196,22 @@ test("CF10: with every row sent, the sentence claims no missing check, and a fin
   assert.equal(saidToPerson((await run(answers())).out), undefined);
 });
 
+/* T29 CF9 (T29-P1-C1210 item 4, from T29-P3-C2171): the session never opened the checklist, and nothing said so. The
+ * count comes with each check (records.checklist_unread); the report and the note give it, on a finished run too. */
+test("CF9: checklist lines never read are in the report and in the sentence for the person, finished or not", async () => {
+  const unread = (status, n) => { const page = { ...clone(FIXTURE.page), status }; page.records = { ...page.records, checklist_unread: n }; return page; };
+  const latest = (root) => readFileSync(join(reportsOf(root), "latest.md"), "utf8");
+  const stopped = await run(answers({ page: unread("in_progress", 42) }));
+  const said = saidToPerson(stopped.out);
+  assert.match(said, / When the last check ran, 42 lines of the checklist had not been read\. Don't read this as a full result\.$/);
+  assert.ok(latest(stopped.root).replaceAll("**", "").includes(`\n${said}\n`));
+  const done = await run(answers({ page: unread("done", 1) }));
+  assert.equal(done.out.error, undefined, JSON.stringify(done.out).slice(0, 400));
+  assert.equal(saidToPerson(done.out), "When the last check ran, 1 line of the checklist had not been read.");
+  assert.match(latest(done.root), /^# PHI Schema Check report\n\n\*\*When the last check ran, 1 line of the checklist had not been read\.\*\*\n/);
+  assert.doesNotMatch(latest((await run(answers())).root), /of the checklist/);
+});
+
 test("CF4: with only questions left, the report counts and names them, listed one by one or grouped", async () => {
   const one = FIXTURE.page.index.questions[0];
   const { practice_id: pid, question_id: qid } = one;
