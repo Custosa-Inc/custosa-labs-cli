@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { chmodSync, rmSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -974,6 +975,17 @@ test("shares its prompt and price with the setup page", async () => {
   assert.equal(pkg.version, "0.2.0");
   assert.equal(shared.inspectorVersion, pkg.version, "the setup page's pinned entry is this package's version");
   assert.ok(pkg.files.includes("lib"), "shared.json ships inside lib/");
+});
+
+/* The setup page on custosa.com holds its own copy of lib/shared.json (web/src/lib/labs/shared.json in the website's
+   repository), and this repository's CI cannot read that one. The website's shared.test.ts pins the sha256 of the parsed
+   values without _about; this is the same pin, so a value changed on one side alone fails there. */
+test("lib/shared.json's values match the pin of the website's copy", () => {
+  const { _about, ...values } = JSON.parse(readFileSync(new URL("../lib/shared.json", import.meta.url), "utf8"));
+  assert.ok(_about);
+  assert.equal(createHash("sha256").update(JSON.stringify(values)).digest("hex"),
+    "8fb7787c90b31e773a63c2fd5b7b195c28a8ae1adf9fb13a8e17f60b4e6e0d9e",
+    "a value in lib/shared.json changed: copy the file to web/src/lib/labs/shared.json in the website's repository, and pin the new hash here and in its shared.test.ts");
 });
 
 test("remove leaves a lane agent file an earlier version saved: setup no longer knows it", async () => {
