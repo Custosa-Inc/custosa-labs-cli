@@ -74,7 +74,7 @@ The inspector offers seven MCP tools:
 | `get_result` | a read of a result already returned: one selector its index names, and one part | only the goal, session, selector and part | not charged |
 | `query_findings` | the records of the session's last check: every fail and open item, by practice, area, state, severity, place or text | only the goal, session and filters | not charged |
 | `read_findings` | records of the last check by id or unanswered, one short line each; or one record's every finding in full (detail) | only the goal, session, ids or detail and offset | not charged |
-| `answer_findings` | answers to records of the last check: problem, or ok or not_applicable with an answer code and refs; or one answer for a whole practice, which covers only its records that need no look; the check is done when every practice is answered | the answers: record and practice ids, outcomes, reason codes, refs and second looks | not charged |
+| `answer_findings` | answers to records of the last check: problem, or ok or not_applicable with an answer code and refs; or one answer for a whole practice, which covers only its records that need no look; an answer that needs a second look waits, and counts only once one agrees; the check is done when every practice is answered | the answers: record and practice ids, outcomes, reason codes, refs and second looks | not charged |
 
 Each refuses a goal or argument that belongs to another and names the right one.
 
