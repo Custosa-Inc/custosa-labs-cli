@@ -185,3 +185,17 @@ test("the practice ids here are core's, all of them and no other",
     const core = readdirSync(PRACTICES).filter((f) => /^[a-z].*\.yaml$/.test(f)).map((f) => f.slice(0, -5)).sort();
     assert.deepEqual([...tool.PRACTICE_IDS].sort(), core);
   });
+
+/* T29-P3-C2184: a ref ending in @<64 hex> skipped the screen whatever came before the @, so 123-45-6789 left that way. */
+test("a ref before a handler's hash leaves only behind a practice Custosa has", () => {
+  const hex = "a1".repeat(32);
+  const says = (ref) => tool.findingsProblem(ANSWER_NAME, { session, answers: [{ id: "rls-enabled@public.t", outcome: "problem", refs: [ref] }] });
+  const verdict = (ref) => tool.verdictsProblem({ verdicts: [{ practice_id: "rls-enabled", state: "fail", refs: [ref] }] });
+  const concern = (ref) => tool.concernsProblem({ concerns: [{ note: "The route reads every row.", refs: [ref] }] });
+  for (const value of ["123-45-6789", "555-123-4567", "4111111111111111", "jane-doe-19850302", "jane"]) {
+    for (const send of [says, verdict, concern]) assert.match(send(`${value}@${hex}`) ?? "sent", /holds something shaped like/, `${value} ${send.name}`);
+  }
+  for (const ref of [hex, `rls-enabled@${hex}`, `authz-every-handler@${hex}`]) {
+    for (const send of [says, verdict, concern]) assert.equal(send(ref), null, `${ref} ${send.name}`);
+  }
+});
