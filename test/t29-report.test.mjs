@@ -212,7 +212,7 @@ test("CF4: an unfinished run whose practice lines are missing says it can't tell
 
 test("FO2: a run that stops with looks owed reads the waiting answers from the evaluator, and its report names them", async () => {
   const page = { ...clone(FIXTURE.page), status: "in_progress" };
-  page.records = { ...page.records, look_pending: 2 };
+  page.records = { records: 3, answered: 0, unanswered: 3, problems: 0, ok: 0, not_applicable: 0, nothing_found: 0, open: 3, look_pending: 2, done: false };
   const reads = new Map(READS);
   reads.set(keyOf({ list: "look_pending" }), { matched: 2, part: "detail", select: { list: "look_pending" }, results: [
     { id: "audit-log@code", practice_id: "audit-log", outcome: "nothing_found" }, { id: "rls-enabled@public.a", practice_id: "rls-enabled", outcome: "ok" }] });
