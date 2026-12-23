@@ -4,7 +4,7 @@
  * the session's own, and a fan_out ran a whole new check. Stub evaluator and temp folders only. */
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import AjvModule from "ajv";
@@ -156,3 +156,32 @@ test("a ref that is a record id of the answer's own practice leaves, as core's r
     assert.match(says({ id: `${P}@code`, ...problem, refs: [ref] }), /^answers\[0\]\.refs\[0\] holds something shaped like/, ref);
   }
 });
+
+/* T29-P3-C2179 medium 2: the part before the @ was trusted as a practice whatever it said, so jane@example.com left when
+ * the answer named a practice jane, and as a record id at any time. It is trusted only when Custosa has that practice. */
+test("an address never leaves behind a practice Custosa doesn't have, as a ref or as a record id", () => {
+  const answer = (item) => tool.findingsProblem(ANSWER_NAME, { session, answers: [item] });
+  for (const item of [{ practice: "jane", refs: ["jane@example.com"] }, { id: "jane@public.t", refs: ["jane@example.com"] },
+    { ids: ["jane@public.a", "jane@public.b"], refs: ["jane@example.com"] }, { id: "jane@example.com" },
+    { ids: ["jane-doe@example.com"] }, { id: "constructor@example.com" }]) {
+    assert.match(answer({ outcome: "ok", ...item }) ?? "sent", /holds something shaped like/, JSON.stringify(item));
+  }
+  const read = (given) => tool.findingsProblem(READ_NAME, { session, ...given });
+  for (const given of [{ ids: ["jane@example.com"] }, { detail: "jane@example.com" }, { detail: ["jane@example.com"] }]) {
+    assert.match(read(given) ?? "sent", /holds something shaped like/, JSON.stringify(given));
+  }
+  // every real practice's record ids still go, the ones with no rule folder here (rls-forced) included
+  for (const id of ["rls-forced@public.care_messages", "rls-enabled@public.appointments", "audit-log-reviewed@code", `rls-forced@${"a1".repeat(32)}`]) {
+    assert.equal(answer({ id, outcome: "problem", refs: [id] }), null, id);
+    assert.equal(read({ ids: [id] }), null, id);
+    assert.equal(read({ detail: id }), null, id);
+  }
+});
+
+const PRACTICES = CORE_DIR && join(CORE_DIR, "..", "knowledge", "practices");
+test("the practice ids here are core's, all of them and no other",
+  { skip: coreSkip(existsSync(PRACTICES), "no core practices folder (set CUSTOSA_CORE_CONTRACTS)") }, () => {
+    requireCore("CUSTOSA_CORE_CONTRACTS", existsSync(PRACTICES));
+    const core = readdirSync(PRACTICES).filter((f) => /^[a-z].*\.yaml$/.test(f)).map((f) => f.slice(0, -5)).sort();
+    assert.deepEqual([...tool.PRACTICE_IDS].sort(), core);
+  });
