@@ -140,3 +140,19 @@ test("each form's request fits core's request.schema.json",
       assert.ok(fits(findingsArgs(name, { session, ...given })), `${label}: ${ajv.errorsText(fits.errors)}`);
     }
   });
+
+test("a ref that is a record id of the answer's own practice leaves, as core's refusals ask for it; an address does not", () => {
+  /* Found by core's tests/core_bypass/test_findings_cli.py: core answers a nothing_found on a practice the tool fails with
+   * "Answer rls-enabled@code problem with refs ["rls-enabled@public.appointments"], the fail", and practice@table was
+   * read as an email address here. */
+  const P = "rls-enabled", problem = { outcome: "problem" };
+  const says = (item) => tool.findingsProblem(ANSWER_NAME, { session, answers: [item] });
+  for (const ref of [`${P}@public.appointments`, `${P}@public.care_messages`, `${P}@app/api/route.ts`, `${P}@${"a1".repeat(32)}`]) {
+    assert.equal(says({ id: `${P}@code`, ...problem, refs: [ref] }), null, ref);
+    assert.equal(says({ ids: [`${P}@public.a`, `${P}@public.b`], ...problem, refs: [ref] }), null, ref);
+    assert.equal(says({ practice: P, ids: [`${P}@public.a`], ...problem, refs: [ref] }), null, ref);
+  }
+  for (const ref of ["jane-doe@example.com", "rls-forced@public.appointments", `${P}@jane.doe@example.com`, `${P}@415-555-0123`, `x${P}@public.appointments`]) {
+    assert.match(says({ id: `${P}@code`, ...problem, refs: [ref] }), /^answers\[0\]\.refs\[0\] holds something shaped like/, ref);
+  }
+});
