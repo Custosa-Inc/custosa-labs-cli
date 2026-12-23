@@ -150,6 +150,35 @@ test("CF4: a report asked for on an unfinished run is written, says so first, an
   assert.ok(out.local_notes.some((n) => n.startsWith("report_written_unfinished:") && n.includes("2 practices")));
 });
 
+test("CF4: with only questions left, the report counts and names them, listed one by one or grouped", async () => {
+  const one = FIXTURE.page.index.questions[0];
+  const { practice_id: pid, question_id: qid } = one;
+  const forms = [{ questions: [one, one] },
+    { questions: [], questions_grouped: [{ practice_id: pid, question_id: qid, count: 2, select: { list: `questions.${pid}` } }] }];
+  for (const form of forms) {
+    const page = { ...clone(FIXTURE.page), status: "in_progress" };
+    page.index = { ...page.index, practices: { [pid]: "passed; high; pass 1; records 0" }, ...form };
+    const { out, root } = await run(answers({ page }));
+    const text = readFileSync(join(reportsOf(root), "latest.md"), "utf8");
+    assert.match(text, /\*\*Not finished\.\*\* The run stopped before it was done: 2 questions still need an answer\./);
+    assert.equal(text.includes("is answered"), false);
+    const part = text.slice(text.indexOf("## Not reviewed yet"), text.indexOf("## Still open"));
+    assert.ok(part.includes(`- \`${pid}\`: \`${qid}\` (2)`));
+    assert.ok(out.local_notes.some((n) => n.includes("2 questions still need an answer")));
+  }
+});
+
+test("CF4: an open line the assistant looked at says so, and is still open", async () => {
+  const reads = new Map([...READS].map(([k, v]) => [k, clone(v)]));
+  const line = firstLine(reads, "needs_review");
+  line.detail.settled = "assistant_reviewed";
+  const { root } = await run(answers({ reads }));
+  const text = readFileSync(join(reportsOf(root), "latest.md"), "utf8");
+  const part = text.slice(text.indexOf("## Still open"), text.indexOf("## Practices"));
+  assert.match(part.split("\n").find((l) => l.includes(`\`${line.detail.object_id ?? line.finding}\``)), /needs_review.*reviewed by the assistant, nothing found \(not a pass\)/);
+  assert.equal(part.includes("nothing settled them"), false);
+});
+
 test("CF4: an unfinished run whose practice lines are missing says it can't tell what was reviewed", async () => {
   const page = { ...clone(FIXTURE.page), status: "in_progress" };
   delete page.index.practices;
