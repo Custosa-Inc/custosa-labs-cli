@@ -176,7 +176,7 @@ test("CF5: a run stopped with rows owed, whose index lines show no state, still 
 /* T29 CF10 (T29-P1-C1210, from the session in T29-P3-C2171): a session stopped with 68 practices owed, and its chat reply
  * said all the code was checked, while the report file said Not finished. The note now carries the report's own sentence
  * for the person, so both say the same. */
-const saidToPerson = (out) => out.local_notes.map((n) => n.match(/tell the person this, word for word: "([^"]+)"/)?.[1]).find(Boolean);
+const saidToPerson = (out) => out.local_notes.map((n) => n.match(/[tT]ell the person this, word for word: "([^"]+)"/)?.[1]).find(Boolean);
 test("CF10: an unfinished run's note gives the sentence for the person, the same one the report starts with", async () => {
   const page = { ...clone(FIXTURE.page), status: "in_progress" };
   page.index.practices = { a: "not reviewed yet; high; row owed", b: "not reviewed yet; high; question owed; row owed", c: "failed; high; fail 1; records 1; question owed" };
@@ -198,8 +198,9 @@ test("CF10: with every row sent, the sentence claims no missing check, and a fin
 
 /* T29 CF9 (T29-P1-C1210 item 4, from T29-P3-C2171): the session never opened the checklist, and nothing said so. The
  * count comes with each check (records.checklist_unread); the report and the note give it, on a finished run too. */
+const LEDGER = { records: 3, answered: 0, unanswered: 3, problems: 0, ok: 0, not_applicable: 0, nothing_found: 0, open: 3, done: false, by_state: { needs_review: 3 }, how: "Read each record, then answer it." };
 test("CF9: checklist lines never read are in the report and in the sentence for the person, finished or not", async () => {
-  const unread = (status, n) => { const page = { ...clone(FIXTURE.page), status }; page.records = { ...page.records, checklist_unread: n }; return page; };
+  const unread = (status, n) => { const page = { ...clone(FIXTURE.page), status }; page.records = { ...LEDGER, checklist_unread: n }; return page; };
   const latest = (root) => readFileSync(join(reportsOf(root), "latest.md"), "utf8");
   const stopped = await run(answers({ page: unread("in_progress", 42) }));
   const said = saidToPerson(stopped.out);
