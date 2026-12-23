@@ -23,9 +23,8 @@ const SID = "ps_0123456789abcdefghijkl";
 const NONCE = "abcdefghijklmnopqrstuvwx";
 const BATCH = { id: "l000", nonce: NONCE };
 const SLICE = { id: "s004", nonce: NONCE };
-const LOOK = { agree: true, reason: "The file the ref names backs the answer." };
 const TOKEN = "0-2." + "a".repeat(32);
-const answers = (more = {}) => [{ id: "audit-log@code", outcome: "nothing_found", read: [TOKEN], second_look: LOOK, ...more }];
+const answers = (more = {}) => [{ id: "audit-log@code", outcome: "nothing_found", read: [TOKEN], ...more }];
 const refusal = (name, args) => tool.wrongToolProblem(name, args) ?? tool.findingsProblem(name, args);
 
 test("FO2: answer_findings takes fan_out {look: session}, and both tools take a look batch's slice id", () => {
@@ -53,21 +52,14 @@ test("FO2: a list of details is read under a look batch, and never under a plan'
   assert.match(refusal("read_findings", { session: SID, texts: { hows: [1] }, slice: BATCH }), /texts is read outside a slice/);
 });
 
-test("FO2: a look batch takes second looks only, so a call core refuses whole is refused here first", () => {
-  const bare = [{ id: "audit-log@code", outcome: "nothing_found" }];
-  assert.match(refusal("answer_findings", { session: SID, answers: bare, slice: BATCH }), /answers\[0\]: .*second looks only.*call answer_findings again/);
-  assert.match(refusal("answer_findings", { session: SID, answers: [...answers(), ...bare], slice: BATCH }), /answers\[1\]: /);
-  assert.equal(refusal("answer_findings", { session: SID, answers: answers(), slice: BATCH }), null);
-  assert.equal(refusal("answer_findings", { session: SID, answers: bare, slice: SLICE }), null, "a plan's slice takes the helper's answers");
-});
-
-test("FO2: core refuses a second_look outside a look batch per record (self_look), so the tool sends it", () => {
-  const group = [{ ids: ["rls-enabled@public.a", "rls-enabled@public.b"], outcome: "ok", reason_code: "control_at",
-    refs: ["public.a"], second_look: LOOK }];
+test("FO2b: a look batch takes its subagent's own answers, and no answer takes a second_look", () => {
+  const answer = valid("answer_findings");
+  const own = [...answers(), { id: "rls-enabled@public.a", outcome: "problem", refs: ["public.a"], read: [TOKEN] }];
   for (const slice of [undefined, SLICE, BATCH]) {
-    const at = slice ? { slice } : {};
-    assert.equal(refusal("answer_findings", { session: SID, answers: answers(), ...at }), null);
-    assert.equal(refusal("answer_findings", { session: SID, answers: group, ...at }), null);
+    const args = { session: SID, answers: own, ...(slice ? { slice } : {}) };
+    assert.ok(answer(args), JSON.stringify(answer.errors));
+    assert.equal(refusal("answer_findings", args), null);
+    assert.ok(!answer({ ...args, answers: answers({ second_look: { agree: true, reason: "It holds." } }) }));
   }
 });
 
@@ -101,15 +93,14 @@ test("FO2: again is sent as given, and refused by name with a slice's look", () 
 });
 
 // --- the tool text --------------------------------------------------------------------------------------------------
-test("FO2: the tool texts say an answer waits for its look, and never to send the look with the answer", () => {
+test("FO2: the tool texts say an answer waits for its look, which is a subagent's own answer", () => {
   const t = flat(tool.ANSWER_DESCRIPTION);
   assert.match(t, /counts only once a second look agrees/);
   assert.match(t, /fan_out look/);
   assert.doesNotMatch(t, /and a second_look agrees/);
   const props = tool.ANSWER_INPUT_SCHEMA.properties;
-  const look = props.answers.items.properties.second_look.description;
-  assert.match(look, /never with the answer it is on/i);
-  assert.match(look, /look batch/);
+  assert.equal(props.answers.items.properties.second_look, undefined);
+  assert.match(props.slice.description, /look batch: answer its records from your own read/);
   assert.match(props.fan_out.description, /\{look: "session"\}/);
   assert.match(props.slice.description, /l and digits/);
   const all = JSON.stringify(tool.TOOLS) + tool.INSTRUCTIONS;
