@@ -147,7 +147,7 @@ test("FO2: the check's summary says how many answers wait on a look, also when e
 });
 
 test("FO2: the replies fit core's response schema", () => {
-  for (const body of [reply({ op: "fan_out", slice: "l000", nonce: NONCE }, 2), reply({ op: "answer", answered: 1, refused: [{ i: 0, reason: "self_look", do: "Send it again without it." }] }, 1)]) {
+  for (const body of [reply({ op: "fan_out", slice: "l000", nonce: NONCE }, 2), reply({ op: "answer", answered: 1, refused: [{ i: 0, reason: "look_taken", do: "Read the ledger." }] }, 1)]) {
     const bad = validateResponse(body);
     assert.equal(bad, null, JSON.stringify(bad));
   }
