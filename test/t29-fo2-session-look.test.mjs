@@ -96,8 +96,12 @@ test("FO2: the tool texts say an answer waits for its look, and never to send th
 // --- the replies ----------------------------------------------------------------------------------------------------
 const LEDGER = { records: 3, answered: 0, unanswered: 3, problems: 0, ok: 0, not_applicable: 0, nothing_found: 0, open: 3, done: false };
 const STEP = "Give one subagent that has none of this conversation only this: ...";
-const reply = (extra, waits) => ({ goal: "check", session: SID, charged_units: 0, next_step: STEP, correlation_id: "c-1",
+// each reply a test builds is one the client takes: it fits the synced response schema
+const taken = (body) => { const bad = validateResponse(body); assert.equal(bad, null, JSON.stringify(bad)); return body; };
+const OVERVIEW = { ...LEDGER, by_state: { needs_review: 3 }, how: "Read each record, then answer it." };
+const reply = (extra, waits) => taken({ goal: "check", session: SID, charged_units: 0, next_step: STEP, correlation_id: "c-1",
   is_fetch_only: false, ledger: { ...LEDGER, ...(waits ? { look_pending: waits } : {}) }, ...extra });
+const MANY = { ...LEDGER, records: 1500, unanswered: 1500, open: 1500, look_pending: 1200 };
 
 test("FO2: a session look's reply shows the batch as the slice to send, how many answers wait, and the next step", () => {
   const text = findingsText(reply({ op: "fan_out", slice: "l000", nonce: NONCE }, 2));
@@ -110,12 +114,12 @@ test("FO2: a session look's reply shows the batch as the slice to send, how many
 test("FO2: every findings reply with look_pending says so in words, and one without says nothing", () => {
   const answered = reply({ op: "answer", answered: 1, refused: [] }, 1);
   assert.match(findingsText(answered), /^1 answer waits on a second look and does not count yet\.$/m);
-  assert.match(findingsText(reply({ op: "query", is_fetch_only: true, records: "0 of 3", items: [] }, 1200)), /^1,200 answers wait on a second look/m);
+  assert.match(findingsText(reply({ op: "query", is_fetch_only: true, records: "0 of 1,500", items: [], ledger: MANY })), /^1,200 answers wait on a second look/m);
   assert.doesNotMatch(findingsText(reply({ op: "answer", answered: 1, refused: [] })), /second look/);
 });
 
 test("FO2: the check's summary says how many answers wait on a look, also when every practice has an answer", () => {
-  const summary = (more) => textFor({ ...EVALUATE_OK, records: { ...LEDGER, ...more } }, { full: false });
+  const summary = (more) => textFor(taken({ ...EVALUATE_OK, records: { ...OVERVIEW, ...more } }), { full: false });
   assert.match(summary({ look_pending: 2 }), /Records: 3 .*3 open\. 2 answers wait on a second look and do not count yet\. Done only when/);
   assert.match(summary({ look_pending: 1, done: true }), /1 answer waits on a second look and does not count yet\. Every practice has an answer\./);
   assert.doesNotMatch(summary({}), /second look/);
@@ -133,8 +137,8 @@ const FIXTURE = JSON.parse(readFileSync(new URL("./fixtures/report/check-done.js
 const record = (page) => ({ answer: page, practices: FIXTURE.reads['[{"list": "readiness.by_practice"}, "detail"]'].results,
   waiting: Array.from({ length: page.records.look_pending ?? 0 }, (_, i) => ({ id: `p@public.t${i}`, practice_id: "p", outcome: "ok" })),
   results: Object.entries(FIXTURE.reads).filter(([k]) => k.includes("export#")).flatMap(([, v]) => v.results), references: new Map() });
-const page = (status, waits, practices = FIXTURE.page.index.practices) => ({ ...FIXTURE.page, status,
-  index: { ...FIXTURE.page.index, practices }, records: { ...FIXTURE.page.records, ...(waits ? { look_pending: waits } : {}) } });
+const page = (status, waits, practices = FIXTURE.page.index.practices) => taken({ ...FIXTURE.page, status,
+  index: { ...FIXTURE.page.index, practices }, records: { ...OVERVIEW, ...(waits ? { look_pending: waits } : {}) } });
 
 test("FO2: a run that stops with looks owed reads Not finished, and its report says no second look was taken", () => {
   const text = renderReport(record(page("in_progress", 2)));
