@@ -43,7 +43,7 @@ const ses = (n) => `ps_s${n}x`.padEnd(25, "q");
 const INDEX = (fixes = []) => ({ result_counts: { by_state: { pass: 0, fail: 1, not_applicable: 0, needs_review: 0, unknown: 0, error: 0 },
   by_severity: {}, by_state_and_severity: [] }, practices: {}, questions: [], concerns: [], fixes, lists: [] });
 const SQL = "SET search_path = pg_catalog, pg_temp;\nSELECT 1;\nRESET search_path;";
-const FIX = { finding: "rls-off@public.patients", practice_id: "rls-off", object: "public.patients", kind: "migration", cut: [] };
+const FIX = { finding: "rls-enabled@public.patients", practice_id: "rls-enabled", object: "public.patients", kind: "migration", cut: [] };
 
 /* The stub evaluator: an evaluation without a session starts a new one (ps_..1, ps_..2, ...); with one, it keeps it. */
 function evaluator() {
@@ -299,7 +299,7 @@ test("CL8: the server passes get_result and record without a session to the hand
 /* T29-P3-C1442 med 1: a big fix's proofs never make a file the reader refuses. A fix of 150 findings whose proofs are
  * about 12 KB each (1.8 MB) wrote sessions.json past its 1 MB read cap, so after a restart verify went out with no
  * session and no proof_results. */
-const FIXES = (n) => Array.from({ length: n }, (_, i) => ({ ...FIX, finding: `rls-off@public.t${String(i).padStart(3, "0")}`, object: `public.t${i}` }));
+const FIXES = (n) => Array.from({ length: n }, (_, i) => ({ ...FIX, finding: `rls-enabled@public.t${String(i).padStart(3, "0")}`, object: `public.t${i}` }));
 const BIG_SQL = (i) => `SET search_path = pg_catalog, pg_temp;\n-- ${i}\n${"SELECT 1;\n".repeat(1200)}RESET search_path;`;
 function bigEvaluator(n) {
   let next = 0;
@@ -430,7 +430,7 @@ test("CL8 r2: the server gives schema_guidance without a session the project's r
   await request("initialize", { protocolVersion: "2025-06-18", clientInfo: { name: "test", version: "0" }, capabilities: {} });
   stdin.write(`${JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" })}\n`);
   try {
-    const out = (await request("tools/call", { name: "schema_guidance", arguments: { goal: "explain", practice_id: "rls-off" } })).result;
+    const out = (await request("tools/call", { name: "schema_guidance", arguments: { goal: "explain", practice_id: "rls-enabled" } })).result;
     assert.equal(out.isError, undefined, JSON.stringify(out));
     assert.deepEqual(got.map((g) => g.roots), [[root]]);
   } finally { stdin.end(); await done; }
@@ -519,7 +519,7 @@ test("CL8 r6: in a new process another root's session sent to schema_guidance is
     await make()({ goal: "check" }, { roots: [a] });                           // ses(1), A's
     const n = s.calls.length;
     const restarted = make();
-    const out = await restarted({ goal: "explain", practice_id: "rls-off", session: ses(1) }, { roots: [c] });
+    const out = await restarted({ goal: "explain", practice_id: "rls-enabled", session: ses(1) }, { roots: [c] });
     assert.equal(out?.error, "session_unknown", JSON.stringify(out));
     assert.equal(out.local, true);
     assert.equal(s.calls.length, n, "nothing was sent");
@@ -529,10 +529,10 @@ test("CL8 r6: in a new process another root's session sent to schema_guidance is
     // guidance with no session still goes out, and with C's own session by name in a new process too
     const cSession = JSON.parse(readFileSync(sessionFile(c), "utf8")).last;
     assert.ok(cSession && cSession !== ses(1), cSession);
-    const plain = await make()({ goal: "explain", practice_id: "rls-off" }, { roots: [c] });
+    const plain = await make()({ goal: "explain", practice_id: "rls-enabled" }, { roots: [c] });
     assert.equal(plain.error, undefined, JSON.stringify(plain));
     assert.equal(s.calls.at(-1).body.session, cSession);
-    const named = await make()({ goal: "explain", practice_id: "rls-off", session: cSession }, { roots: [c] });
+    const named = await make()({ goal: "explain", practice_id: "rls-enabled", session: cSession }, { roots: [c] });
     assert.equal(named.error, undefined, JSON.stringify(named));
     assert.equal(s.calls.at(-1).body.session, cSession);
   } finally { await s.close(); }
