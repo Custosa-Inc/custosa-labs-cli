@@ -72,9 +72,9 @@ function handler(call) {
   const fixes = call.body.goal === "fix" ? FINDINGS.map(({ finding, practice_id, object, kind }) => ({ finding, practice_id, object, kind, cut: [] })) : [];
   return { status: 200, json: { ...EVALUATE_OK, index: INDEX(fixes) } };
 }
-async function setup({ mark = "development", run = null, build = undefined } = {}) {
+async function setup({ mark = "development", run = null, build = undefined, answer = handler } = {}) {
   const configDir = join(temp("proofs-cfg-"), "custosa");
-  const s = await stub(handler);
+  const s = await stub(answer);
   writeToken(TOKEN, { configDir, host: new URL(s.url).origin });
   const ran = [];
   const runCheck = makeRunCheck({ sessions: knownSessions(), configDir, localOnly: false, buildOptions: quiet, ...(build ? { build } : {}),
@@ -104,6 +104,20 @@ test("a fix call reads its kept proofs through get_result (part proof, per pract
       { object_id: "rls-not-forced@public.patients", proof_id: idOf(FORCE_SQL), result: "pass" },
       { object_id: "rls-off@public.patients", proof_id: idOf(RLS_SQL), result: "pass" },
     ]);
+  } finally { await s.close(); }
+});
+
+test("CF7: a fix the index counts by practice but has no line for still has its proof kept and sent", async () => {
+  const root = repo();
+  const listed = FINDINGS.slice(0, 1).map(({ finding, practice_id, object, kind }) => ({ finding, practice_id, object, kind, cut: [] }));
+  const index = { ...INDEX(listed), fixes_grouped: [{ practice_id: "rls-not-forced", count: 1, select: { practice: "rls-not-forced" } }] };
+  const { s, runCheck } = await setup({ answer: (call) => (call.body.goal === "fix" && !call.body.select
+    ? { status: 200, json: { ...EVALUATE_OK, index } } : handler(call)) });
+  try {
+    const out = await runCheck({ goal: "fix", session, finding_ids: ids }, { roots: [root] });
+    assert.equal(out.error, undefined);
+    await runCheck({ goal: "verify", session }, { roots: [root] });
+    assert.deepEqual(verifyBody(s).proof_results.map((r) => r.object_id), ["rls-not-forced@public.patients", "rls-off@public.patients"]);
   } finally { await s.close(); }
 });
 
