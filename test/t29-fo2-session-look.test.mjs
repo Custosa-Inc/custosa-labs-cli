@@ -10,7 +10,7 @@ import AjvModule from "ajv";
 import Ajv2020Module from "ajv/dist/2020.js";
 import { findingsText, textFor } from "../lib/inspector/server.mjs";
 import * as tool from "../lib/inspector/tool.mjs";
-import { renderReport } from "../lib/inspector/report.mjs";
+import { collectRecord, renderReport } from "../lib/inspector/report.mjs";
 import { validateResponse } from "../lib/inspector/schema.mjs";
 import { EVALUATE_OK } from "./stub-evaluator.mjs";
 import { coreSkip, requireCore } from "./core-checkout.mjs";
@@ -131,30 +131,73 @@ test("FO2: the replies fit core's response schema", () => {
 // --- the report -----------------------------------------------------------------------------------------------------
 const FIXTURE = JSON.parse(readFileSync(new URL("./fixtures/report/check-done.json", import.meta.url), "utf8"));
 const record = (page) => ({ answer: page, practices: FIXTURE.reads['[{"list": "readiness.by_practice"}, "detail"]'].results,
+  waiting: Array.from({ length: page.records.look_pending ?? 0 }, (_, i) => ({ id: `p@public.t${i}`, practice_id: "p", outcome: "ok" })),
   results: Object.entries(FIXTURE.reads).filter(([k]) => k.includes("export#")).flatMap(([, v]) => v.results), references: new Map() });
 const page = (status, waits, practices = FIXTURE.page.index.practices) => ({ ...FIXTURE.page, status,
   index: { ...FIXTURE.page.index, practices }, records: { ...FIXTURE.page.records, ...(waits ? { look_pending: waits } : {}) } });
 
 test("FO2: a run that stops with looks owed reads Not finished, and its report says no second look was taken", () => {
   const text = renderReport(record(page("in_progress", 2)));
-  assert.match(text, /\*\*Not finished\.\*\* The run stopped before it was done: .*2 answers wait on a second look\. Don't read this as a full result\./);
-  const part = text.slice(text.indexOf("## Waiting on a second look"), text.indexOf("## Still open"));
-  assert.match(part, /^## Waiting on a second look\n\n2 records were answered by the assistant, with no second look: not a pass\. Each still counts as unanswered\.\n/);
+  assert.match(text, /\*\*Not finished\.\*\* The run stopped before it was done: .*2 answers have no second look\. Don't read this as a full result\./);
+  const part = text.slice(text.indexOf("## Answered, but no second look"), text.indexOf("## Still open"));
+  assert.match(part, /^## Answered, but no second look\n\n2 records were answered by the assistant, with no second look: not a pass\. Each still counts as unanswered\./);
 });
 
 test("FO2: with only looks left, the report never says every practice and question is answered", () => {
   const only = { ...page("in_progress", 1, {}), questions: [] };
   only.index = { ...only.index, questions: [], questions_grouped: [] };
   const text = renderReport(record(only));
-  assert.match(text, /before it was done: 1 answer waits on a second look\./);
+  assert.match(text, /before it was done: 1 answer has no second look\./);
   assert.doesNotMatch(text, /is answered, but the last check/);
   assert.match(text, /1 record was answered by the assistant, with no second look: not a pass\. It still counts as unanswered\./);
 });
 
 test("FO2: a finished run's report still says which answers have no look, and one with none says nothing", () => {
-  assert.match(renderReport(record(page("done", 3))), /## Waiting on a second look\n\n3 records were answered by the assistant/);
+  assert.match(renderReport(record(page("done", 3))), /## Answered, but no second look\n\n3 records were answered by the assistant/);
   assert.doesNotMatch(renderReport(record(page("done", 0))), /second look/);
   assert.doesNotMatch(renderReport(record(page("in_progress", 0))), /second look/);
+});
+
+const WAITING = [{ id: "audit-log@code", practice_id: "audit-log", outcome: "nothing_found" },
+  { id: "rls-enabled@public.a", practice_id: "rls-enabled", outcome: "ok" }];
+/* The report's reads against the fixture's stored result; `waiting` answers the list look_pending (null: it failed). */
+async function collected(answer, waiting) {
+  const asked = [];
+  const rec = await collectRecord(async ({ list }) => {
+    asked.push(list);
+    if (list === "readiness.by_practice") return record(answer).practices;
+    return list === "export" ? record(answer).results : waiting;
+  }, answer);
+  return { rec, asked };
+}
+
+test("FO2: the report names each waiting answer from core's list look_pending, as answered with no second look", async () => {
+  const { rec, asked } = await collected(page("in_progress", 2), WAITING);
+  assert.deepEqual(asked, ["readiness.by_practice", "export", "look_pending"]);
+  const text = renderReport(rec);
+  const part = text.slice(text.indexOf("## Answered, but no second look"), text.indexOf("## Still open"));
+  assert.match(part, /^- `audit-log@code`: answered nothing found by the assistant, no second look, not a pass$/m);
+  assert.match(part, /^- `rls-enabled@public\.a`: answered ok by the assistant, no second look, not a pass$/m);
+});
+
+test("FO2: with no answer waiting the list is not read, and a failed or short read is no report, with the reason", async () => {
+  assert.deepEqual((await collected(page("in_progress", 0), WAITING)).asked, ["readiness.by_practice", "export"]);
+  assert.equal((await collected(page("in_progress", 2), null)).rec, null, "a failed read, as for the export");
+  for (const list of [[], WAITING.slice(1), [{ id: "x" }, WAITING[0]], [WAITING[0], WAITING[0]]]) {
+    assert.deepEqual((await collected(page("in_progress", 2), list)).rec, { why: "this evaluator does not name each answer that has no second look" });
+  }
+});
+
+test("FO2: a waiting record's name that looks like a value is withheld", async () => {
+  const text = renderReport((await collected(page("in_progress", 1), [{ id: "rls-enabled@jane.doe@example.com", practice_id: "rls-enabled", outcome: "not_applicable" }])).rec);
+  assert.doesNotMatch(text, /jane\.doe/);
+  assert.match(text, /withheld.*: answered not applicable by the assistant, no second look, not a pass/);
+});
+
+test("FO2: get_result takes the list look_pending", () => {
+  const pattern = new RegExp(tool.RESULT_INPUT_SCHEMA.properties.select.properties.list.pattern);
+  for (const list of ["look_pending", "look_pending#1-20", "look_pending#3"]) assert.ok(pattern.test(list), list);
+  assert.ok(!pattern.test("look_pending.x"));
 });
 
 // --- core's request schema ------------------------------------------------------------------------------------------
@@ -171,6 +214,8 @@ test("FO2: each session look request the tool builds fits core's request.schema.
       ["answer_findings", { session: SID, answers: answers(), slice: BATCH }],
       ["read_findings", { session: SID, detail: ["rls-enabled@public.a", "rls-enabled@public.b"], slice: BATCH }],
       ["read_findings", { session: SID, detail: "rls-enabled@public.a", offset: 2, slice: BATCH }]];
+    const listRead = { goal: "check", session: SID, select: { list: "look_pending" } };   // the report's own read
+    assert.ok(fits(listRead), JSON.stringify(fits.errors?.slice(0, 2)));
     for (const [name, args] of given) {
       assert.ok(valid(name)(args), name);
       const body = tool.findingsArgs(name, args);

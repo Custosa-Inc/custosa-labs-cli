@@ -210,6 +210,22 @@ test("CF4: an unfinished run whose practice lines are missing says it can't tell
   assert.ok(text.includes("which practices were reviewed is not stated by this evaluator"));
 });
 
+test("FO2: a run that stops with looks owed reads the waiting answers from the evaluator, and its report names them", async () => {
+  const page = { ...clone(FIXTURE.page), status: "in_progress" };
+  page.records = { ...page.records, look_pending: 2 };
+  const reads = new Map(READS);
+  reads.set(keyOf({ list: "look_pending" }), { matched: 2, part: "detail", select: { list: "look_pending" }, results: [
+    { id: "audit-log@code", practice_id: "audit-log", outcome: "nothing_found" }, { id: "rls-enabled@public.a", practice_id: "rls-enabled", outcome: "ok" }] });
+  const { out, root } = await run(answers({ page, reads }));
+  assert.equal(out.error, undefined, JSON.stringify(out).slice(0, 400));
+  const text = readFileSync(join(reportsOf(root), "latest.md"), "utf8");
+  assert.match(text, /^- `audit-log@code`: answered nothing found by the assistant, no second look, not a pass$/m);
+  assert.match(text, /^- `rls-enabled@public\.a`: answered ok by the assistant, no second look, not a pass$/m);
+  assert.ok(out.local_notes.some((n) => n.startsWith("report_written_unfinished:") && n.includes("2 answers have no second look")));
+  const failed = await run(answers({ page, reads, fail: (b) => b.select.list === "look_pending" }));
+  assert.ok(failed.out.local_notes.some((n) => n.startsWith("report_not_written:") && n.includes("a read of the stored result failed")));
+});
+
 test("CF4: every report lists each line still open, done or not", async () => {
   const { root } = await run(answers());
   const text = readFileSync(join(reportsOf(root), "latest.md"), "utf8");
