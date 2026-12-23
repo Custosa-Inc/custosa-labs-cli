@@ -5435,7 +5435,7 @@
       }
     },
     "get_result_response": {
-      "description": "T29 (o): a get_result answer. matched is the full count; results hold the matches with the part asked for from from, as many as fit the client's tool-output limit, and next_from names the next while more remain; a list past the limit answers sub_index, one line per range of entries. A single match is always whole. A selector that matches nothing answers matched 0 with the values that would match (values). is_fetch_only, charged 0.",
+      "description": "T29 (o): a get_result answer. matched is the full count; results hold the matches with the part asked for from from, as many as fit the client's tool-output limit, and next_from names the next while more remain; a list past the limit answers sub_index, one line per range of entries, but the list checklist, which answers its lines from from as the matches are, and next_step names the call for the next ones (T29 CF9, T29-P1-C1210). A single match is always whole. A selector that matches nothing answers matched 0 with the values that would match (values). is_fetch_only, charged 0.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -5924,6 +5924,11 @@
         "next_from": {
           "type": "integer",
           "minimum": 1
+        },
+        "next_step": {
+          "description": "T29 CF9 (T29-P1-C1210): on a read of the list checklist with more lines after it, the exact call for the next ones (respond.CHECKLIST_NEXT_STEP).",
+          "type": "string",
+          "maxLength": 1000
         }
       }
     },
@@ -6168,6 +6173,11 @@
         },
         "look_pending": {
           "description": "T29 FO2: answers given that wait on a second look. None counts until one agrees: each is unanswered here.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "checklist_unread": {
+          "description": "T29 CF9 (T29-P1-C1210): on a check or verify, how many lines of the session's checklist get_result never served it (none on the session's first answer is read yet). The report says it. Absent when every line was served.",
           "type": "integer",
           "minimum": 1
         },
