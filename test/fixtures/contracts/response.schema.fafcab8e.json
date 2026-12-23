@@ -5378,6 +5378,33 @@
             }
           }
         },
+        "fixes_grouped": {
+          "description": "T29 CF7 (T29-P1-C1181): present when the fix lines in full would pass the client's tool-output limit. fixes then holds the worst fixes that fit, worst first, and this counts the rest: one line per practice, with the number of its fixes that have no line and the {\"practice\": id} select that reads every fix of that practice (part fix).",
+          "type": "array",
+          "maxItems": 20000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "practice_id",
+              "count",
+              "select"
+            ],
+            "properties": {
+              "practice_id": {
+                "type": "string",
+                "maxLength": 1000
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "select": {
+                "$ref": "#/$defs/result_selector"
+              }
+            }
+          }
+        },
         "concerns_grouped": {
           "description": "o1b 3d-1: present when fails, questions and concerns in full would pass the client's tool-output limit (concerns is then empty): one line per concern status with its count and the {\"list\": \"concerns.<status>\"} select.",
           "type": "array",
@@ -6134,7 +6161,7 @@
         },
         "how": {
           "type": "string",
-          "maxLength": 2000
+          "maxLength": 3000
         },
         "reopened": {
           "description": "T29 RO1 (T29-P1-C1003 item 3): the records whose ok or not_applicable answer no longer stands on this call, in record order, at most 20; left out when none. was is the answer's outcome, now the record's state, why new_fail (the check found a fail on the record the answer was not given on; a fail found since always wins) or lines_changed (the record holds other findings than the answer was given on). Each is unanswered again.",
@@ -7474,7 +7501,7 @@
           "description": "T29 Line B, B2b r2 (T29-P5-C232 med 1): for each practice answer of ok or not_applicable taken, how many of its practice's records it covers. A record that needs a look is never covered: it needs its own answer."
         },
         "slices": {
-          "description": "T29 FO1 fan_out plan: each slice with its id, practice, bucket, record count and writer nonce; fan_out status: each slice's records, answered, pending looks and left, and whether its look nonce was given.",
+          "description": "T29 FO1 fan_out plan: each slice with its id, bucket, record count, practice (left out where the slice holds records of several practices) and writer nonce; fan_out status: each slice's records, answered, pending looks and left, and whether its look nonce was given.",
           "type": "array",
           "maxItems": 2000,
           "items": {
@@ -7499,7 +7526,8 @@
                   "code",
                   "file",
                   "object",
-                  "practice"
+                  "practice",
+                  "tables"
                 ]
               },
               "records": {
