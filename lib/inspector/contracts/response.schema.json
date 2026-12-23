@@ -5246,10 +5246,10 @@
         },
         "practice_line": {
           "description": "T29 Line B, B1b: what each index.practices line holds, and where a practice's records are read.",
-          "const": "index.practices has one line per practice, by id: first what to show the person as it is (passed, failed, not_applicable, or not passed: needs review; only passed passed), then its severity, its grade where it has one, its results by state, how many records it has, \"question owed\" while the practice still needs an answer (one for the practice, or one on each of its records), \"row owed\" while it still needs a row (the run is not done until no line says either), and any verdict the assistant sent that the check didn't take, with why. A practice's records: query_findings with its practice id, then read_findings by id."
+          "const": "index.practices has one line per practice, by id: first what to show the person as it is (passed, failed, not_applicable, or not passed: needs review; only passed passed), then its severity, its grade where it has one, its results by state, how many records it has, \"question owed\" while the practice still needs an answer (one for the practice, or one on each of its records), \"row owed\" while it still needs a row (the run is not done until no line says either), and any verdict the assistant sent that the check didn't take, with why. not reviewed yet: no row or answer of yours is in, so the line has only its severity and what is owed. A practice's records: query_findings with its practice id, then read_findings by id."
         },
         "practices": {
-          "description": "T29 Line B, B1b (T29-P1-C1090): one line per practice, by practice id, the only place the check reply names a practice: what to show the person as it is (passed, failed, not_applicable, or \"not passed: needs review\"; only passed passed; T29-P1-C599), then its severity, \"grade <g>\" where its pass or not_applicable rests on one (readiness.by_practice), \"<state> <n>\" per result state (worst wins: fail, then open, then pass, then not_applicable), \"records <n>\" (its findings records), \"question owed\" while the practice still needs an answer (T29 Line B, B2b: one answer for the practice, or one on each of its records; the run is in_progress until no line says it), \"row owed\" while it still needs a row (T29-P1-C641 items 3 and 4: the run is in_progress until no line says it; a practice is covered by a row, or, where its detection doesn't read code, by a fixed read that settled it), and \"assistant said <verdict>, not taken[: <why>]\" per verdict the assistant sent on its open lines that the check didn't take (T29-P1-C612; why as verdicts_unsettled has it). Parts are joined by \"; \". A practice with no result (an unread practice, or one owed a row) reads not passed: needs review with its readiness state. Code: result_store.practice_lines.",
+          "description": "T29 Line B, B1b (T29-P1-C1090): one line per practice, by practice id, the only place the check reply names a practice: what to show the person as it is (passed, failed, not_applicable, or \"not passed: needs review\"; only passed passed; T29-P1-C599), then its severity, \"grade <g>\" where its pass or not_applicable rests on one (readiness.by_practice), \"<state> <n>\" per result state (worst wins: fail, then open, then pass, then not_applicable), \"records <n>\" (its findings records), \"question owed\" while the practice still needs an answer (T29 Line B, B2b: one answer for the practice, or one on each of its records; the run is in_progress until no line says it), \"row owed\" while it still needs a row (T29-P1-C641 items 3 and 4: the run is in_progress until no line says it; a practice is covered by a row, or, where its detection doesn't read code, by a fixed read that settled it), and \"assistant said <verdict>, not taken[: <why>]\" per verdict the assistant sent on its open lines that the check didn't take (T29-P1-C612; why as verdicts_unsettled has it). Parts are joined by \"; \". A practice with no result (an unread practice, or one owed a row) reads not passed: needs review with its readiness state. T29 CF5 (T29-P1-C1173): on a check or verify, while a practice owes its row and has no row, record answer or verdict from the assistant, its line is \"not reviewed yet; <severity>[; question owed]; row owed\" and nothing else; its fails are in the counts, the records and the list readiness.by_practice. Code: result_store.practice_lines, respond.unseen.",
           "type": "object",
           "maxProperties": 20000,
           "propertyNames": {
@@ -5260,7 +5260,7 @@
             "^[a-z0-9][a-z0-9-]{0,63}$": {
               "type": "string",
               "maxLength": 2000,
-              "pattern": "^(passed|failed|not_applicable|not passed: needs review)(; |$)"
+              "pattern": "^(passed|failed|not_applicable|not passed: needs review|not reviewed yet)(; |$)"
             }
           }
         },
@@ -5874,7 +5874,7 @@
       }
     },
     "checklist_entry": {
-      "description": "T29-P1-C1022 item 2 (P5 C110 break 1): one entry of the named list checklist (respond.CHECKLIST_LIST), a session's first check or verify: the practice's id and its whole checklist line (respond.checklist_line), \"<practice id> (<severity>, <state>[: <open reasons>]): <plain line>\" and then \"Look for: \" with every item. Kept whole, never trimmed.",
+      "description": "T29-P1-C1022 item 2 (P5 C110 break 1): one entry of the named list checklist (respond.CHECKLIST_LIST), a session's first check or verify: the practice's id and its whole checklist line (respond.checklist_line), \"<practice id> (<severity>): <plain line>\" and then \"Look for: \" with every item. T29 CF1: never the state or the open reasons, which are on the records. Kept whole, never trimmed.",
       "type": "object",
       "additionalProperties": false,
       "required": [

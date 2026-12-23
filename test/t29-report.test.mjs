@@ -168,7 +168,7 @@ test("CF5: a run stopped with rows owed, whose index lines show no state, still 
   const fails = exportLines(READS).filter((r) => r.state === "fail");
   assert.ok(fails.length >= failed.length);
   for (const r of fails) {
-    const line = at(r.practice_id).split("\n").find((l) => l.includes(`\`${r.detail.object_id ?? r.finding}\``));
+    const line = at(r.practice_id).split("\n").slice(1).find((l) => l.includes(`\`${r.detail.object_id ?? r.finding}\``));
     assert.match(line ?? "", /fail/, r.finding);
   }
 });
