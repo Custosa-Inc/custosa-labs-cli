@@ -150,6 +150,29 @@ test("CF4: a report asked for on an unfinished run is written, says so first, an
   assert.ok(out.local_notes.some((n) => n.startsWith("report_written_unfinished:") && n.includes("2 practices")));
 });
 
+/* T29 CF5 (T29-P1-C1173, C1174): core's index line of a practice nobody reviewed says "not reviewed yet" and no state.
+ * The report reads its states from readiness.by_practice and the export, so it still lists every fail. */
+test("CF5: a run stopped with rows owed, whose index lines show no state, still reports every fail", async () => {
+  const page = { ...clone(FIXTURE.page), status: "in_progress" };
+  const practices = FIXTURE.reads['[{"list": "readiness.by_practice"}, "detail"]'].results;
+  page.index.practices = Object.fromEntries(practices.map((p) => [p.practice_id, `not reviewed yet; ${p.severity}; question owed; row owed`]));
+  const { out, root } = await run(answers({ page }));
+  assert.equal(out.error, undefined, JSON.stringify(out).slice(0, 400)); // the contract copy takes the line
+  const text = readFileSync(join(reportsOf(root), "latest.md"), "utf8");
+  const owed = text.slice(text.indexOf("## Not reviewed yet"), text.indexOf("## Still open"));
+  for (const p of practices) assert.ok(owed.includes(`- \`${p.practice_id}\``), `${p.practice_id} is named as not reviewed`);
+  const at = (pid) => { const i = text.indexOf(`### \`${pid}\``); const end = text.indexOf("\n### ", i + 1); return text.slice(i, end < 0 ? undefined : end); };
+  const failed = practices.filter((p) => p.state === "fail");
+  assert.ok(failed.length > 0);
+  for (const p of failed) assert.match(at(p.practice_id), /State: fail/, p.practice_id);
+  const fails = exportLines(READS).filter((r) => r.state === "fail");
+  assert.ok(fails.length >= failed.length);
+  for (const r of fails) {
+    const line = at(r.practice_id).split("\n").find((l) => l.includes(`\`${r.detail.object_id ?? r.finding}\``));
+    assert.match(line ?? "", /fail/, r.finding);
+  }
+});
+
 test("CF4: with only questions left, the report counts and names them, listed one by one or grouped", async () => {
   const one = FIXTURE.page.index.questions[0];
   const { practice_id: pid, question_id: qid } = one;
