@@ -176,7 +176,7 @@
     }
    }
   ],
-  "practice_line": "index.practices has one line per practice, by id: first what to show the person as it is (passed, failed, not_applicable, or not passed: needs review; only passed passed), then its severity, its grade where it has one, its results by state, how many records it has, \"question owed\" while the practice still needs an answer (one for the practice, or one on each of its records), \"row owed\" while it still needs a row (the run is not done until no line says either), and any verdict the assistant sent that the check didn't take, with why. A practice's records: query_findings with its practice id, then read_findings by id.",
+  "practice_line": "index.practices has one line per practice, by id: first what to show the person as it is (passed, failed, not_applicable, or not passed: needs review; only passed passed), then its severity, its grade where it has one, its results by state, how many records it has, \"question owed\" while the practice still needs an answer (one for the practice, or one on each of its records), \"row owed\" while it still needs a row (the run is not done until no line says either), and any verdict the assistant sent that the check didn't take, with why. not reviewed yet: no row or answer of yours is in, so the line has only its severity and what is owed. A practice's records: query_findings with its practice id, then read_findings by id.",
   "practices": {
    "access-audit-log": "not passed: needs review; high; unknown 1; records 1; question owed",
    "ai-agent-tools-least-privilege": "not passed: needs review; high; unknown 1; records 1; question owed",
