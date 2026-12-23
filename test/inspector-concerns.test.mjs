@@ -210,6 +210,9 @@ test("The text summary counts the index's concerns and the unresolved ones; the 
   const { OUTPUT_SCHEMA } = await import("../lib/inspector/tool.mjs");
   const closed = listed(ID_B, B, { status: "dismissed", next: { awaiting: null, options: [] } });
   assert.match(textFor({ ...EVALUATE_OK, index: INDEX([listed(ID_A, A), closed]) }, { full: false }), /, 0 fixes, 2 concerns \(1 unresolved\),/);
+  // T29 CF7: the fixes the index only counts are in the number too
+  const fix = { finding: "rls-off@public.t", practice_id: "rls-off", object: "public.t", kind: "migration", cut: [] };
+  assert.match(textFor({ ...EVALUATE_OK, index: { ...INDEX([]), fixes: [fix], fixes_grouped: [{ practice_id: "rls-off", count: 4, select: { practice: "rls-off" } }] } }, { full: false }), /, 5 fixes/);
   assert.ok(!/concerns/.test(textFor(EVALUATE_OK, { full: false })));
   assert.equal(OUTPUT_SCHEMA.anyOf[0].properties.concerns.type, "array");
 });
