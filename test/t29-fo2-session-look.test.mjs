@@ -77,6 +77,29 @@ test("FO2: fan_out look goes with no slice and no offset", () => {
   assert.equal(refusal("answer_findings", { session: SID, fan_out: { look: "session" } }), null);
 });
 
+// T29-P1-C1203 item 2: a batch whose helper stopped is replaced by name; no batch is replaced on its own
+const AGAIN = { look: "session", again: "l002" };
+const NOT_AGAIN = [{ look: "s004", again: "l002" }, { look: "session", again: "s002" }, { look: "session", again: "l02" },
+  { look: "session", again: "l000002" }, { look: "session", again: "session" }, { look: "session", again: 2 },
+  { look: "session", again: null }, { again: "l002" }, { look: "session", again: "l002", more: 1 }];
+
+test("FO2: fan_out takes again, a look batch's id, only with look session", () => {
+  const answer = valid("answer_findings");
+  for (const again of ["l000", "l002", "l12345"]) assert.ok(answer({ session: SID, fan_out: { look: "session", again } }), again);
+  for (const fan_out of NOT_AGAIN) assert.ok(!answer({ session: SID, fan_out }), JSON.stringify(fan_out));
+});
+
+test("FO2: again is sent as given, and refused by name with a slice's look", () => {
+  assert.equal(refusal("answer_findings", { session: SID, fan_out: AGAIN }), null);
+  assert.deepEqual(tool.findingsArgs("answer_findings", { session: SID, fan_out: AGAIN }), { goal: "check", session: SID, fan_out: AGAIN });
+  assert.deepEqual(tool.findingsArgs("answer_findings", { session: SID, fan_out: { look: "session" } }).fan_out, { look: "session" });
+  assert.match(refusal("answer_findings", { session: SID, fan_out: { look: "s004", again: "l002" } }),
+    /^again goes only with look "session".*call answer_findings again\.$/);
+  assert.match(refusal("answer_findings", { session: SID, fan_out: AGAIN, slice: BATCH }), /fan_out is the coordinator's/);
+  assert.match(refusal("answer_findings", { session: SID, fan_out: AGAIN, offset: 1 }), /offset pages a fan_out plan/);
+  assert.match(tool.ANSWER_INPUT_SCHEMA.properties.fan_out.description, /again: a batch id/);
+});
+
 // --- the tool text --------------------------------------------------------------------------------------------------
 test("FO2: the tool texts say an answer waits for its look, and never to send the look with the answer", () => {
   const t = flat(tool.ANSWER_DESCRIPTION);
@@ -109,6 +132,13 @@ test("FO2: a session look's reply shows the batch as the slice to send, how many
   assert.doesNotMatch(text, /look nonce for slice/);
   assert.match(text, /^2 answers wait on a second look and do not count yet\.$/m);
   assert.ok(text.includes(`next_step: ${STEP}`));
+});
+
+test("FO2: a session look's reply with no batch gives the ledger, how many wait and the next step, and names no batch of its own", () => {
+  const step = "Every waiting answer is with a subagent already: l000 (2 answers). If one stopped, ask again for its batch.";
+  const text = findingsText(reply({ op: "fan_out", next_step: step }, 2));
+  assert.deepEqual(text.split("\n"), [`ledger: ${JSON.stringify({ ...LEDGER, look_pending: 2 })}`,
+    "2 answers wait on a second look and do not count yet.", `session: ${SID}`, `next_step: ${step}`]);
 });
 
 test("FO2: every findings reply with look_pending says so in words, and one without says nothing", () => {
@@ -224,6 +254,12 @@ test("FO2: each session look request the tool builds fits core's request.schema.
       assert.ok(valid(name)(args), name);
       const body = tool.findingsArgs(name, args);
       assert.ok(fits(body), `${JSON.stringify(body)}: ${JSON.stringify(fits.errors?.slice(0, 2))}`);
+    }
+    // again (T29-P1-C1203 item 2): both sides take the same shapes and refuse the same ones
+    for (const fan_out of [AGAIN, { look: "session", again: "l12345" }, ...NOT_AGAIN]) {
+      const body = { goal: "check", session: SID, fan_out };
+      assert.equal(fits(body), !NOT_AGAIN.includes(fan_out), `core: ${JSON.stringify(fan_out)}`);
+      assert.equal(valid("answer_findings")({ session: SID, fan_out }), !NOT_AGAIN.includes(fan_out), `tool: ${JSON.stringify(fan_out)}`);
     }
     for (const id of ["l000", "l12345", "l00", "l000000", "s000", "x000", "session"]) {
       const args = { session: SID, unanswered: 5, slice: { id, nonce: NONCE } };
